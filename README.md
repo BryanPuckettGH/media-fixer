@@ -44,7 +44,7 @@ brew install --cask bryanpuckettgh/tap/media-fixer
 **One line in Terminal** (downloads the latest release into `/Applications`)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/BryanPuckettGH/media-fixer/main/install.sh | bash
+curl -fsSL https://southflmedia.com/mediafixer/install.sh | bash
 ```
 
 **Download**: get `Media-Fixer.dmg` from the
