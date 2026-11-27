@@ -1,0 +1,20 @@
+{
+ "meta": {
+  "country": "United States, China, India",
+  "genres": [
+   "Animation",
+   "Action",
+   "Adventure"
+  ],
+  "id": "tt2120120",
+  "imdb_id": "tt2120120",
+  "moviedb_id": 257344,
+  "name": "Pixels",
+  "popularity": 0.4137,
+  "releaseInfo": "2015",
+  "released": "2015-07-24T00:00:00.000Z",
+  "runtime": "106 min",
+  "type": "movie",
+  "year": "2015"
+ }
+}

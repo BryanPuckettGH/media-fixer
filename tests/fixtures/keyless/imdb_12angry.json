@@ -1,0 +1,85 @@
+{
+ "d": [
+  {
+   "id": "tt0050083",
+   "l": "12 Angry Men",
+   "q": "feature",
+   "qid": "movie",
+   "rank": 423,
+   "s": "Henry Fonda, Lee J. Cobb",
+   "tl": "1957",
+   "y": 1957
+  },
+  {
+   "id": "tt0118528",
+   "l": "12 Angry Men",
+   "q": "TV movie",
+   "qid": "tvMovie",
+   "rank": 6650,
+   "s": "Jack Lemmon, George C. Scott",
+   "tl": "1997 TV Movie",
+   "y": 1997
+  },
+  {
+   "id": "tt41799477",
+   "l": "12 Angry Men",
+   "q": "feature",
+   "qid": "movie",
+   "rank": 47295,
+   "s": "Juren Aragon, John Chebeir",
+   "tl": "2026",
+   "y": 2026
+  },
+  {
+   "id": "tt5723438",
+   "l": "12 Angry Men: The Television Version",
+   "q": "video",
+   "qid": "video",
+   "rank": 217793,
+   "s": "Ron Simon",
+   "tl": "2011 Video",
+   "y": 2011
+  },
+  {
+   "id": "tt5723504",
+   "l": "12 Angry Men: From TV to the Big Screen",
+   "q": "video",
+   "qid": "video",
+   "rank": 432241,
+   "s": "Vance Kepley",
+   "tl": "2011 Video",
+   "y": 2011
+  },
+  {
+   "id": "tt1201562",
+   "l": "Beyond a Reasonable Doubt: Making '12 Angry Men'",
+   "q": "video",
+   "qid": "video",
+   "rank": 1025858,
+   "s": "Michael Asimow, Scott Ellis",
+   "tl": "2008 Video",
+   "y": 2008
+  },
+  {
+   "id": "tt8254058",
+   "l": "Obwohl Der Himmel Fällt/12 Angry Men",
+   "q": "feature",
+   "qid": "movie",
+   "rank": 1310361,
+   "s": "",
+   "tl": ""
+  },
+  {
+   "id": "tt1957833",
+   "l": "12 Angry Men: Teams That Don't Quit",
+   "q": "short",
+   "qid": "short",
+   "rank": 1767953,
+   "s": "Margaret Wheatley",
+   "tl": "1999 Short",
+   "y": 1999
+  }
+ ],
+ "q": "12%20angry%20men",
+ "v": 1
+}

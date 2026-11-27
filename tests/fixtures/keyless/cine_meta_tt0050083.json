@@ -1,0 +1,19 @@
+{
+ "meta": {
+  "country": "United States",
+  "genres": [
+   "Crime",
+   "Drama"
+  ],
+  "id": "tt0050083",
+  "imdb_id": "tt0050083",
+  "moviedb_id": 389,
+  "name": "12 Angry Men",
+  "popularity": 0.7486666666666667,
+  "releaseInfo": "1957",
+  "released": "1957-04-10T00:00:00.000Z",
+  "runtime": "97 min",
+  "type": "movie",
+  "year": "1957"
+ }
+}

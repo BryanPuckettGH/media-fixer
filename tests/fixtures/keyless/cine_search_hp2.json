@@ -1,0 +1,112 @@
+{
+ "cacheMaxAge": 86400,
+ "metas": [
+  {
+   "id": "tt0295297",
+   "imdb_id": "tt0295297",
+   "name": "Harry Potter and the Chamber of Secrets",
+   "releaseInfo": "2002",
+   "type": "movie"
+  },
+  {
+   "id": "tt0304141",
+   "imdb_id": "tt0304141",
+   "name": "Harry Potter and the Prisoner of Azkaban",
+   "releaseInfo": "2004",
+   "type": "movie"
+  },
+  {
+   "id": "tt0330373",
+   "imdb_id": "tt0330373",
+   "name": "Harry Potter and the Goblet of Fire",
+   "releaseInfo": "2005",
+   "type": "movie"
+  },
+  {
+   "id": "tt0373889",
+   "imdb_id": "tt0373889",
+   "name": "Harry Potter and the Order of the Phoenix",
+   "releaseInfo": "2007",
+   "type": "movie"
+  },
+  {
+   "id": "tt27666796",
+   "imdb_id": "tt27666796",
+   "name": "Harry Potter and the Chamber of Secrets",
+   "releaseInfo": "2008",
+   "type": "movie"
+  },
+  {
+   "id": "tt1781796",
+   "imdb_id": "tt1781796",
+   "name": "Creating the World of Harry Potter, Part 4: Sound and Music",
+   "releaseInfo": "2010",
+   "type": "movie"
+  },
+  {
+   "id": "tt1065088",
+   "imdb_id": "tt1065088",
+   "name": "The Hidden Secrets of Harry Potter",
+   "releaseInfo": "2007",
+   "type": "movie"
+  },
+  {
+   "id": "tt0491721",
+   "imdb_id": "tt0491721",
+   "name": "Inside 'Harry Potter and the Goblet of Fire'",
+   "releaseInfo": "2005",
+   "type": "movie"
+  },
+  {
+   "id": "tt8443702",
+   "imdb_id": "tt8443702",
+   "name": "Harry Potter and the Untold Stories of Hogwarts",
+   "releaseInfo": "2012",
+   "type": "movie"
+  },
+  {
+   "id": "tt1068770",
+   "imdb_id": "tt1068770",
+   "name": "Harry Potter and the Order of the Phoenix: T4 Movie Special",
+   "releaseInfo": "2007",
+   "type": "movie"
+  },
+  {
+   "id": "tt10250820",
+   "imdb_id": "tt10250820",
+   "name": "Secrets of the Royal Babies: Meghan and Harry",
+   "releaseInfo": "2019",
+   "type": "movie"
+  },
+  {
+   "id": "tt29306911",
+   "imdb_id": "tt29306911",
+   "name": "RiffTrax: Harry Potter and the Order of the Phoenix",
+   "releaseInfo": "2011",
+   "type": "movie"
+  },
+  {
+   "id": "tt1098206",
+   "imdb_id": "tt1098206",
+   "name": "An Exclusive Inside Look at 'Harry Potter and the Order of the Phoenix'",
+   "releaseInfo": "2007",
+   "type": "movie"
+  },
+  {
+   "id": "tt27919362",
+   "imdb_id": "tt27919362",
+   "name": "Harry Potter and the Prisoner of Azkaban",
+   "releaseInfo": "2008",
+   "type": "movie"
+  },
+  {
+   "id": "tt28174857",
+   "imdb_id": "tt28174857",
+   "name": "RiffTrax: Harry Potter and the Goblet of Fire",
+   "releaseInfo": "2010",
+   "type": "movie"
+  }
+ ],
+ "staleError": 604800,
+ "staleRevalidate": 3600
+}

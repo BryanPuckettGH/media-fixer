@@ -1,0 +1,460 @@
+[
+ {
+  "score": 1.1907994,
+  "show": {
+   "averageRuntime": 30,
+   "dvdCountry": null,
+   "ended": "2013-05-16",
+   "externals": {
+    "imdb": "tt0386676",
+    "thetvdb": 73244,
+    "tvrage": 6061
+   },
+   "genres": [
+    "Comedy"
+   ],
+   "id": 526,
+   "language": "English",
+   "name": "The Office",
+   "network": {
+    "country": {
+     "code": "US",
+     "name": "United States",
+     "timezone": "America/New_York"
+    },
+    "id": 1,
+    "name": "NBC",
+    "officialSite": "https://www.nbc.com/"
+   },
+   "officialSite": "http://www.nbc.com/the-office",
+   "premiered": "2005-03-24",
+   "rating": {
+    "average": 8.5
+   },
+   "runtime": 30,
+   "schedule": {
+    "days": [
+     "Thursday"
+    ],
+    "time": "21:00"
+   },
+   "status": "Ended",
+   "type": "Scripted",
+   "updated": 1793610512,
+   "url": "https://www.tvmaze.com/shows/526/the-office",
+   "webChannel": null,
+   "weight": 99
+  }
+ },
+ {
+  "score": 1.1897081,
+  "show": {
+   "averageRuntime": 30,
+   "dvdCountry": null,
+   "ended": "2003-12-27",
+   "externals": {
+    "imdb": "tt0290978",
+    "thetvdb": 78107,
+    "tvrage": 6060
+   },
+   "genres": [
+    "Comedy"
+   ],
+   "id": 1292,
+   "language": "English",
+   "name": "The Office",
+   "network": {
+    "country": {
+     "code": "GB",
+     "name": "United Kingdom",
+     "timezone": "Europe/London"
+    },
+    "id": 37,
+    "name": "BBC Two",
+    "officialSite": "https://www.bbc.co.uk/bbctwo"
+   },
+   "officialSite": "http://www.bbc.co.uk/programmes/b00jd68z",
+   "premiered": "2001-07-09",
+   "rating": {
+    "average": 7.9
+   },
+   "runtime": null,
+   "schedule": {
+    "days": [
+     "Monday"
+    ],
+    "time": ""
+   },
+   "status": "Ended",
+   "type": "Scripted",
+   "updated": 1773072255,
+   "url": "https://www.tvmaze.com/shows/1292/the-office",
+   "webChannel": null,
+   "weight": 97
+  }
+ },
+ {
+  "score": 1.1797854,
+  "show": {
+   "averageRuntime": 23,
+   "dvdCountry": null,
+   "ended": "2024-10-18",
+   "externals": {
+    "imdb": "tt10193026",
+    "thetvdb": 453455,
+    "tvrage": null
+   },
+   "genres": [
+    "Comedy"
+   ],
+   "id": 69044,
+   "language": "English",
+   "name": "The Office",
+   "network": null,
+   "officialSite": "https://www.primevideo.com/detail/0RVW3OR1Q8EFQFALYVLLNJ422E/",
+   "premiered": "2024-10-18",
+   "rating": {
+    "average": 4.9
+   },
+   "runtime": null,
+   "schedule": {
+    "days": [],
+    "time": ""
+   },
+   "status": "Ended",
+   "type": "Scripted",
+   "updated": 1762723593,
+   "url": "https://www.tvmaze.com/shows/69044/the-office",
+   "webChannel": {
+    "country": null,
+    "id": 3,
+    "name": "Prime Video",
+    "officialSite": "https://www.primevideo.com"
+   },
+   "weight": 79
+  }
+ },
+ {
+  "score": 1.167542,
+  "show": {
+   "averageRuntime": 25,
+   "dvdCountry": null,
+   "ended": "2019-09-15",
+   "externals": {
+    "imdb": "tt8305218",
+    "thetvdb": 366061,
+    "tvrage": null
+   },
+   "genres": [
+    "Comedy"
+   ],
+   "id": 57704,
+   "language": "Hindi",
+   "name": "The Office",
+   "network": null,
+   "officialSite": "https://www.hotstar.com/tv/the-office/1260005722",
+   "premiered": "2019-06-28",
+   "rating": {
+    "average": null
+   },
+   "runtime": null,
+   "schedule": {
+    "days": [],
+    "time": ""
+   },
+   "status": "Ended",
+   "type": "Scripted",
+   "updated": 1708818240,
+   "url": "https://www.tvmaze.com/shows/57704/the-office",
+   "webChannel": {
+    "country": {
+     "code": "IN",
+     "name": "India",
+     "timezone": "Asia/Kolkata"
+    },
+    "id": 164,
+    "name": "JioHotstar",
+    "officialSite": "https://www.hotstar.com/in"
+   },
+   "weight": 62
+  }
+ },
+ {
+  "score": 1.117845,
+  "show": {
+   "averageRuntime": 30,
+   "dvdCountry": null,
+   "ended": "1995-04-15",
+   "externals": {
+    "imdb": "tt0112108",
+    "thetvdb": 77470,
+    "tvrage": null
+   },
+   "genres": [
+    "Comedy"
+   ],
+   "id": 57168,
+   "language": "English",
+   "name": "The Office",
+   "network": {
+    "country": {
+     "code": "US",
+     "name": "United States",
+     "timezone": "America/New_York"
+    },
+    "id": 2,
+    "name": "CBS",
+    "officialSite": "https://www.cbs.com/"
+   },
+   "officialSite": null,
+   "premiered": "1995-03-11",
+   "rating": {
+    "average": null
+   },
+   "runtime": 30,
+   "schedule": {
+    "days": [
+     "Saturday"
+    ],
+    "time": ""
+   },
+   "status": "Ended",
+   "type": "Scripted",
+   "updated": 1630176193,
+   "url": "https://www.tvmaze.com/shows/57168/the-office",
+   "webChannel": null,
+   "weight": 27
+  }
+ },
+ {
+  "score": 1.0005302,
+  "show": {
+   "averageRuntime": 30,
+   "dvdCountry": null,
+   "ended": null,
+   "externals": {
+    "imdb": "tt15019916",
+    "thetvdb": 410750,
+    "tvrage": null
+   },
+   "genres": [
+    "Comedy"
+   ],
+   "id": 58531,
+   "language": "Polish",
+   "name": "The Office PL",
+   "network": {
+    "country": {
+     "code": "PL",
+     "name": "Poland",
+     "timezone": "Europe/Warsaw"
+    },
+    "id": 273,
+    "name": "Canal+ Premium",
+    "officialSite": null
+   },
+   "officialSite": null,
+   "premiered": "2021-10-22",
+   "rating": {
+    "average": null
+   },
+   "runtime": 30,
+   "schedule": {
+    "days": [
+     "Friday"
+    ],
+    "time": ""
+   },
+   "status": "Running",
+   "type": "Scripted",
+   "updated": 1793991268,
+   "url": "https://www.tvmaze.com/shows/58531/the-office-pl",
+   "webChannel": null,
+   "weight": 86
+  }
+ },
+ {
+  "score": 0.99367654,
+  "show": {
+   "averageRuntime": 30,
+   "dvdCountry": null,
+   "ended": null,
+   "externals": {
+    "imdb": "tt31187479",
+    "thetvdb": 454908,
+    "tvrage": null
+   },
+   "genres": [
+    "Comedy"
+   ],
+   "id": 80108,
+   "language": "English",
+   "name": "The Office Movers",
+   "network": {
+    "country": {
+     "code": "CA",
+     "name": "Canada",
+     "timezone": "America/Toronto"
+    },
+    "id": 1782,
+    "name": "Crave",
+    "officialSite": "https://www.crave.ca/"
+   },
+   "officialSite": "https://www.crave.ca/en/tv-shows/the-office-movers",
+   "premiered": "2024-10-11",
+   "rating": {
+    "average": 7.3
+   },
+   "runtime": 30,
+   "schedule": {
+    "days": [
+     "Friday"
+    ],
+    "time": ""
+   },
+   "status": "Running",
+   "type": "Scripted",
+   "updated": 1782848765,
+   "url": "https://www.tvmaze.com/shows/80108/the-office-movers",
+   "webChannel": null,
+   "weight": 75
+  }
+ },
+ {
+  "score": 0.9872037,
+  "show": {
+   "averageRuntime": 60,
+   "dvdCountry": null,
+   "ended": "2010-06-22",
+   "externals": {
+    "imdb": "tt1695361",
+    "thetvdb": 103541,
+    "tvrage": null
+   },
+   "genres": [],
+   "id": 36116,
+   "language": "English",
+   "name": "The Naked Office",
+   "network": {
+    "country": {
+     "code": "GB",
+     "name": "United Kingdom",
+     "timezone": "Europe/London"
+    },
+    "id": 393,
+    "name": "Channel One",
+    "officialSite": null
+   },
+   "officialSite": "https://web.archive.org/web/20100420023629/http://www.virgin1.co.uk:80/shows/naked-office/",
+   "premiered": "2010-05-18",
+   "rating": {
+    "average": null
+   },
+   "runtime": 60,
+   "schedule": {
+    "days": [
+     "Tuesday"
+    ],
+    "time": "21:00"
+   },
+   "status": "Ended",
+   "type": "Reality",
+   "updated": 1574186111,
+   "url": "https://www.tvmaze.com/shows/36116/the-naked-office",
+   "webChannel": null,
+   "weight": 66
+  }
+ },
+ {
+  "score": 0.9373848,
+  "show": {
+   "averageRuntime": 2,
+   "dvdCountry": null,
+   "ended": "2009-05-28",
+   "externals": {
+    "imdb": "tt1494540",
+    "thetvdb": null,
+    "tvrage": null
+   },
+   "genres": [],
+   "id": 49531,
+   "language": "English",
+   "name": "The Office: Blackmail",
+   "network": {
+    "country": {
+     "code": "US",
+     "name": "United States",
+     "timezone": "America/New_York"
+    },
+    "id": 1,
+    "name": "NBC",
+    "officialSite": "https://www.nbc.com/"
+   },
+   "officialSite": null,
+   "premiered": "2009-05-07",
+   "rating": {
+    "average": null
+   },
+   "runtime": 2,
+   "schedule": {
+    "days": [
+     "Thursday"
+    ],
+    "time": ""
+   },
+   "status": "Ended",
+   "type": "Scripted",
+   "updated": 1604094953,
+   "url": "https://www.tvmaze.com/shows/49531/the-office-blackmail",
+   "webChannel": null,
+   "weight": 29
+  }
+ },
+ {
+  "score": 0.9286564,
+  "show": {
+   "averageRuntime": 60,
+   "dvdCountry": null,
+   "ended": "2008-08-24",
+   "externals": {
+    "imdb": "tt0835055",
+    "thetvdb": null,
+    "tvrage": null
+   },
+   "genres": [
+    "Music"
+   ],
+   "id": 39299,
+   "language": "English",
+   "name": "The Singing Office",
+   "network": {
+    "country": {
+     "code": "US",
+     "name": "United States",
+     "timezone": "America/New_York"
+    },
+    "id": 80,
+    "name": "TLC",
+    "officialSite": null
+   },
+   "officialSite": null,
+   "premiered": "2008-06-29",
+   "rating": {
+    "average": null
+   },
+   "runtime": 60,
+   "schedule": {
+    "days": [
+     "Sunday"
+    ],
+    "time": "21:00"
+   },
+   "status": "Ended",
+   "type": "Reality",
+   "updated": 1620139614,
+   "url": "https://www.tvmaze.com/shows/39299/the-singing-office",
+   "webChannel": null,
+   "weight": 25
+  }
+ }
+]

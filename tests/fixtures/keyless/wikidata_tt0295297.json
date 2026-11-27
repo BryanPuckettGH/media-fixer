@@ -1,0 +1,43 @@
+{
+ "head": {
+  "vars": [
+   "item",
+   "tmdb",
+   "series",
+   "seriesLabel",
+   "seriesType",
+   "coll"
+  ]
+ },
+ "results": {
+  "bindings": [
+   {
+    "coll": {
+     "type": "literal",
+     "value": "1241"
+    },
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q102244"
+    },
+    "series": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q216930"
+    },
+    "seriesLabel": {
+     "type": "literal",
+     "value": "Harry Potter",
+     "xml:lang": "en"
+    },
+    "seriesType": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q24856"
+    },
+    "tmdb": {
+     "type": "literal",
+     "value": "672"
+    }
+   }
+  ]
+ }
+}

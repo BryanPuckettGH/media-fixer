@@ -1,0 +1,379 @@
+[
+ {
+  "score": 1.1911545,
+  "show": {
+   "averageRuntime": 60,
+   "dvdCountry": null,
+   "ended": "2019-10-11",
+   "externals": {
+    "imdb": "tt0903747",
+    "thetvdb": 81189,
+    "tvrage": 18164
+   },
+   "genres": [
+    "Drama",
+    "Crime",
+    "Thriller"
+   ],
+   "id": 169,
+   "language": "English",
+   "name": "Breaking Bad",
+   "network": {
+    "country": {
+     "code": "US",
+     "name": "United States",
+     "timezone": "America/New_York"
+    },
+    "id": 20,
+    "name": "AMC",
+    "officialSite": null
+   },
+   "officialSite": "http://www.amc.com/shows/breaking-bad",
+   "premiered": "2008-01-20",
+   "rating": {
+    "average": 9.2
+   },
+   "runtime": 60,
+   "schedule": {
+    "days": [
+     "Sunday"
+    ],
+    "time": "22:00"
+   },
+   "status": "Ended",
+   "type": "Scripted",
+   "updated": 1792795009,
+   "url": "https://www.tvmaze.com/shows/169/breaking-bad",
+   "webChannel": null,
+   "weight": 100
+  }
+ },
+ {
+  "score": 0.88978255,
+  "show": {
+   "averageRuntime": 5,
+   "dvdCountry": null,
+   "ended": "2011-07-11",
+   "externals": {
+    "imdb": "tt2387761",
+    "thetvdb": 356427,
+    "tvrage": null
+   },
+   "genres": [
+    "Comedy",
+    "Crime"
+   ],
+   "id": 27845,
+   "language": "English",
+   "name": "Breaking Bad: Original Minisodes",
+   "network": {
+    "country": {
+     "code": "US",
+     "name": "United States",
+     "timezone": "America/New_York"
+    },
+    "id": 20,
+    "name": "AMC",
+    "officialSite": null
+   },
+   "officialSite": "https://www.amc.com/shows/breaking-bad/talk/2009/02/original-minisodes#:~:text=Now%20you%20can%20watch%20five,and%20Matt%20Jones%20(Badger).",
+   "premiered": "2009-02-17",
+   "rating": {
+    "average": 7
+   },
+   "runtime": 5,
+   "schedule": {
+    "days": [],
+    "time": ""
+   },
+   "status": "Ended",
+   "type": "Scripted",
+   "updated": 1593271415,
+   "url": "https://www.tvmaze.com/shows/27845/breaking-bad-original-minisodes",
+   "webChannel": {
+    "country": {
+     "code": "US",
+     "name": "United States",
+     "timezone": "America/New_York"
+    },
+    "id": 142,
+    "name": "AMC.com",
+    "officialSite": "https://www.amc.com/"
+   },
+   "weight": 83
+  }
+ },
+ {
+  "score": 0.52649814,
+  "show": {
+   "averageRuntime": 30,
+   "dvdCountry": null,
+   "ended": "2013-09-29",
+   "externals": {
+    "imdb": "tt3115468",
+    "thetvdb": 272219,
+    "tvrage": 36082
+   },
+   "genres": [],
+   "id": 1003,
+   "language": "English",
+   "name": "Talking Bad",
+   "network": {
+    "country": {
+     "code": "US",
+     "name": "United States",
+     "timezone": "America/New_York"
+    },
+    "id": 20,
+    "name": "AMC",
+    "officialSite": null
+   },
+   "officialSite": null,
+   "premiered": "2013-08-11",
+   "rating": {
+    "average": null
+   },
+   "runtime": 30,
+   "schedule": {
+    "days": [
+     "Sunday"
+    ],
+    "time": "23:05"
+   },
+   "status": "Ended",
+   "type": "Talk Show",
+   "updated": 1574619853,
+   "url": "https://www.tvmaze.com/shows/1003/talking-bad",
+   "webChannel": null,
+   "weight": 74
+  }
+ },
+ {
+  "score": 0.4838403,
+  "show": {
+   "averageRuntime": 30,
+   "dvdCountry": null,
+   "ended": "2016-02-28",
+   "externals": {
+    "imdb": "tt4854852",
+    "thetvdb": 306432,
+    "tvrage": null
+   },
+   "genres": [
+    "Music"
+   ],
+   "id": 6101,
+   "language": "English",
+   "name": "Breaking Band",
+   "network": {
+    "country": {
+     "code": "US",
+     "name": "United States",
+     "timezone": "America/New_York"
+    },
+    "id": 170,
+    "name": "AXS TV",
+    "officialSite": null
+   },
+   "officialSite": "http://breakingband.com",
+   "premiered": "2016-01-24",
+   "rating": {
+    "average": null
+   },
+   "runtime": 30,
+   "schedule": {
+    "days": [
+     "Sunday"
+    ],
+    "time": "21:30"
+   },
+   "status": "Ended",
+   "type": "Reality",
+   "updated": 1627133994,
+   "url": "https://www.tvmaze.com/shows/6101/breaking-band",
+   "webChannel": null,
+   "weight": 46
+  }
+ },
+ {
+  "score": 0.41887605,
+  "show": {
+   "averageRuntime": 61,
+   "dvdCountry": null,
+   "ended": null,
+   "externals": {
+    "imdb": "tt8068670",
+    "thetvdb": 348998,
+    "tvrage": null
+   },
+   "genres": [],
+   "id": 37136,
+   "language": "English",
+   "name": "Breaking the Band",
+   "network": {
+    "country": {
+     "code": "US",
+     "name": "United States",
+     "timezone": "America/New_York"
+    },
+    "id": 75,
+    "name": "REELZ",
+    "officialSite": null
+   },
+   "officialSite": "https://www.reelz.com/breaking-the-band/",
+   "premiered": "2018-06-10",
+   "rating": {
+    "average": null
+   },
+   "runtime": 60,
+   "schedule": {
+    "days": [
+     "Sunday"
+    ],
+    "time": "20:00"
+   },
+   "status": "Running",
+   "type": "Documentary",
+   "updated": 1653486517,
+   "url": "https://www.tvmaze.com/shows/37136/breaking-the-band",
+   "webChannel": null,
+   "weight": 44
+  }
+ },
+ {
+  "score": 0.37489414,
+  "show": {
+   "averageRuntime": 30,
+   "dvdCountry": null,
+   "ended": null,
+   "externals": {
+    "imdb": "tt9516768",
+    "thetvdb": 357539,
+    "tvrage": null
+   },
+   "genres": [
+    "Adventure",
+    "Travel"
+   ],
+   "id": 39967,
+   "language": "English",
+   "name": "Bradley Walsh & Son: Breaking Dad",
+   "network": {
+    "country": {
+     "code": "GB",
+     "name": "United Kingdom",
+     "timezone": "Europe/London"
+    },
+    "id": 35,
+    "name": "ITV1",
+    "officialSite": "https://www.itv.com/"
+   },
+   "officialSite": "https://www.itv.com/hub/bradley-barney-walsh-breaking-dad/2a5906",
+   "premiered": "2019-01-02",
+   "rating": {
+    "average": 5.2
+   },
+   "runtime": 30,
+   "schedule": {
+    "days": [
+     "Friday"
+    ],
+    "time": "19:30"
+   },
+   "status": "Running",
+   "type": "Reality",
+   "updated": 1780603809,
+   "url": "https://www.tvmaze.com/shows/39967/bradley-walsh-son-breaking-dad",
+   "webChannel": null,
+   "weight": 83
+  }
+ },
+ {
+  "score": 0.30138987,
+  "show": {
+   "averageRuntime": 50,
+   "dvdCountry": null,
+   "ended": "2024-06-09",
+   "externals": {
+    "imdb": null,
+    "thetvdb": 451125,
+    "tvrage": null
+   },
+   "genres": [
+    "Crime"
+   ],
+   "id": 78429,
+   "language": "English",
+   "name": "Breaking Dad: Britain's Unlikeliest Drug Dealer",
+   "network": null,
+   "officialSite": "https://www.primevideo.com/detail/Breaking-Dad-Britains-Unlikeliest-Drug-Dealer/0OZLJHTG7NEWGHGPM90F7UXY0Z",
+   "premiered": "2024-06-09",
+   "rating": {
+    "average": null
+   },
+   "runtime": null,
+   "schedule": {
+    "days": [],
+    "time": ""
+   },
+   "status": "Ended",
+   "type": "Documentary",
+   "updated": 1721159864,
+   "url": "https://www.tvmaze.com/shows/78429/breaking-dad-britains-unlikeliest-drug-dealer",
+   "webChannel": {
+    "country": null,
+    "id": 3,
+    "name": "Prime Video",
+    "officialSite": "https://www.primevideo.com"
+   },
+   "weight": 24
+  }
+ },
+ {
+  "score": 0.29183733,
+  "show": {
+   "averageRuntime": 30,
+   "dvdCountry": null,
+   "ended": "2011-06-20",
+   "externals": {
+    "imdb": null,
+    "thetvdb": 249580,
+    "tvrage": null
+   },
+   "genres": [
+    "Food"
+   ],
+   "id": 16956,
+   "language": "English",
+   "name": "Baking Mad with Eric Lanlard",
+   "network": {
+    "country": {
+     "code": "GB",
+     "name": "United Kingdom",
+     "timezone": "Europe/London"
+    },
+    "id": 45,
+    "name": "Channel 4",
+    "officialSite": "https://www.channel4.com/"
+   },
+   "officialSite": "https://web.archive.org/web/20161128180436/http://www.channel4.com/programmes/baking-mad-with-eric-lanlard",
+   "premiered": "2011-04-25",
+   "rating": {
+    "average": null
+   },
+   "runtime": 30,
+   "schedule": {
+    "days": [
+     "Monday"
+    ],
+    "time": "20:00"
+   },
+   "status": "Ended",
+   "type": "Reality",
+   "updated": 1605491537,
+   "url": "https://www.tvmaze.com/shows/16956/baking-mad-with-eric-lanlard",
+   "webChannel": null,
+   "weight": 30
+  }
+ }
+]

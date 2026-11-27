@@ -1,0 +1,231 @@
+{
+ "head": {
+  "vars": [
+   "item",
+   "tmdb",
+   "series",
+   "seriesLabel",
+   "seriesType",
+   "coll"
+  ]
+ },
+ "results": {
+  "bindings": [
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q192724"
+    },
+    "series": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q642878"
+    },
+    "seriesLabel": {
+     "type": "literal",
+     "value": "Marvel Cinematic Universe",
+     "xml:lang": "en"
+    },
+    "seriesType": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q196600"
+    },
+    "tmdb": {
+     "type": "literal",
+     "value": "1726"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q192724"
+    },
+    "series": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q642878"
+    },
+    "seriesLabel": {
+     "type": "literal",
+     "value": "Marvel Cinematic Universe",
+     "xml:lang": "en"
+    },
+    "seriesType": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q3275581"
+    },
+    "tmdb": {
+     "type": "literal",
+     "value": "1726"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q192724"
+    },
+    "series": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q642878"
+    },
+    "seriesLabel": {
+     "type": "literal",
+     "value": "Marvel Cinematic Universe",
+     "xml:lang": "en"
+    },
+    "seriesType": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q130371093"
+    },
+    "tmdb": {
+     "type": "literal",
+     "value": "1726"
+    }
+   },
+   {
+    "coll": {
+     "type": "literal",
+     "value": "131292"
+    },
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q192724"
+    },
+    "series": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q16642701"
+    },
+    "seriesLabel": {
+     "type": "literal",
+     "value": "Iron Man",
+     "xml:lang": "en"
+    },
+    "seriesType": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q24856"
+    },
+    "tmdb": {
+     "type": "literal",
+     "value": "1726"
+    }
+   },
+   {
+    "coll": {
+     "type": "literal",
+     "value": "131292"
+    },
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q192724"
+    },
+    "series": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q16642701"
+    },
+    "seriesLabel": {
+     "type": "literal",
+     "value": "Iron Man",
+     "xml:lang": "en"
+    },
+    "seriesType": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q149010"
+    },
+    "tmdb": {
+     "type": "literal",
+     "value": "1726"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q192724"
+    },
+    "series": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q51963292"
+    },
+    "seriesLabel": {
+     "type": "literal",
+     "value": "Marvel Cinematic Universe Phase One",
+     "xml:lang": "en"
+    },
+    "seriesType": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q24856"
+    },
+    "tmdb": {
+     "type": "literal",
+     "value": "1726"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q192724"
+    },
+    "series": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q51963292"
+    },
+    "seriesLabel": {
+     "type": "literal",
+     "value": "Marvel Cinematic Universe Phase One",
+     "xml:lang": "en"
+    },
+    "seriesType": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q431289"
+    },
+    "tmdb": {
+     "type": "literal",
+     "value": "1726"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q192724"
+    },
+    "series": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q63405798"
+    },
+    "seriesLabel": {
+     "type": "literal",
+     "value": "The Infinity Saga",
+     "xml:lang": "en"
+    },
+    "seriesType": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q24856"
+    },
+    "tmdb": {
+     "type": "literal",
+     "value": "1726"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q192724"
+    },
+    "series": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q63405798"
+    },
+    "seriesLabel": {
+     "type": "literal",
+     "value": "The Infinity Saga",
+     "xml:lang": "en"
+    },
+    "seriesType": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q431289"
+    },
+    "tmdb": {
+     "type": "literal",
+     "value": "1726"
+    }
+   }
+  ]
+ }
+}

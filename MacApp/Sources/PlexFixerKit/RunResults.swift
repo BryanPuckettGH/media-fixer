@@ -1,0 +1,187 @@
+import Foundation
+
+/// One run listed by `python3 -B -m plexfixer history <library> --json`:
+/// `[{"run_dir","kind":"cleanup|tidy|tv","created_at","items","bytes","undone":bool,"journal"}]`
+public struct HistoryRun: Decodable, Hashable, Sendable, Identifiable {
+    public var runDir: String
+    public var kind: String
+    public var createdAt: String
+    public var items: Int
+    public var bytes: Int64
+    public var undone: Bool
+    public var journal: String?
+    public var id: String { runDir }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        runDir = c.str("run_dir") ?? ""
+        kind = (c.str("kind") ?? "cleanup").lowercased()
+        createdAt = c.str("created_at") ?? ""
+        items = c.int("items") ?? 0
+        bytes = c.int64("bytes") ?? 0
+        undone = c.bool("undone") ?? false
+        journal = c.str("journal")
+    }
+
+    public init(runDir: String, kind: String, createdAt: String, items: Int, bytes: Int64, undone: Bool) {
+        self.runDir = runDir; self.kind = kind; self.createdAt = createdAt
+        self.items = items; self.bytes = bytes; self.undone = undone
+    }
+
+    public var isTV: Bool { kind == "tv" || runDir.hasSuffix(" tv") }
+
+    public var kindTitle: String {
+        switch kind {
+        case "tidy": return "Rename & organize"
+        case "tv": return "TV shows clean-up"
+        default: return "Clean-up"
+        }
+    }
+
+    public var date: Date? { DateParsing.parse(createdAt) ?? DateParsing.parseStamp((runDir as NSString).lastPathComponent) }
+
+    /// Decodes the history output (one JSON array). Tolerates a leading log line.
+    public static func decodeList(_ data: Data) -> [HistoryRun]? {
+        if let runs = try? JSONDecoder().decode(LossyList<HistoryRun>.self, from: data) { return runs.items }
+        // Maybe several lines: find the one holding the array.
+        for line in data.split(separator: 0x0A) where line.first == UInt8(ascii: "[") {
+            if let runs = try? JSONDecoder().decode(LossyList<HistoryRun>.self, from: Data(line)) { return runs.items }
+        }
+        return nil
+    }
+}
+
+/// A top-level JSON array whose broken elements are skipped.
+public struct LossyList<T: Decodable>: Decodable {
+    public var items: [T]
+    public init(from decoder: Decoder) throws {
+        var u = try decoder.unkeyedContainer()
+        var out: [T] = []
+        while !u.isAtEnd {
+            if let v = try? u.decode(T.self) { out.append(v) } else if (try? u.decode(SkipValue.self)) == nil { break }
+        }
+        items = out
+    }
+}
+
+/// What a finished apply / tidy / undo run did, from its result JSON file
+/// (apply-result.json, tidy-result.json) and/or its `done` event.
+public struct RunOutcome: Sendable, Equatable {
+    public enum Kind: String, Sendable { case cleanup, tidy, undo, tv }
+    public var kind: Kind
+    public var moved: Int = 0           // clean-up: items moved to holding
+    public var movedBytes: Int64 = 0
+    public var renamed: Int = 0         // tidy: files renamed
+    public var moviesTidied: Int = 0
+    public var foldersMade: Int = 0
+    public var putBack: Int = 0         // undo
+    public var failed: [String] = []    // plain lines "path (reason)"
+    public var skipped: Int = 0
+    public var unsure: Int = 0
+    public var leftAsTheyAre: Int = 0
+    public var interrupted: Bool = false
+    public var runDir: String?
+    public var journal: String?
+
+    public init(kind: Kind) { self.kind = kind }
+
+    /// Reads apply-result.json / tidy-result.json (any shape; known keys are picked out).
+    public static func from(resultFile url: URL, kind: Kind) -> RunOutcome? {
+        guard let data = try? Data(contentsOf: url),
+              let obj = try? JSONDecoder().decode([String: JSONValue].self, from: data) else { return nil }
+        return from(object: obj, kind: kind)
+    }
+
+    public static func from(object obj: [String: JSONValue], kind: Kind) -> RunOutcome {
+        var o = RunOutcome(kind: kind)
+        func count(_ key: String) -> Int? {
+            guard let v = obj[key] else { return nil }
+            if let a = v.array { return a.count }
+            if let d = v.object { return d.count }
+            return v.int
+        }
+        o.moved = count("moved") ?? 0
+        o.movedBytes = obj["moved_bytes"]?.int64 ?? obj["header"]?["bytes"]?.int64 ?? 0
+        o.renamed = count("renamed") ?? 0
+        o.moviesTidied = count("movies_tidied") ?? 0
+        o.foldersMade = count("folders_made") ?? 0
+        o.putBack = count("put_back") ?? count("restored") ?? count("undone") ?? 0
+        o.skipped = count("skipped") ?? 0
+        o.unsure = count("unsure") ?? 0
+        o.leftAsTheyAre = count("movies_left_as_they_are") ?? 0
+        // tv-apply-result.json: "moved" counts renames AND moves to holding.
+        if let held = obj["to_holding"]?.int {
+            let total = obj["moved"]?.int ?? 0
+            o.moved = held
+            o.renamed = max(0, total - held)
+            o.movedBytes = obj["bytes_to_holding"]?.int64 ?? o.movedBytes
+        }
+        o.interrupted = obj["interrupted"]?.bool ?? false
+        o.runDir = obj["run_dir"]?.string ?? obj["header"]?["run_dir"]?.string
+        o.journal = obj["journal"]?.string
+        if let failed = obj["failed"]?.array {
+            o.failed = failed.map { item in
+                if let s = item.string { return s }
+                let src = item["src"]?.string ?? item["relpath"]?.string ?? item["unit_id"]?.string ?? "an item"
+                if let why = item["reason"]?.string { return "\(src) (\(why))" }
+                return src
+            }
+        }
+        return o
+    }
+
+    public var headline: String {
+        switch kind {
+        case .cleanup, .tv:
+            if moved == 0 && renamed == 0 { return "Nothing needed to be moved." }
+            var parts: [String] = []
+            if moved > 0 { parts.append("Moved \(moved.formatted()) item\(moved == 1 ? "" : "s") (\(Format.bytes(movedBytes))) to the holding folder") }
+            if renamed > 0 { parts.append("renamed \(renamed.formatted()) file\(renamed == 1 ? "" : "s")") }
+            return parts.joined(separator: ", ") + "."
+        case .tidy:
+            if renamed == 0 && moviesTidied == 0 { return "Nothing needed renaming." }
+            return "Tidied \(moviesTidied.formatted()) movie\(moviesTidied == 1 ? "" : "s") (\(renamed.formatted()) files renamed)."
+        case .undo:
+            return putBack > 0 ? "Put back \(putBack.formatted()) item\(putBack == 1 ? "" : "s")." : "Everything from that run is back in place."
+        }
+    }
+}
+
+public enum DateParsing {
+    static let iso: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime]
+        return f
+    }()
+
+    static let local: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
+        return f
+    }()
+
+    static let stamp: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd_HH-mm-ss"
+        return f
+    }()
+
+    /// "2026-11-09T13:22:51-05:00" or "2026-11-09T13:36:54".
+    public static func parse(_ text: String) -> Date? {
+        guard !text.isEmpty else { return nil }
+        if let d = iso.date(from: text) { return d }
+        return local.date(from: String(text.prefix(19)))
+    }
+
+    /// A folder name such as "2026-11-09_13-36-54 cleanup".
+    public static func parseStamp(_ name: String) -> Date? {
+        guard name.count >= 19 else { return nil }
+        return stamp.date(from: String(name.prefix(19)))
+    }
+
+    public static func folderStamp(_ date: Date = Date()) -> String {
+        stamp.string(from: date)
+    }
+}

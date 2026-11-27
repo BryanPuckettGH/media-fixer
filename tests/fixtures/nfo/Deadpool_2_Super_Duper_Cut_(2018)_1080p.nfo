@@ -1,0 +1,885 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--created on 2000-01-01 00:00:00 by tinyMediaManager 5.3.1 for PLEX-->
+<movie>
+  <title>Deadpool 2</title>
+  <originaltitle>Deadpool 2</originaltitle>
+  <sorttitle/>
+  <epbookmark/>
+  <year>2018</year>
+  <ratings>
+    <rating default="true" max="10" name="imdb">
+      <value>7.6</value>
+      <votes>753239</votes>
+    </rating>
+    <rating default="false" max="10" name="themoviedb">
+      <value>7.5</value>
+      <votes>19484</votes>
+    </rating>
+  </ratings>
+  <userrating>0</userrating>
+  <set>
+    <name>Deadpool Collection</name>
+    <overview>A film series on the anti-superhero of the same name. A funnier and humorous side of X-Men.</overview>
+  </set>
+  <plot>Wisecracking mercenary Deadpool battles the evil and powerful Cable and other bad guys to save a boy's life.</plot>
+  <outline>Wisecracking mercenary Deadpool battles the evil and powerful Cable and other bad guys to save a boy's life.</outline>
+  <tagline>Prepare for the Second Coming.</tagline>
+  <runtime>120</runtime>
+  <thumb aspect="poster">https://image.tmdb.org/t/p/original/w4wVmhQ6JH7G7eLdIkfOv17iyBy.jpg</thumb>
+  <thumb aspect="banner">https://assets.fanart.tv/fanart/deadpool-2-5b0896ac68ec3.jpg</thumb>
+  <thumb aspect="clearart">https://assets.fanart.tv/fanart/deadpool-2-5ace363988221.png</thumb>
+  <thumb aspect="clearlogo">https://assets.fanart.tv/fanart/deadpool-2-5ace35fc5f5cd.png</thumb>
+  <thumb aspect="discart">https://assets.fanart.tv/fanart/deadpool-2-5b03213ad1d6f.png</thumb>
+  <thumb aspect="landscape">https://assets.fanart.tv/fanart/deadpool-2-5abb105d9975c.jpg</thumb>
+  <thumb aspect="keyart">https://assets.fanart.tv/fanart/deadpool-2-5a7a09ef411dc.jpg</thumb>
+  <fanart>
+    <thumb>https://image.tmdb.org/t/p/original/vYcVbvl12t44OpC8atuvvuZdMhh.jpg</thumb>
+  </fanart>
+  <mpaa>US:R / US:Rated R</mpaa>
+  <certification>US:R / US:Rated R</certification>
+  <id>tt5463162</id>
+  <tmdbid>383498</tmdbid>
+  <uniqueid default="false" type="tmdb">383498</uniqueid>
+  <uniqueid default="false" type="twitter">deadpoolmovie</uniqueid>
+  <uniqueid default="true" type="imdb">tt5463162</uniqueid>
+  <uniqueid default="false" type="facebook">DeadpoolMovie</uniqueid>
+  <uniqueid default="false" type="tmdbSet">448150</uniqueid>
+  <uniqueid default="false" type="instagram">deadpoolmovie</uniqueid>
+  <uniqueid default="false" type="wikidata">Q25431158</uniqueid>
+  <country>United States</country>
+  <status/>
+  <code/>
+  <premiered>2018-05-18</premiered>
+  <watched>false</watched>
+  <playcount>0</playcount>
+  <genre>Action</genre>
+  <genre>Comedy</genre>
+  <genre>Adventure</genre>
+  <studio>Maximum Effort</studio>
+  <studio>Genre Films</studio>
+  <studio>20th Century Fox</studio>
+  <studio>Marvel Entertainment</studio>
+  <credits tmdbid="91269">Paul Wernick</credits>
+  <credits tmdbid="7932">Rhett Reese</credits>
+  <credits tmdbid="10859">Ryan Reynolds</credits>
+  <credits tmdbid="58656">Doug Lefler</credits>
+  <director tmdbid="40684">David Leitch</director>
+  <tag>hero</tag>
+  <tag>superhero</tag>
+  <tag>mutant</tag>
+  <tag>mercenary</tag>
+  <tag>based on comic</tag>
+  <tag>sequel</tag>
+  <tag>breaking the fourth wall</tag>
+  <tag>aftercreditsstinger</tag>
+  <tag>duringcreditsstinger</tag>
+  <tag>joyful</tag>
+  <actor>
+    <name>Ryan Reynolds</name>
+    <role>Wade Wilson / Deadpool / Juggernaut (voice)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/trzgptffGvAlAT6MEu01fz47cLW.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/10859</profile>
+    <tmdbid>10859</tmdbid>
+  </actor>
+  <actor>
+    <name>Josh Brolin</name>
+    <role>Cable</role>
+    <thumb>https://image.tmdb.org/t/p/h632/sX2etBbIkxRaCsATyw5ZpOVMPTD.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/16851</profile>
+    <tmdbid>16851</tmdbid>
+  </actor>
+  <actor>
+    <name>Morena Baccarin</name>
+    <role>Vanessa</role>
+    <thumb>https://image.tmdb.org/t/p/h632/4gyHyg6FJ1oFczOm5pmMkdEEo2J.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/54882</profile>
+    <tmdbid>54882</tmdbid>
+  </actor>
+  <actor>
+    <name>Julian Dennison</name>
+    <role>Firefist</role>
+    <thumb>https://image.tmdb.org/t/p/h632/zSFwaT2osi7D2G0vFetub4yCDwi.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1139349</profile>
+    <tmdbid>1139349</tmdbid>
+  </actor>
+  <actor>
+    <name>Zazie Beetz</name>
+    <role>Domino</role>
+    <thumb>https://image.tmdb.org/t/p/h632/sgxzT54GnvgeMnOZgpQQx9csAdd.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1545693</profile>
+    <tmdbid>1545693</tmdbid>
+  </actor>
+  <actor>
+    <name>T.J. Miller</name>
+    <role>Weasel</role>
+    <thumb>https://image.tmdb.org/t/p/h632/rRrVvBxOkyYM5XdLXimShHR1Itn.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/51990</profile>
+    <tmdbid>51990</tmdbid>
+  </actor>
+  <actor>
+    <name>Leslie Uggams</name>
+    <role>Blind Al</role>
+    <thumb>https://image.tmdb.org/t/p/h632/8zQO5GNWQwJG4we5AYfjopblRFe.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/122750</profile>
+    <tmdbid>122750</tmdbid>
+  </actor>
+  <actor>
+    <name>Karan Soni</name>
+    <role>Dopinder</role>
+    <thumb>https://image.tmdb.org/t/p/h632/t3eNrzRKy3wTVCUiEp002UXbjxX.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1109702</profile>
+    <tmdbid>1109702</tmdbid>
+  </actor>
+  <actor>
+    <name>Brianna Hildebrand</name>
+    <role>Negasonic Teenage Warhead</role>
+    <thumb>https://image.tmdb.org/t/p/h632/8lGwV4rMQReWMlsXhLBYMRTYzTA.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1492326</profile>
+    <tmdbid>1492326</tmdbid>
+  </actor>
+  <actor>
+    <name>Jack Kesy</name>
+    <role>Black Tom</role>
+    <thumb>https://image.tmdb.org/t/p/h632/lQ8nUYK6InbCFk2TWNnXjjvG9IY.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1292258</profile>
+    <tmdbid>1292258</tmdbid>
+  </actor>
+  <actor>
+    <name>Eddie Marsan</name>
+    <role>Headmaster</role>
+    <thumb>https://image.tmdb.org/t/p/h632/9atfOgIxhfOKvv2be8HEp6SzOct.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1665</profile>
+    <tmdbid>1665</tmdbid>
+  </actor>
+  <actor>
+    <name>Shioli Kutsuna</name>
+    <role>Yukio</role>
+    <thumb>https://image.tmdb.org/t/p/h632/lpd1aRrXzmtACO77Pc9TXTnqpBP.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/230660</profile>
+    <tmdbid>230660</tmdbid>
+  </actor>
+  <actor>
+    <name>Stefan Kapičić</name>
+    <role>Colossus (voice)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/6qHO7ckiyjLNOmW0v5RZj1MpLBj.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/80507</profile>
+    <tmdbid>80507</tmdbid>
+  </actor>
+  <actor>
+    <name>Randal Reeder</name>
+    <role>Buck</role>
+    <thumb>https://image.tmdb.org/t/p/h632/eJfW7w36Vl8dEnN9T2dnlkUReWG.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/215887</profile>
+    <tmdbid>215887</tmdbid>
+  </actor>
+  <actor>
+    <name>Nikolai Witschl</name>
+    <role>Head Orderly Frye</role>
+    <thumb>https://image.tmdb.org/t/p/h632/sU6VZJsc2avH6l1AjTTalDEp0Qd.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1843783</profile>
+    <tmdbid>1843783</tmdbid>
+  </actor>
+  <actor>
+    <name>Thayr Harris</name>
+    <role>Sergei Valishnikov</role>
+    <thumb>https://image.tmdb.org/t/p/h632/1H3Ua3h20oDxnQMLjhKmfs7Tus4.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1357969</profile>
+    <tmdbid>1357969</tmdbid>
+  </actor>
+  <actor>
+    <name>Rob Delaney</name>
+    <role>Peter</role>
+    <thumb>https://image.tmdb.org/t/p/h632/xirfT1znRkkughLiPemKu3NhkKQ.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1091324</profile>
+    <tmdbid>1091324</tmdbid>
+  </actor>
+  <actor>
+    <name>Lewis Tan</name>
+    <role>Shatterstar</role>
+    <thumb>https://image.tmdb.org/t/p/h632/yMr3mwHHBpfbXwDDkahOzFtTCak.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1610940</profile>
+    <tmdbid>1610940</tmdbid>
+  </actor>
+  <actor>
+    <name>Bill Skarsgård</name>
+    <role>Zeitgeist</role>
+    <thumb>https://image.tmdb.org/t/p/h632/xBXLx1m0uzhXIbY3wN8lmPGeUHl.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/137905</profile>
+    <tmdbid>137905</tmdbid>
+  </actor>
+  <actor>
+    <name>Terry Crews</name>
+    <role>Bedlam</role>
+    <thumb>https://image.tmdb.org/t/p/h632/pxTY4SglLo5hFcMH00MxPeC5u55.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/53256</profile>
+    <tmdbid>53256</tmdbid>
+  </actor>
+  <actor>
+    <name>Brad Pitt</name>
+    <role>Vanisher</role>
+    <thumb>https://image.tmdb.org/t/p/h632/ajNaPmXVVMJFg9GWmu6MJzTaXdV.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/287</profile>
+    <tmdbid>287</tmdbid>
+  </actor>
+  <actor>
+    <name>Paul Wu</name>
+    <role>Hong Kong Boss</role>
+    <thumb>https://image.tmdb.org/t/p/h632/2iauxrpbggkerBg0bnkZKHjEHdH.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1224673</profile>
+    <tmdbid>1224673</tmdbid>
+  </actor>
+  <actor>
+    <name>Robert Maillet</name>
+    <role>Sluggo</role>
+    <thumb>https://image.tmdb.org/t/p/h632/2P5kMGJm4iIJvocwuwM9IbJqoah.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/112692</profile>
+    <tmdbid>112692</tmdbid>
+  </actor>
+  <actor>
+    <name>Alan Tudyk</name>
+    <role>Luke - Redneck #1</role>
+    <thumb>https://image.tmdb.org/t/p/h632/jUuUbPuMGonFT5E2pcs4alfqaCN.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/21088</profile>
+    <tmdbid>21088</tmdbid>
+  </actor>
+  <actor>
+    <name>Matt Damon</name>
+    <role>Redneck #2</role>
+    <thumb>https://image.tmdb.org/t/p/h632/aCvBXTAR9B1qRjIRzMBYhhbm1fR.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1892</profile>
+    <tmdbid>1892</tmdbid>
+  </actor>
+  <actor>
+    <name>Michasha Armstrong</name>
+    <role>Swat Captain (School)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/1nuX1dAXKer4F4k297yRaRGSw9H.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1237734</profile>
+    <tmdbid>1237734</tmdbid>
+  </actor>
+  <actor>
+    <name>Joe Doserro</name>
+    <role>Bus Driver</role>
+    <thumb>https://image.tmdb.org/t/p/h632/4zFECiq00EIhXFhqU0mY9JUTVLi.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/2105672</profile>
+    <tmdbid>2105672</tmdbid>
+  </actor>
+  <actor>
+    <name>Hayley Sales</name>
+    <role>Cable's Wife</role>
+    <thumb>https://image.tmdb.org/t/p/h632/uav9kss6K3LsevFS3OcWytskSec.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/74677</profile>
+    <tmdbid>74677</tmdbid>
+  </actor>
+  <actor>
+    <name>Islie Hirvonen</name>
+    <role>Cable's Daughter</role>
+    <thumb>https://image.tmdb.org/t/p/h632/r4o9827s077CHKLUEXJYRjlqWVv.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1935296</profile>
+    <tmdbid>1935296</tmdbid>
+  </actor>
+  <actor>
+    <name>Jagua Arneja</name>
+    <role>Tree Trimmer #1</role>
+    <thumb>https://image.tmdb.org/t/p/h632/bJcPECjdBenuJxxFkoWUOefgMWp.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/2080718</profile>
+    <tmdbid>2080718</tmdbid>
+  </actor>
+  <actor>
+    <name>Gerry South</name>
+    <role>Tree Trimmer #2</role>
+    <thumb>https://image.tmdb.org/t/p/h632/j0BzJ6wxqyXKVi1btbdyVKdvcxI.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/168520</profile>
+    <tmdbid>168520</tmdbid>
+  </actor>
+  <actor>
+    <name>Mike Dopud</name>
+    <role>Prison Guard</role>
+    <thumb>https://image.tmdb.org/t/p/h632/yOYOX3TnIaBrLdkAMznSK6SLY38.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/64674</profile>
+    <tmdbid>64674</tmdbid>
+  </actor>
+  <actor>
+    <name>Luke Roessler</name>
+    <role>Cereal Kid</role>
+    <thumb>https://image.tmdb.org/t/p/h632/adDpsZfRtPOPJNZMHmPQ3kj2SyZ.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1848567</profile>
+    <tmdbid>1848567</tmdbid>
+  </actor>
+  <actor>
+    <name>Andy Canete</name>
+    <role>Neighbor #1</role>
+    <thumb>https://image.tmdb.org/t/p/h632/xaeOY8vMSUVpZoR1Y0VVdxOpGfO.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/2105682</profile>
+    <tmdbid>2105682</tmdbid>
+  </actor>
+  <actor>
+    <name>Tanis Dolman</name>
+    <role>Neighbor #2</role>
+    <thumb>https://image.tmdb.org/t/p/h632/xkRnFEeVDVrOfAo73lBtLy39VXE.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/2041208</profile>
+    <tmdbid>2041208</tmdbid>
+  </actor>
+  <actor>
+    <name>Eleanor Walker</name>
+    <role>Neighbor #3</role>
+    <profile>https://www.themoviedb.org/person/1886550</profile>
+    <tmdbid>1886550</tmdbid>
+  </actor>
+  <actor>
+    <name>Hunter Dillon</name>
+    <role>Branding Boy</role>
+    <thumb>https://image.tmdb.org/t/p/h632/oyS0TEPIm0dN489rFc2epzZmRxA.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1882895</profile>
+    <tmdbid>1882895</tmdbid>
+  </actor>
+  <actor>
+    <name>Sala Baker</name>
+    <role>Older Firefist</role>
+    <thumb>https://image.tmdb.org/t/p/h632/zn0kwgQ6IT847uMxz73w7ofHwyp.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1366</profile>
+    <tmdbid>1366</tmdbid>
+  </actor>
+  <actor>
+    <name>Sonia Sunger</name>
+    <role>News Reporter (Irene)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/hno5zxwSZ4oMRDkNQhQkQWhJ4nh.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1904663</profile>
+    <tmdbid>1904663</tmdbid>
+  </actor>
+  <actor>
+    <name>Paul Wernick</name>
+    <role>News Cameraman</role>
+    <thumb>https://image.tmdb.org/t/p/h632/eEJBp1R3kmVKYq8IT0xUGUMUKim.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/91269</profile>
+    <tmdbid>91269</tmdbid>
+  </actor>
+  <actor>
+    <name>Rhett Reese</name>
+    <role>News Helicopter Pilot</role>
+    <thumb>https://image.tmdb.org/t/p/h632/qmllR1OPT0wG0gGBrGF0bvgY2wZ.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/7932</profile>
+    <tmdbid>7932</tmdbid>
+  </actor>
+  <actor>
+    <name>Abiola Uthman</name>
+    <role>Chinook Pilot</role>
+    <thumb>https://image.tmdb.org/t/p/h632/a0gn7Gj7f60yPymn80yDs5vph8V.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/2105699</profile>
+    <tmdbid>2105699</tmdbid>
+  </actor>
+  <actor>
+    <name>Tony Bailey</name>
+    <role>Black Tom Gang Member</role>
+    <thumb>https://image.tmdb.org/t/p/h632/eV9eP01EpU3YmRFk0tpAJzx9MxW.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/2105700</profile>
+    <tmdbid>2105700</tmdbid>
+  </actor>
+  <actor>
+    <name>David Cook</name>
+    <role>Priest</role>
+    <profile>https://www.themoviedb.org/person/4761417</profile>
+    <tmdbid>4761417</tmdbid>
+  </actor>
+  <actor>
+    <name>Alex Kliner</name>
+    <role>Park Bench Couple</role>
+    <thumb>https://image.tmdb.org/t/p/h632/cxQgKjrXv3avSXnqRqgxe5CepCB.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1697343</profile>
+    <tmdbid>1697343</tmdbid>
+  </actor>
+  <actor>
+    <name>Elaine Kliner</name>
+    <role>Park Bench Couple</role>
+    <profile>https://www.themoviedb.org/person/2488264</profile>
+    <tmdbid>2488264</tmdbid>
+  </actor>
+  <actor>
+    <name>David Leitch</name>
+    <role>Ground Chuck Mutant</role>
+    <thumb>https://image.tmdb.org/t/p/h632/kAwgzH5Zqy0ouYI8uZyrhtYKCON.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/40684</profile>
+    <tmdbid>40684</tmdbid>
+  </actor>
+  <actor>
+    <name>Valencia Budijanto</name>
+    <role>Zoo Kid</role>
+    <thumb>https://image.tmdb.org/t/p/h632/flW6FZspcUa7ruKeEQLnL8HKzWQ.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1619323</profile>
+    <tmdbid>1619323</tmdbid>
+  </actor>
+  <actor>
+    <name>Stefania Indelicato</name>
+    <role>Bystander</role>
+    <thumb>https://image.tmdb.org/t/p/h632/fHRNBd0XMPRyAnVlJvMGrBJXSv6.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1705590</profile>
+    <tmdbid>1705590</tmdbid>
+  </actor>
+  <actor>
+    <name>Myfanwy Williams</name>
+    <role>Strip Club Dancer</role>
+    <profile>https://www.themoviedb.org/person/4761443</profile>
+    <tmdbid>4761443</tmdbid>
+  </actor>
+  <actor>
+    <name>Sam Armstrong</name>
+    <role>Strip Club Dancer</role>
+    <profile>https://www.themoviedb.org/person/4761445</profile>
+    <tmdbid>4761445</tmdbid>
+  </actor>
+  <actor>
+    <name>Alison Pickford</name>
+    <role>Strip Club Dancer</role>
+    <profile>https://www.themoviedb.org/person/4761448</profile>
+    <tmdbid>4761448</tmdbid>
+  </actor>
+  <actor>
+    <name>Danny Ocean</name>
+    <role>Strip Club Baddie</role>
+    <profile>https://www.themoviedb.org/person/2671390</profile>
+    <tmdbid>2671390</tmdbid>
+  </actor>
+  <actor>
+    <name>Paul Lazenby</name>
+    <role>Strip Club Baddie</role>
+    <thumb>https://image.tmdb.org/t/p/h632/nLql838eW98JYcNyZ8FlBHACxGo.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/106951</profile>
+    <tmdbid>106951</tmdbid>
+  </actor>
+  <actor>
+    <name>Noah Beggs</name>
+    <role>Strip Club Baddie</role>
+    <thumb>https://image.tmdb.org/t/p/h632/nX9YOqmFQEjbeCbfQDKoU8HGpM9.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/159599</profile>
+    <tmdbid>159599</tmdbid>
+  </actor>
+  <actor>
+    <name>Andrei Kovski</name>
+    <role>Strip Club Baddie</role>
+    <thumb>https://image.tmdb.org/t/p/h632/psUNrDYvjbiidHe1FuEjYaOUSHJ.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1259944</profile>
+    <tmdbid>1259944</tmdbid>
+  </actor>
+  <actor>
+    <name>Alicia Morton</name>
+    <role>Vocalist on 'Tomorrow' (voice)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/dV5hxrtcO6lN9TGPx85Pjemmoa4.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/936846</profile>
+    <tmdbid>936846</tmdbid>
+  </actor>
+  <actor>
+    <name>Andre Tricoteux</name>
+    <role>On-Set Colossus (uncredited)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/4Q7QrHLJzvGLgnTSKr1Zl4n69zk.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1368836</profile>
+    <tmdbid>1368836</tmdbid>
+  </actor>
+  <actor>
+    <name>Lisa Bunting</name>
+    <role>Child Protection Worker (uncredited)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/zgAYipdxdjJznsFW0R5OziesbhO.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/159575</profile>
+    <tmdbid>159575</tmdbid>
+  </actor>
+  <actor>
+    <name>Miles Ellis</name>
+    <role>Waving Prisoner (uncredited)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/7MHRoO138xg6WjrfbPTtgzRtwiQ.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/2229173</profile>
+    <tmdbid>2229173</tmdbid>
+  </actor>
+  <actor>
+    <name>Lars Grant</name>
+    <role>Prison Guard 96S (uncredited)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/ci05KswnQiwukBK75umuS6tRXYm.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/166293</profile>
+    <tmdbid>166293</tmdbid>
+  </actor>
+  <actor>
+    <name>Sam Hargrave</name>
+    <role>DMC Guard (uncredited)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/mq7KgHiyuwFOvxuEg8p0Z30pybY.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1120883</profile>
+    <tmdbid>1120883</tmdbid>
+  </actor>
+  <actor>
+    <name>Nicholas Hoult</name>
+    <role>Beast (uncredited)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/pXm8GWTm9eIA8pUGOjvmYjlxamu.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/3292</profile>
+    <tmdbid>3292</tmdbid>
+  </actor>
+  <actor>
+    <name>Simon MacIntyre</name>
+    <role>Business Passerby (uncredited)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/oOu17Ct9cJywZJmb2BvYUPrkLdR.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/2066254</profile>
+    <tmdbid>2066254</tmdbid>
+  </actor>
+  <actor>
+    <name>James McAvoy</name>
+    <role>Charles Xavier (uncredited)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/u4REKbm3zhFI2J5tVyqRovGRYUJ.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/5530</profile>
+    <tmdbid>5530</tmdbid>
+  </actor>
+  <actor>
+    <name>Evan Peters</name>
+    <role>Quicksilver (uncredited)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/m9okq20ca2Md38i2ekJeKs3vTwa.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/55089</profile>
+    <tmdbid>55089</tmdbid>
+  </actor>
+  <actor>
+    <name>Tye Sheridan</name>
+    <role>Cyclops (uncredited)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/d5ZS2fjqC98cIGkhEGX0fRYhku4.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1034681</profile>
+    <tmdbid>1034681</tmdbid>
+  </actor>
+  <actor>
+    <name>Alexandra Shipp</name>
+    <role>Storm (uncredited)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/98AfO5NSqWnlhIxjSg08gGYdxUG.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1253199</profile>
+    <tmdbid>1253199</tmdbid>
+  </actor>
+  <actor>
+    <name>Kodi Smit-McPhee</name>
+    <role>Nightcrawler (uncredited)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/sesCWba9NwPDYDZzbVLs7OgLOti.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/113505</profile>
+    <tmdbid>113505</tmdbid>
+  </actor>
+  <actor>
+    <name>Scott Vickaryous</name>
+    <role>Thug (uncredited)</role>
+    <profile>https://www.themoviedb.org/person/130643</profile>
+    <tmdbid>130643</tmdbid>
+  </actor>
+  <actor>
+    <name>Dan Zachary</name>
+    <role>Mutant Prisoner (uncredited)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/ltBUMovVd95MxEUzjQzLdj4yMjP.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1285612</profile>
+    <tmdbid>1285612</tmdbid>
+  </actor>
+  <actor>
+    <name>Hugh Jackman</name>
+    <role>Logan / Wolverine (archive footage) (uncredited)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/4Xujtewxqt6aU0Y81tsS9gkjizk.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/6968</profile>
+    <tmdbid>6968</tmdbid>
+  </actor>
+  <producer tmdbid="1030590">
+    <name>Kelly McCormick</name>
+    <role>Executive Producer</role>
+    <thumb>https://image.tmdb.org/t/p/h632/vg6wi9jYG1rZsdm1nvJii4aO1xy.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1030590</profile>
+  </producer>
+  <producer tmdbid="71230">
+    <name>Jonathon Komack Martin</name>
+    <role>Executive Producer</role>
+    <thumb>https://image.tmdb.org/t/p/h632/iyFhEYrvbc5FH7YFMd7tTJi9oe3.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/71230</profile>
+  </producer>
+  <producer tmdbid="1015921">
+    <name>Ethan Smith</name>
+    <role>Executive Producer</role>
+    <profile>https://www.themoviedb.org/person/1015921</profile>
+  </producer>
+  <producer tmdbid="11092">
+    <name>Simon Kinberg</name>
+    <role>Producer</role>
+    <thumb>https://image.tmdb.org/t/p/h632/uEGvyKEVEotzWNeU0g2bN6b6s9q.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/11092</profile>
+  </producer>
+  <producer tmdbid="7624">
+    <name>Stan Lee</name>
+    <role>Executive Producer</role>
+    <thumb>https://image.tmdb.org/t/p/h632/kKeyWoFtTqOPsbmwylNHmuB3En9.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/7624</profile>
+  </producer>
+  <producer tmdbid="7932">
+    <name>Rhett Reese</name>
+    <role>Executive Producer</role>
+    <thumb>https://image.tmdb.org/t/p/h632/qmllR1OPT0wG0gGBrGF0bvgY2wZ.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/7932</profile>
+  </producer>
+  <producer tmdbid="7200">
+    <name>Lauren Shuler Donner</name>
+    <role>Producer</role>
+    <thumb>https://image.tmdb.org/t/p/h632/a0oY5BiS6ubJv3Mxh83XH8S4fH7.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/7200</profile>
+  </producer>
+  <producer tmdbid="91269">
+    <name>Paul Wernick</name>
+    <role>Executive Producer</role>
+    <thumb>https://image.tmdb.org/t/p/h632/eEJBp1R3kmVKYq8IT0xUGUMUKim.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/91269</profile>
+  </producer>
+  <producer tmdbid="10859">
+    <name>Ryan Reynolds</name>
+    <role>Producer</role>
+    <thumb>https://image.tmdb.org/t/p/h632/trzgptffGvAlAT6MEu01fz47cLW.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/10859</profile>
+  </producer>
+  <producer tmdbid="1320090">
+    <name>Aditya Sood</name>
+    <role>Executive Producer</role>
+    <thumb>https://image.tmdb.org/t/p/h632/kPumbiCdRWWkmLG5yROqd2plfBK.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1320090</profile>
+  </producer>
+  <trailer>plugin://plugin.video.youtube/play/?video_id=20bpjtCbCz0</trailer>
+  <languages>广州话, 廣州話, English, Russian, Spanish</languages>
+  <dateadded>2000-01-01 00:00:00</dateadded>
+  <fileinfo>
+    <streamdetails>
+      <video>
+        <codec>h264</codec>
+        <aspect>1.78</aspect>
+        <width>1920</width>
+        <height>1080</height>
+        <resolution>1080</resolution>
+        <durationinseconds>8040</durationinseconds>
+      </video>
+      <audio>
+        <codec>eac3</codec>
+        <language>eng</language>
+        <channels>6</channels>
+      </audio>
+      <subtitle>
+        <language>eng</language>
+      </subtitle>
+    </streamdetails>
+  </fileinfo>
+  <!--tinyMediaManager meta data-->
+  <source>UNKNOWN</source>
+  <edition>NONE</edition>
+  <original_filename>Deadpool 2 Super Duper Cut (2018) 1080p.mkv</original_filename>
+  <user_note/>
+  <english_title>Deadpool 2</english_title>
+  <crew>
+    <name>Jonathan Sela</name>
+    <role subrole="Director of Photography">CAMERA</role>
+    <thumb>https://image.tmdb.org/t/p/h632/vjR46R01jK9XpmfLPmvgRr75b5p.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/12033</profile>
+    <tmdbid>12033</tmdbid>
+  </crew>
+  <crew>
+    <name>Hans Bjerno</name>
+    <role subrole="Aerial Director of Photography">CAMERA</role>
+    <profile>https://www.themoviedb.org/person/1399071</profile>
+    <tmdbid>1399071</tmdbid>
+  </crew>
+  <crew>
+    <name>Ian Seabrook</name>
+    <role subrole="Underwater Director of Photography">CAMERA</role>
+    <profile>https://www.themoviedb.org/person/1399068</profile>
+    <tmdbid>1399068</tmdbid>
+  </crew>
+  <crew>
+    <name>Patrick Loungway</name>
+    <role subrole="Second Unit Director of Photography">CAMERA</role>
+    <profile>https://www.themoviedb.org/person/12575</profile>
+    <tmdbid>12575</tmdbid>
+  </crew>
+  <crew>
+    <name>Michael McCusker</name>
+    <role subrole="Editor">EDITOR</role>
+    <thumb>https://image.tmdb.org/t/p/h632/iiCHdGilHkz68kUV9oRdijXRAF5.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/433</profile>
+    <tmdbid>433</tmdbid>
+  </crew>
+  <crew>
+    <name>A.R. Björklund</name>
+    <role subrole="Editorial Production Assistant">EDITOR</role>
+    <profile>https://www.themoviedb.org/person/3129337</profile>
+    <tmdbid>3129337</tmdbid>
+  </crew>
+  <crew>
+    <name>Cole Doran</name>
+    <role subrole="Editorial Production Assistant">EDITOR</role>
+    <profile>https://www.themoviedb.org/person/2126729</profile>
+    <tmdbid>2126729</tmdbid>
+  </crew>
+  <crew>
+    <name>Nathan Hurlburt</name>
+    <role subrole="Online Editor">EDITOR</role>
+    <profile>https://www.themoviedb.org/person/2150653</profile>
+    <tmdbid>2150653</tmdbid>
+  </crew>
+  <crew>
+    <name>Tashi Trieu</name>
+    <role subrole="Digital Intermediate Editor">EDITOR</role>
+    <profile>https://www.themoviedb.org/person/2373876</profile>
+    <tmdbid>2373876</tmdbid>
+  </crew>
+  <crew>
+    <name>Rob Grant</name>
+    <role subrole="Assistant Editor">EDITOR</role>
+    <profile>https://www.themoviedb.org/person/162392</profile>
+    <tmdbid>162392</tmdbid>
+  </crew>
+  <crew>
+    <name>Tyler Ruocco</name>
+    <role subrole="First Assistant Editor">EDITOR</role>
+    <profile>https://www.themoviedb.org/person/1418412</profile>
+    <tmdbid>1418412</tmdbid>
+  </crew>
+  <crew>
+    <name>Adam Michna</name>
+    <role subrole="Assistant Editor">EDITOR</role>
+    <profile>https://www.themoviedb.org/person/3148415</profile>
+    <tmdbid>3148415</tmdbid>
+  </crew>
+  <crew>
+    <name>Elísabet Ronaldsdóttir</name>
+    <role subrole="Editor">EDITOR</role>
+    <thumb>https://image.tmdb.org/t/p/h632/gREU3CGII0WdC6QuFmhvraGPIan.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1017235</profile>
+    <tmdbid>1017235</tmdbid>
+  </crew>
+  <crew>
+    <name>Craig Alpert</name>
+    <role subrole="Editor">EDITOR</role>
+    <thumb>https://image.tmdb.org/t/p/h632/bYDRvNYRtQW5H9qEqimbJDudcXt.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/6742</profile>
+    <tmdbid>6742</tmdbid>
+  </crew>
+  <crew>
+    <name>Dirk Westervelt</name>
+    <role subrole="Editor">EDITOR</role>
+    <profile>https://www.themoviedb.org/person/71148</profile>
+    <tmdbid>71148</tmdbid>
+  </crew>
+  <crew>
+    <name>Jim Carretta</name>
+    <role subrole="First Assistant Editor">EDITOR</role>
+    <profile>https://www.themoviedb.org/person/1579663</profile>
+    <tmdbid>1579663</tmdbid>
+  </crew>
+  <crew>
+    <name>Daniel M. Nussbaum</name>
+    <role subrole="First Assistant Editor">EDITOR</role>
+    <profile>https://www.themoviedb.org/person/1757647</profile>
+    <tmdbid>1757647</tmdbid>
+  </crew>
+  <crew>
+    <name>Matt Absher</name>
+    <role subrole="First Assistant Editor">EDITOR</role>
+    <profile>https://www.themoviedb.org/person/16306</profile>
+    <tmdbid>16306</tmdbid>
+  </crew>
+  <crew>
+    <name>Tyler Bates</name>
+    <role subrole="Original Music Composer">COMPOSER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/vZiif8NFGpzCw5TWbagXIWygQM1.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/15221</profile>
+    <tmdbid>15221</tmdbid>
+  </crew>
+  <crew>
+    <name>Kelly McCormick</name>
+    <role subrole="Executive Producer">PRODUCER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/vg6wi9jYG1rZsdm1nvJii4aO1xy.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1030590</profile>
+    <tmdbid>1030590</tmdbid>
+  </crew>
+  <crew>
+    <name>Jonathon Komack Martin</name>
+    <role subrole="Executive Producer">PRODUCER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/iyFhEYrvbc5FH7YFMd7tTJi9oe3.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/71230</profile>
+    <tmdbid>71230</tmdbid>
+  </crew>
+  <crew>
+    <name>Ethan Smith</name>
+    <role subrole="Executive Producer">PRODUCER</role>
+    <profile>https://www.themoviedb.org/person/1015921</profile>
+    <tmdbid>1015921</tmdbid>
+  </crew>
+  <crew>
+    <name>Simon Kinberg</name>
+    <role subrole="Producer">PRODUCER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/uEGvyKEVEotzWNeU0g2bN6b6s9q.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/11092</profile>
+    <tmdbid>11092</tmdbid>
+  </crew>
+  <crew>
+    <name>Stan Lee</name>
+    <role subrole="Executive Producer">PRODUCER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/kKeyWoFtTqOPsbmwylNHmuB3En9.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/7624</profile>
+    <tmdbid>7624</tmdbid>
+  </crew>
+  <crew>
+    <name>Rhett Reese</name>
+    <role subrole="Executive Producer">PRODUCER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/qmllR1OPT0wG0gGBrGF0bvgY2wZ.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/7932</profile>
+    <tmdbid>7932</tmdbid>
+  </crew>
+  <crew>
+    <name>Lauren Shuler Donner</name>
+    <role subrole="Producer">PRODUCER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/a0oY5BiS6ubJv3Mxh83XH8S4fH7.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/7200</profile>
+    <tmdbid>7200</tmdbid>
+  </crew>
+  <crew>
+    <name>Paul Wernick</name>
+    <role subrole="Executive Producer">PRODUCER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/eEJBp1R3kmVKYq8IT0xUGUMUKim.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/91269</profile>
+    <tmdbid>91269</tmdbid>
+  </crew>
+  <crew>
+    <name>Ryan Reynolds</name>
+    <role subrole="Producer">PRODUCER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/trzgptffGvAlAT6MEu01fz47cLW.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/10859</profile>
+    <tmdbid>10859</tmdbid>
+  </crew>
+  <crew>
+    <name>Aditya Sood</name>
+    <role subrole="Executive Producer">PRODUCER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/kPumbiCdRWWkmLG5yROqd2plfBK.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1320090</profile>
+    <tmdbid>1320090</tmdbid>
+  </crew>
+  <crew>
+    <name>Paul Wernick</name>
+    <role subrole="Writer">WRITER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/eEJBp1R3kmVKYq8IT0xUGUMUKim.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/91269</profile>
+    <tmdbid>91269</tmdbid>
+  </crew>
+  <crew>
+    <name>Rhett Reese</name>
+    <role subrole="Writer">WRITER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/qmllR1OPT0wG0gGBrGF0bvgY2wZ.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/7932</profile>
+    <tmdbid>7932</tmdbid>
+  </crew>
+  <crew>
+    <name>Ryan Reynolds</name>
+    <role subrole="Writer">WRITER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/trzgptffGvAlAT6MEu01fz47cLW.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/10859</profile>
+    <tmdbid>10859</tmdbid>
+  </crew>
+  <crew>
+    <name>Doug Lefler</name>
+    <role subrole="Head of Story">WRITER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/aoH2kxjAWKdvsf8IKsuTGKZM9XU.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/58656</profile>
+    <tmdbid>58656</tmdbid>
+  </crew>
+  <crew>
+    <name>David Leitch</name>
+    <role subrole="Director">DIRECTOR</role>
+    <thumb>https://image.tmdb.org/t/p/h632/kAwgzH5Zqy0ouYI8uZyrhtYKCON.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/40684</profile>
+    <tmdbid>40684</tmdbid>
+  </crew>
+  <tmm_locked/>
+</movie>

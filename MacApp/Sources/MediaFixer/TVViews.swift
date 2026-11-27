@@ -1,0 +1,232 @@
+import PlexFixerKit
+import SwiftUI
+
+struct TVOverviewView: View {
+    @Environment(AppModel.self) private var model
+    let index: TVIndex
+    private let grid = [GridItem(.adaptive(minimum: 200, maximum: 320), spacing: 14)]
+
+    var body: some View {
+        let plan = index.plan
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("\(index.shows.count.formatted()) shows · \(plan.episodeCount.formatted()) episodes").font(.title.weight(.bold))
+                    Text(plan.root).font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
+                }
+                LazyVGrid(columns: grid, spacing: 14) {
+                    StatCard(title: "Episodes to rename", value: plan.changedCount.formatted(),
+                             detail: "Standard TV naming: Show (Year)/Season 01/…", symbol: "character.cursor.ibeam",
+                             tint: .blue) { model.section = .tvShows }
+                    StatCard(title: "Duplicate episodes", value: plan.duplicates.count.formatted(),
+                             detail: "The same episode more than once", symbol: "square.on.square", tint: .orange) { model.section = .duplicates }
+                    StatCard(title: "Space you can free", value: Format.bytes(index.holdBytes),
+                             detail: "\(index.holdCount.formatted()) items to the holding folder", symbol: "externaldrive.badge.minus",
+                             tint: .green) { model.section = .cleanup }
+                    StatCard(title: "Not episodes", value: (plan.notEpisodes.count + plan.junk.count).formatted(),
+                             detail: "Junk and files that are not episodes", symbol: "sparkles", tint: .pink) { model.section = .cleanup }
+                    if index.reviewCount > 0 {
+                        StatCard(title: "Need a look", value: index.reviewCount.formatted(),
+                                 detail: "Never changed automatically", symbol: "eye", tint: .yellow)
+                    }
+                }
+                Label("Nothing has been changed yet. This is a preview.", systemImage: "checkmark.shield.fill")
+                    .font(.callout.weight(.medium))
+            }
+            .padding(22)
+        }
+    }
+}
+
+struct TVShowsView: View {
+    @Environment(AppModel.self) private var model
+    let index: TVIndex
+    @AppStorage("tv.onlyChanges") private var onlyChanges = true
+
+    var body: some View {
+        let shows = index.shows.filter { s in
+            SearchKey.matches(index.searchKeys[s.id] ?? "", query: model.search) && (!onlyChanges || s.changedCount > 0)
+        }
+        VStack(spacing: 0) {
+            HStack {
+                Toggle("Only show changes", isOn: $onlyChanges).toggleStyle(.switch).controlSize(.small)
+                Spacer()
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            Divider()
+            if shows.isEmpty {
+                EmptyStateView(symbol: "tv", title: model.search.isEmpty ? "Every episode is already tidy" : "No matches",
+                               message: model.search.isEmpty ? "No episode needs a new name." : "No show matches “\(model.search)”.")
+            } else {
+                List {
+                    ForEach(shows) { show in
+                        DisclosureGroup {
+                            ForEach(show.seasons) { season in
+                                DisclosureGroup {
+                                    ForEach(season.episodes.filter { !onlyChanges || $0.changed || $0.action != "keep" }) { ep in
+                                        EpisodeRow(episode: ep)
+                                    }
+                                } label: {
+                                    HStack {
+                                        Text(season.label).font(.callout.weight(.semibold))
+                                        Text("\(season.episodes.count) episodes").font(.caption).foregroundStyle(.secondary)
+                                    }
+                                }
+                            }
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: "tv").foregroundStyle(Color.accentColor)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(show.displayTitle).font(.headline)
+                                    Text(show.currentPlaces + "  →  " + show.targetFolder + "/")
+                                        .font(.caption.monospaced())
+                                        .foregroundStyle(.secondary)
+                                        .lineLimit(1)
+                                }
+                                Spacer()
+                                Text("\(show.changedCount.formatted()) of \(show.episodeCount.formatted()) episodes get new names")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
+                .listStyle(.inset)
+            }
+        }
+    }
+}
+
+private struct EpisodeRow: View {
+    @Environment(AppModel.self) private var model
+    let episode: TVEpisode
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            if episode.changed && episode.automatic {
+                IncludeToggle(isOn: Binding(
+                    get: { !model.selections.leaveAlone.contains(episode.id) },
+                    set: { on in
+                        if on { model.selections.leaveAlone.remove(episode.id) } else { model.selections.leaveAlone.insert(episode.id) }
+                    }), help: "Ticked: this episode gets its new name. Untick to leave it as it is.")
+            } else if episode.changed {
+                ActionBadge(action: "review").help("Needs a look: never changed automatically")
+            }
+            Text(episode.code).font(.callout.monospaced().weight(.semibold)).frame(width: 90, alignment: .leading)
+            VStack(alignment: .leading, spacing: 3) {
+                if let t = episode.title, !t.isEmpty { Text(t).font(.callout.weight(.medium)) }
+                BeforeAfter(before: episode.current, after: episode.target)
+                if !episode.reason.isEmpty { Text(episode.reason).font(.caption).foregroundStyle(.secondary) }
+            }
+            Spacer()
+            if episode.action != "keep" { ActionBadge(action: episode.action) }
+            if let tier = episode.tierLabel { Pill(text: tier, color: resolutionColor(tier)) }
+            Text(Format.bytes(episode.sizeBytes)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+        }
+        .padding(.vertical, 2)
+    }
+}
+
+struct TVDuplicatesView: View {
+    @Environment(AppModel.self) private var model
+    let index: TVIndex
+
+    var body: some View {
+        let dups = index.plan.duplicates.filter { SearchKey.matches(SearchKey.make($0.title), query: model.search) }
+        if index.plan.duplicates.isEmpty {
+            EmptyStateView(symbol: "checkmark.circle", title: "No duplicate episodes", message: "Every episode is there only once.")
+        } else {
+            List(dups) { d in
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text(d.title).font(.headline)
+                        if d.status != "auto" { Pill(text: "needs a look", color: .orange) }
+                    }
+                    ForEach(d.members, id: \.id) { m in
+                        HStack(alignment: .top, spacing: 10) {
+                            ActionBadge(action: m.action == "remove" && model.selections.keptCopies.contains(m.id) ? "keep" : m.action)
+                            if m.action == "remove" && d.status == "auto" {
+                                IncludeToggle(isOn: Binding(
+                                    get: { !model.selections.keptCopies.contains(m.id) },
+                                    set: { on in
+                                        if on { model.selections.keptCopies.remove(m.id) } else { model.selections.keptCopies.insert(m.id) }
+                                    }), help: "Ticked: this copy goes to the holding folder. Untick to keep it.")
+                            }
+                            if let t = m.tierLabel { Pill(text: t, color: resolutionColor(t), filled: true) }
+                            VStack(alignment: .leading, spacing: 2) {
+                                PathText(path: m.id, font: .callout)
+                                Text(m.reason).font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Text(Format.bytes(m.sizeBytes)).font(.callout.monospacedDigit())
+                        }
+                    }
+                }
+                .padding(.vertical, 6)
+            }
+            .listStyle(.inset)
+        }
+    }
+}
+
+struct TVCleanupView: View {
+    @Environment(AppModel.self) private var model
+    let index: TVIndex
+
+    var body: some View {
+        let plan = index.plan
+        let holds = plan.operations.filter { $0.op == "to_holding" }
+        if holds.isEmpty && plan.junk.isEmpty && plan.notEpisodes.isEmpty {
+            EmptyStateView(symbol: "sparkles", title: "Nothing to clean up", message: "No junk or stray files were found.")
+        } else {
+            List {
+                if !holds.isEmpty {
+                    Section("Goes to the holding folder") {
+                        ForEach(holds, id: \.index) { op in
+                            HStack(alignment: .top) {
+                                if op.status == "auto" {
+                                    IncludeToggle(isOn: Binding(
+                                        get: { !model.selections.skippedCleanup.contains(op.src ?? "") },
+                                        set: { on in
+                                            let s = op.src ?? ""
+                                            if on { model.selections.skippedCleanup.remove(s) } else { model.selections.skippedCleanup.insert(s) }
+                                        }), help: "Ticked: moved to the holding folder.")
+                                } else {
+                                    ActionBadge(action: "review")
+                                }
+                                VStack(alignment: .leading, spacing: 2) {
+                                    PathText(path: op.src ?? "", font: .callout)
+                                    Text(op.reason).font(.caption).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Text(Format.bytes(op.sizeBytes)).font(.callout.monospacedDigit()).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
+                if !plan.junk.isEmpty {
+                    Section("Junk") {
+                        ForEach(plan.junk) { j in
+                            VStack(alignment: .leading) {
+                                PathText(path: j.relpath, font: .callout)
+                                if !j.reason.isEmpty { Text(j.reason).font(.caption).foregroundStyle(.secondary) }
+                            }
+                        }
+                    }
+                }
+                if !plan.notEpisodes.isEmpty {
+                    Section("Not episodes (left alone)") {
+                        ForEach(plan.notEpisodes) { j in
+                            VStack(alignment: .leading) {
+                                PathText(path: j.relpath, font: .callout)
+                                if !j.reason.isEmpty { Text(j.reason).font(.caption).foregroundStyle(.secondary) }
+                            }
+                        }
+                    }
+                }
+            }
+            .listStyle(.inset)
+        }
+    }
+}

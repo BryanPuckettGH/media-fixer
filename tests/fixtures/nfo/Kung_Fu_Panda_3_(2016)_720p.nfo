@@ -1,0 +1,508 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--created on 2000-01-01 00:00:00 by tinyMediaManager 5.3.1 for PLEX-->
+<movie>
+  <title>Kung Fu Panda 3</title>
+  <originaltitle>Kung Fu Panda 3</originaltitle>
+  <sorttitle/>
+  <epbookmark/>
+  <year>2016</year>
+  <ratings>
+    <rating default="true" max="10" name="imdb">
+      <value>7.1</value>
+      <votes>222093</votes>
+    </rating>
+    <rating default="false" max="10" name="themoviedb">
+      <value>6.9</value>
+      <votes>6703</votes>
+    </rating>
+  </ratings>
+  <userrating>0</userrating>
+  <set>
+    <name>Kung Fu Panda Collection</name>
+    <overview>The Kung Fu Panda series are computer-animated action comedy films set in a version of old China populated by humanoid talking animals, the plot revolves around a bumbling humanoid panda named Po who aspires to be a kung fu master.</overview>
+  </set>
+  <plot>While Po and his father are visiting a secret panda village, an evil spirit threatens all of China, forcing Po to form a ragtag army to fight back.</plot>
+  <outline>While Po and his father are visiting a secret panda village, an evil spirit threatens all of China, forcing Po to form a ragtag army to fight back.</outline>
+  <tagline>Grab destiny by the dumplings.</tagline>
+  <runtime>95</runtime>
+  <thumb aspect="poster">https://assets.fanart.tv/fanart/kung-fu-panda-3-564f4fa9f2fd4.jpg</thumb>
+  <thumb aspect="banner">https://assets.fanart.tv/fanart/kung-fu-panda-3-56aa5dc389a5e.jpg</thumb>
+  <thumb aspect="clearart">https://assets.fanart.tv/fanart/kung-fu-panda-3-563ce24c1bb12.png</thumb>
+  <thumb aspect="clearlogo">https://assets.fanart.tv/fanart/kung-fu-panda-3-557f2fb16bf90.png</thumb>
+  <thumb aspect="discart">https://assets.fanart.tv/fanart/kung-fu-panda-3-56bfc3e69cb8c.png</thumb>
+  <thumb aspect="landscape">https://assets.fanart.tv/fanart/kung-fu-panda-3-56ed98ec91e37.jpg</thumb>
+  <thumb aspect="keyart">https://assets.fanart.tv/fanart/kung-fu-panda-3-564f4f8f1b93f.jpg</thumb>
+  <fanart>
+    <thumb>https://image.tmdb.org/t/p/original/lYC18hlwLhrKa2DwdHTVxSEvseZ.jpg</thumb>
+  </fanart>
+  <mpaa>US:PG / US:Rated PG</mpaa>
+  <certification>US:PG / US:Rated PG</certification>
+  <id>tt2267968</id>
+  <tmdbid>140300</tmdbid>
+  <uniqueid default="false" type="tmdb">140300</uniqueid>
+  <uniqueid default="false" type="tmdbSet">77816</uniqueid>
+  <uniqueid default="true" type="imdb">tt2267968</uniqueid>
+  <uniqueid default="false" type="facebook">KungFuPanda</uniqueid>
+  <uniqueid default="false" type="instagram">kungfupanda</uniqueid>
+  <uniqueid default="false" type="wikidata">Q15055043</uniqueid>
+  <country>China</country>
+  <country>United States</country>
+  <status/>
+  <code/>
+  <premiered>2016-01-29</premiered>
+  <watched>false</watched>
+  <playcount>0</playcount>
+  <genre>Animation</genre>
+  <genre>Action</genre>
+  <genre>Adventure</genre>
+  <genre>Comedy</genre>
+  <genre>Family</genre>
+  <studio>DreamWorks Animation</studio>
+  <studio>Oriental DreamWorks</studio>
+  <studio>Zhong Ming You Ying Film</studio>
+  <studio>China Film Group Corporation</studio>
+  <credits tmdbid="57744">Jonathan Aibel</credits>
+  <credits tmdbid="57743">Glenn Berger</credits>
+  <credits tmdbid="4833505">Fei Chen</credits>
+  <director tmdbid="142312">Jennifer Yuh Nelson</director>
+  <director tmdbid="1262481">Alessandro Carloni</director>
+  <tag>martial arts</tag>
+  <tag>kung fu</tag>
+  <tag>china</tag>
+  <tag>fighter</tag>
+  <tag>village</tag>
+  <tag>villain</tag>
+  <tag>sequel</tag>
+  <tag>panda</tag>
+  <tag>anthropomorphism</tag>
+  <tag>dragon</tag>
+  <tag>aftercreditsstinger</tag>
+  <tag>duringcreditsstinger</tag>
+  <tag>wuxia</tag>
+  <tag>woman director</tag>
+  <tag>talking animal</tag>
+  <tag>3d animation</tag>
+  <tag>adoring</tag>
+  <tag>awestruck</tag>
+  <tag>enthusiastic</tag>
+  <tag>joyful</tag>
+  <actor>
+    <name>Jack Black</name>
+    <role>Po (voice)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/59IhgCtiWI5yTfzPhsjzg7GjCjm.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/70851</profile>
+    <tmdbid>70851</tmdbid>
+  </actor>
+  <actor>
+    <name>Bryan Cranston</name>
+    <role>Li (voice)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/npIIZJGSrcJIJ6yHdmbqO6Jzo5I.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/17419</profile>
+    <tmdbid>17419</tmdbid>
+  </actor>
+  <actor>
+    <name>Dustin Hoffman</name>
+    <role>Shifu (voice)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/yFjTzJHE6AFbwQifOlnNDzmiwlq.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/4483</profile>
+    <tmdbid>4483</tmdbid>
+  </actor>
+  <actor>
+    <name>Angelina Jolie</name>
+    <role>Tigress (voice)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/bXNxIKcJ5cNNW8QFrBPWcfTSu9x.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/11701</profile>
+    <tmdbid>11701</tmdbid>
+  </actor>
+  <actor>
+    <name>J.K. Simmons</name>
+    <role>Kai (voice)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/ScmKoJ9eiSUOthAt1PDNLi8Fkw.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/18999</profile>
+    <tmdbid>18999</tmdbid>
+  </actor>
+  <actor>
+    <name>Jackie Chan</name>
+    <role>Monkey (voice)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/nraZoTzwJQPHspAVsKfgl3RXKKa.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/18897</profile>
+    <tmdbid>18897</tmdbid>
+  </actor>
+  <actor>
+    <name>Seth Rogen</name>
+    <role>Mantis (voice)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/nYl9bvQzaPQLzlf0wf75clLN6Hi.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/19274</profile>
+    <tmdbid>19274</tmdbid>
+  </actor>
+  <actor>
+    <name>Lucy Liu</name>
+    <role>Viper (voice)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/9nbtjqsx3De7hO2XDtrBQ7M9VCH.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/140</profile>
+    <tmdbid>140</tmdbid>
+  </actor>
+  <actor>
+    <name>David Cross</name>
+    <role>Crane (voice)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/aYsbAtUu5oWk1p8RY31k3w5Emul.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/212</profile>
+    <tmdbid>212</tmdbid>
+  </actor>
+  <actor>
+    <name>Kate Hudson</name>
+    <role>Mei Mei (voice)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/s79lH1QzEg2fkXULKBxRmU9aNr8.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/11661</profile>
+    <tmdbid>11661</tmdbid>
+  </actor>
+  <actor>
+    <name>James Hong</name>
+    <role>Mr. Ping (voice)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/v3lfw5aHOy0paOCx6WHiSnwzbH0.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/20904</profile>
+    <tmdbid>20904</tmdbid>
+  </actor>
+  <actor>
+    <name>Randall Duk Kim</name>
+    <role>Oogway (voice)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/31T1gSUP67F2qPI3x6uLJn3Sat7.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/9462</profile>
+    <tmdbid>9462</tmdbid>
+  </actor>
+  <actor>
+    <name>Steele Gagnon</name>
+    <role>Bao (voice)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/eMgc1cQc6HCLhBcBfAClJ7uhTIg.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1382741</profile>
+    <tmdbid>1382741</tmdbid>
+  </actor>
+  <actor>
+    <name>Liam Knight</name>
+    <role>Lei Lei (voice)</role>
+    <profile>https://www.themoviedb.org/person/1453793</profile>
+    <tmdbid>1453793</tmdbid>
+  </actor>
+  <actor>
+    <name>Wayne Knight</name>
+    <role>Big Fun / Hom-Lee (voice)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/yS3k7HZ8gSWyXrvvsX7V7oEmdHY.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/4201</profile>
+    <tmdbid>4201</tmdbid>
+  </actor>
+  <actor>
+    <name>Barbara Dirickson</name>
+    <role>Grandma Panda (voice)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/pjgAITy112tI8BOBQ5SvTDM3Vpm.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1257847</profile>
+    <tmdbid>1257847</tmdbid>
+  </actor>
+  <actor>
+    <name>Al Roker</name>
+    <role>Sum (voice)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/nf2ibHNfjPZV8LXoffjJcmMXXD.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/111875</profile>
+    <tmdbid>111875</tmdbid>
+  </actor>
+  <actor>
+    <name>Willie Geist</name>
+    <role>Dim (voice)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/A8MBR2434SfoJNUSBh8AXKlfPhZ.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1491641</profile>
+    <tmdbid>1491641</tmdbid>
+  </actor>
+  <actor>
+    <name>Fred Tatasciore</name>
+    <role>Master Bear (voice)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/xodxYKRC9mdvgquTdqpmYldliJ3.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/60279</profile>
+    <tmdbid>60279</tmdbid>
+  </actor>
+  <actor>
+    <name>Pax Jolie-Pitt</name>
+    <role>Yoo (voice)</role>
+    <profile>https://www.themoviedb.org/person/1571792</profile>
+    <tmdbid>1571792</tmdbid>
+  </actor>
+  <actor>
+    <name>Kelly Cooney Cilella</name>
+    <role>Female Palace Goose (voice)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/fIkJRJZshfYQWR4RXhxIuIFStca.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1571793</profile>
+    <tmdbid>1571793</tmdbid>
+  </actor>
+  <actor>
+    <name>Stephen Kearin</name>
+    <role>Master Chicken (voice)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/o5AaZCyHXr50P7LE4wR8uuocuAZ.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1448984</profile>
+    <tmdbid>1448984</tmdbid>
+  </actor>
+  <actor>
+    <name>Mick Wingert</name>
+    <role>Farmer Goose / Farmer Rabbit (voice)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/2Apga68BihekhCSPHNk5pXqC5Gq.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/971877</profile>
+    <tmdbid>971877</tmdbid>
+  </actor>
+  <actor>
+    <name>Ming Tsai</name>
+    <role>Ming (voice)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/c6G3cZnoN7RG4fVixiYIjguLjQb.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1215502</profile>
+    <tmdbid>1215502</tmdbid>
+  </actor>
+  <actor>
+    <name>April Hong</name>
+    <role>Mrs. Chow (voice)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/qRrIBGycVWdEdfh4edX95tufVVO.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1453786</profile>
+    <tmdbid>1453786</tmdbid>
+  </actor>
+  <actor>
+    <name>Knox Jolie-Pitt</name>
+    <role>Ku Ku (voice)</role>
+    <profile>https://www.themoviedb.org/person/1571794</profile>
+    <tmdbid>1571794</tmdbid>
+  </actor>
+  <actor>
+    <name>Zahara Jolie</name>
+    <role>Meng Meng (voice)</role>
+    <profile>https://www.themoviedb.org/person/1242871</profile>
+    <tmdbid>1242871</tmdbid>
+  </actor>
+  <actor>
+    <name>Shiloh Jolie</name>
+    <role>Shuai Shuai (voice)</role>
+    <profile>https://www.themoviedb.org/person/1242866</profile>
+    <tmdbid>1242866</tmdbid>
+  </actor>
+  <actor>
+    <name>Jean-Claude Van Damme</name>
+    <role>Master Croc (voice)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/7DP3bm3MS0qa0L8tBLHGebbCu6H.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/15111</profile>
+    <tmdbid>15111</tmdbid>
+  </actor>
+  <actor>
+    <name>Radzi Chinyanganya</name>
+    <role>Mi (voice)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/wCJ88roafdfqXLHEkZHeIXZSGND.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1571795</profile>
+    <tmdbid>1571795</tmdbid>
+  </actor>
+  <actor>
+    <name>Lindsey Russell</name>
+    <role>Peony (voice)</role>
+    <profile>https://www.themoviedb.org/person/1571796</profile>
+    <tmdbid>1571796</tmdbid>
+  </actor>
+  <actor>
+    <name>Joseph Izzo</name>
+    <role>Dumpling Record Pig (voice)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/lz9jjo1U0FpqafA7nUIH0kzJ6io.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1453790</profile>
+    <tmdbid>1453790</tmdbid>
+  </actor>
+  <actor>
+    <name>Lena Golia</name>
+    <role>Cheering Bunny (voice)</role>
+    <profile>https://www.themoviedb.org/person/1453784</profile>
+    <tmdbid>1453784</tmdbid>
+  </actor>
+  <actor>
+    <name>Gus Culligan</name>
+    <role>Panda Villager Kid (voice)</role>
+    <profile>https://www.themoviedb.org/person/1571797</profile>
+    <tmdbid>1571797</tmdbid>
+  </actor>
+  <actor>
+    <name>Mike Mitchell</name>
+    <role>Male Palace Goose / Smart Panda Villager (voice)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/w6ibMbbw7KBrcWxUb7N7h3GEQGO.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/64151</profile>
+    <tmdbid>64151</tmdbid>
+  </actor>
+  <producer tmdbid="57744">
+    <name>Jonathan Aibel</name>
+    <role>Co-Producer</role>
+    <thumb>https://image.tmdb.org/t/p/h632/nKKXpwXrkZawLhrbyKBSCpEJzT7.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/57744</profile>
+  </producer>
+  <producer tmdbid="57743">
+    <name>Glenn Berger</name>
+    <role>Co-Producer</role>
+    <thumb>https://image.tmdb.org/t/p/h632/y73tugvcByortnEoKuCMm4g3wcy.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/57743</profile>
+  </producer>
+  <producer tmdbid="946051">
+    <name>Melissa Cobb</name>
+    <role>Producer</role>
+    <thumb>https://image.tmdb.org/t/p/h632/4o7pL5v5KQUx64R2rSNJIMRnMhT.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/946051</profile>
+  </producer>
+  <producer tmdbid="10828">
+    <name>Guillermo del Toro</name>
+    <role>Executive Producer</role>
+    <thumb>https://image.tmdb.org/t/p/h632/gldeyCtKcaqnK1v4Vu9vqayhzUQ.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/10828</profile>
+  </producer>
+  <producer tmdbid="1847451">
+    <name>Jeff Hermann</name>
+    <role>Co-Producer</role>
+    <thumb>https://image.tmdb.org/t/p/h632/jnmKGFp8tHpaVogXgSRV91w4LXK.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1847451</profile>
+  </producer>
+  <producer tmdbid="1627914">
+    <name>La Peikang</name>
+    <role>Executive Producer</role>
+    <profile>https://www.themoviedb.org/person/1627914</profile>
+  </producer>
+  <producer tmdbid="1847452">
+    <name>Li Ruigang</name>
+    <role>Executive Producer</role>
+    <thumb>https://image.tmdb.org/t/p/h632/gj5fK1tbLbGixUZfwvspqIWxKOg.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1847452</profile>
+  </producer>
+  <producer tmdbid="64151">
+    <name>Mike Mitchell</name>
+    <role>Executive Producer</role>
+    <thumb>https://image.tmdb.org/t/p/h632/w6ibMbbw7KBrcWxUb7N7h3GEQGO.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/64151</profile>
+  </producer>
+  <trailer>plugin://plugin.video.youtube/play/?video_id=yqN7nHM1YTA</trailer>
+  <languages>English</languages>
+  <dateadded>2000-01-01 00:00:00</dateadded>
+  <fileinfo>
+    <streamdetails>
+      <video>
+        <codec>h264</codec>
+        <aspect>2.35</aspect>
+        <width>1280</width>
+        <height>544</height>
+        <resolution>720</resolution>
+        <durationinseconds>5694</durationinseconds>
+      </video>
+      <audio>
+        <codec>aac</codec>
+        <language/>
+        <channels>2</channels>
+      </audio>
+    </streamdetails>
+  </fileinfo>
+  <!--tinyMediaManager meta data-->
+  <source>BLURAY</source>
+  <edition>NONE</edition>
+  <original_filename>Kung Fu Panda 3 (2016) 720p.mp4</original_filename>
+  <user_note/>
+  <english_title>Kung Fu Panda 3</english_title>
+  <crew>
+    <name>Damon O'Beirne</name>
+    <role subrole="Director of Photography">CAMERA</role>
+    <profile>https://www.themoviedb.org/person/2368785</profile>
+    <tmdbid>2368785</tmdbid>
+  </crew>
+  <crew>
+    <name>Clare Knight</name>
+    <role subrole="Editor">EDITOR</role>
+    <profile>https://www.themoviedb.org/person/56678</profile>
+    <tmdbid>56678</tmdbid>
+  </crew>
+  <crew>
+    <name>Hans Zimmer</name>
+    <role subrole="Original Music Composer">COMPOSER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/tpQnDeHY15szIXvpnhlprufz4d.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/947</profile>
+    <tmdbid>947</tmdbid>
+  </crew>
+  <crew>
+    <name>Jonathan Aibel</name>
+    <role subrole="Co-Producer">PRODUCER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/nKKXpwXrkZawLhrbyKBSCpEJzT7.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/57744</profile>
+    <tmdbid>57744</tmdbid>
+  </crew>
+  <crew>
+    <name>Glenn Berger</name>
+    <role subrole="Co-Producer">PRODUCER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/y73tugvcByortnEoKuCMm4g3wcy.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/57743</profile>
+    <tmdbid>57743</tmdbid>
+  </crew>
+  <crew>
+    <name>Melissa Cobb</name>
+    <role subrole="Producer">PRODUCER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/4o7pL5v5KQUx64R2rSNJIMRnMhT.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/946051</profile>
+    <tmdbid>946051</tmdbid>
+  </crew>
+  <crew>
+    <name>Guillermo del Toro</name>
+    <role subrole="Executive Producer">PRODUCER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/gldeyCtKcaqnK1v4Vu9vqayhzUQ.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/10828</profile>
+    <tmdbid>10828</tmdbid>
+  </crew>
+  <crew>
+    <name>Jeff Hermann</name>
+    <role subrole="Co-Producer">PRODUCER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/jnmKGFp8tHpaVogXgSRV91w4LXK.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1847451</profile>
+    <tmdbid>1847451</tmdbid>
+  </crew>
+  <crew>
+    <name>La Peikang</name>
+    <role subrole="Executive Producer">PRODUCER</role>
+    <profile>https://www.themoviedb.org/person/1627914</profile>
+    <tmdbid>1627914</tmdbid>
+  </crew>
+  <crew>
+    <name>Li Ruigang</name>
+    <role subrole="Executive Producer">PRODUCER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/gj5fK1tbLbGixUZfwvspqIWxKOg.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1847452</profile>
+    <tmdbid>1847452</tmdbid>
+  </crew>
+  <crew>
+    <name>Mike Mitchell</name>
+    <role subrole="Executive Producer">PRODUCER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/w6ibMbbw7KBrcWxUb7N7h3GEQGO.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/64151</profile>
+    <tmdbid>64151</tmdbid>
+  </crew>
+  <crew>
+    <name>Jonathan Aibel</name>
+    <role subrole="Writer">WRITER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/nKKXpwXrkZawLhrbyKBSCpEJzT7.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/57744</profile>
+    <tmdbid>57744</tmdbid>
+  </crew>
+  <crew>
+    <name>Glenn Berger</name>
+    <role subrole="Writer">WRITER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/y73tugvcByortnEoKuCMm4g3wcy.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/57743</profile>
+    <tmdbid>57743</tmdbid>
+  </crew>
+  <crew>
+    <name>Fei Chen</name>
+    <role subrole="Story Artist">WRITER</role>
+    <profile>https://www.themoviedb.org/person/4833505</profile>
+    <tmdbid>4833505</tmdbid>
+  </crew>
+  <crew>
+    <name>Jennifer Yuh Nelson</name>
+    <role subrole="Director">DIRECTOR</role>
+    <thumb>https://image.tmdb.org/t/p/h632/opLn7bTvqUOkio2OrZU5Ejam6cV.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/142312</profile>
+    <tmdbid>142312</tmdbid>
+  </crew>
+  <crew>
+    <name>Alessandro Carloni</name>
+    <role subrole="Director">DIRECTOR</role>
+    <thumb>https://image.tmdb.org/t/p/h632/igd5EphyUtZKveyeLYe4eLTztxd.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1262481</profile>
+    <tmdbid>1262481</tmdbid>
+  </crew>
+  <tmm_locked/>
+</movie>

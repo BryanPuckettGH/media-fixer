@@ -1,0 +1,274 @@
+import AppKit
+import PlexFixerKit
+import SwiftUI
+
+/// Settings window (⌘,). Every choice is saved with @AppStorage and turned into
+/// engine flags by ScanOptions / EngineArgs (PlexFixerKit). Changes apply to the next scan.
+struct SettingsView: View {
+    var body: some View {
+        TabView {
+            GeneralSettings().tabItem { Label("General", systemImage: "gearshape") }
+            DuplicateSettings().tabItem { Label("Duplicates", systemImage: "square.on.square") }
+            NamingSettings().tabItem { Label("Naming", systemImage: "character.cursor.ibeam") }
+            OnlineSettings().tabItem { Label("Online", systemImage: "globe") }
+            CheckingSettings().tabItem { Label("Checking Files", systemImage: "film.stack") }
+            AdvancedSettings().tabItem { Label("Advanced", systemImage: "gearshape.2") }
+        }
+        .frame(width: 600)
+        .padding(.vertical, 8)
+    }
+}
+
+private struct Footnote: View {
+    let text: String
+    var body: some View {
+        Text(text).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+private struct GeneralSettings: View {
+    @AppStorage(SettingsKey.target) private var target = MediaTarget.plex.rawValue
+
+    var body: some View {
+        Form {
+            Section {
+                Picker("Optimize for", selection: $target) {
+                    ForEach(MediaTarget.allCases) { Text($0.title).tag($0.rawValue) }
+                }
+                Footnote(text: (MediaTarget(rawValue: target) ?? .plex).detail + " Used the next time you scan.")
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+private struct DuplicateSettings: View {
+    @AppStorage(SettingsKey.keepPolicy) private var keep = KeepPolicy.highest.rawValue
+    @AppStorage(SettingsKey.fourK) private var fourK = FourKChoice.ask.rawValue
+    @AppStorage(SettingsKey.minQuality) private var minQuality = 480
+
+    var body: some View {
+        Form {
+            Section {
+                Picker("When a movie is there twice, keep", selection: $keep) {
+                    ForEach(KeepPolicy.allCases) { Text($0.title).tag($0.rawValue) }
+                }
+                Footnote(text: (KeepPolicy(rawValue: keep) ?? .highest).explanation)
+            }
+            Section {
+                Picker("With a 4K and a 1080p copy", selection: $fourK) {
+                    ForEach(FourKChoice.allCases) { Text($0.title).tag($0.rawValue) }
+                }
+                Footnote(text: "Ask me: keep the 4K copy, but list the movie under “needs a look”. Keep both: the two copies share one folder as separate versions, so phones and older TVs can play the 1080p copy without converting.")
+            }
+            Section {
+                Picker("Minimum quality", selection: $minQuality) {
+                    ForEach(ScanOptions.minQualityChoices, id: \.self) { Text("\($0)p").tag($0) }
+                }
+                Footnote(text: "Movies below this are listed as very low quality. Normally 480p.")
+            }
+            Footnote(text: "These choices are used the next time you scan.")
+        }
+        .formStyle(.grouped)
+    }
+}
+
+private struct NamingSettings: View {
+    @AppStorage(SettingsKey.qualityTags) private var qualityTags = true
+    @AppStorage(SettingsKey.idTag) private var idTag = IdTag.none.rawValue
+    @AppStorage(SettingsKey.useCollections) private var useCollections = true
+    @AppStorage(SettingsKey.collectionMin) private var collectionMin = 2
+    @AppStorage(SettingsKey.episodeTitles) private var episodeTitles = true
+    @AppStorage(SettingsKey.tvIdTag) private var tvIdTag = "none"
+
+    var body: some View {
+        Form {
+            Section("Movies") {
+                Toggle("Add the picture quality to names", isOn: $qualityTags)
+                Footnote(text: qualityTags ? "Example: Avatar (2009) [4K HDR]/Avatar (2009) [4K HDR].mkv" : "Example: Avatar (2009)/Avatar (2009).mkv")
+                Picker("Movie ID in folder names", selection: $idTag) {
+                    ForEach(IdTag.allCases) { Text($0.title).tag($0.rawValue) }
+                }
+                Footnote(text: "Your media server matches a folder with {imdb-…} or {tmdb-…} exactly, so it never picks the wrong movie.")
+                Toggle("Group series in collection folders", isOn: $useCollections)
+                Stepper("Only when a series has at least \(collectionMin) movies", value: $collectionMin, in: 2...10)
+                    .disabled(!useCollections)
+                Footnote(text: "Example: Harry Potter/Harry Potter and the Goblet of Fire (2005)/… Series folders keep Finder tidy; your media server builds its own collections.")
+            }
+            Section("TV shows") {
+                Toggle("Add episode titles to file names", isOn: $episodeTitles)
+                Footnote(text: episodeTitles ? "Example: Bluey (2018) - s01e01 - Magic Xylophone.mkv" : "Example: Bluey (2018) - s01e01.mkv")
+                Picker("TVDB ID in show folder names", selection: $tvIdTag) {
+                    Text("None").tag("none")
+                    Text("TVDB  {tvdb-123}").tag("tvdb")
+                }
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+private struct OnlineSettings: View {
+    @Environment(AppModel.self) private var model
+    @AppStorage(SettingsKey.online) private var online = false
+    @AppStorage(SettingsKey.onlineSource) private var source = OnlineSource.auto.rawValue
+    @State private var tmdbKey = ""
+    @State private var fanartKey = ""
+    @State private var saved = false
+    @State private var errorText: String?
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Look up movies that could not be identified", isOn: $online)
+                Picker("Where to look", selection: $source) {
+                    ForEach(OnlineSource.allCases) { Text($0.title).tag($0.rawValue) }
+                }
+                .disabled(!online)
+                Footnote(text: "Automatic uses TMDB when you have a key, and free sources (IMDb suggestions, Cinemeta, Wikidata, TVmaze) otherwise.")
+            }
+            Section("Your API keys (optional)") {
+                SecureField("TMDB API key", text: $tmdbKey)
+                SecureField("fanart.tv API key", text: $fanartKey)
+                HStack {
+                    Link("Get a free TMDB key", destination: URL(string: "https://www.themoviedb.org/settings/api")!)
+                    Text("·").foregroundStyle(.secondary)
+                    Link("Get a fanart.tv key", destination: URL(string: "https://fanart.tv/get-an-api-key/")!)
+                    Spacer()
+                    if saved { Label("Saved", systemImage: "checkmark").foregroundStyle(.green).font(.callout) }
+                    Button("Save Keys") { save() }
+                }
+                if let errorText { Text(errorText).foregroundStyle(.red).font(.caption) }
+                Footnote(text: "Saved privately in config.local.json in Media Fixer's data folder. They are never put into reports.")
+            }
+        }
+        .formStyle(.grouped)
+        .onAppear(perform: load)
+    }
+
+    private func load() {
+        let cfg = LocalConfig.read(home: model.home)
+        tmdbKey = cfg["tmdb_api_key"] as? String ?? ""
+        fanartKey = cfg["fanart_api_key"] as? String ?? ""
+    }
+
+    private func save() {
+        do {
+            try LocalConfig.update(home: model.home, ["tmdb_api_key": tmdbKey, "fanart_api_key": fanartKey])
+            saved = true
+            errorText = nil
+        } catch {
+            errorText = "The keys could not be saved: \(error.localizedDescription)"
+        }
+    }
+}
+
+private struct CheckingSettings: View {
+    @Environment(AppModel.self) private var model
+    @AppStorage(SettingsKey.useProbe) private var useProbe = true
+    @AppStorage(SettingsKey.ffprobePath) private var ffprobePath = ""
+    @AppStorage(SettingsKey.workers) private var workers = 8
+    @AppStorage(SettingsKey.pythonPath) private var pythonPath = ""
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Check every video file with ffprobe", isOn: $useProbe)
+                Footnote(text: "Recommended. Without it, picture quality is guessed from the file names, which often lie.")
+                HStack {
+                    TextField("ffprobe", text: $ffprobePath, prompt: Text(model.ffprobePath ?? "Not found: brew install ffmpeg"))
+                    Button("Choose…") { if let p = pick("Choose ffprobe") { ffprobePath = p } }
+                }
+                .disabled(!useProbe)
+                Stepper("Check \(workers) file\(workers == 1 ? "" : "s") at the same time", value: $workers, in: 1...16)
+                Footnote(text: "Lower it if your network drive struggles. Normally 8.")
+            }
+            Section("Python") {
+                HStack {
+                    TextField("python3", text: $pythonPath, prompt: Text(model.paths?.python.path ?? "Not found"))
+                    Button("Choose…") { if let p = pick("Choose python3") { pythonPath = p } }
+                }
+                if let p = model.paths {
+                    Label("Using Python \(p.pythonVersion) at \(p.python.path)", systemImage: "checkmark.circle.fill")
+                        .font(.caption).foregroundStyle(.green)
+                    Footnote(text: "Engine: \(p.engineDir.path)")
+                } else if let problem = model.setupProblem {
+                    Label(problem.errorDescription ?? "", systemImage: "exclamationmark.triangle.fill")
+                        .font(.caption).foregroundStyle(.orange)
+                }
+                Button("Check Again") { Task { await model.checkSetup() } }
+            }
+        }
+        .formStyle(.grouped)
+        .onChange(of: ffprobePath) { _, _ in Task { await model.checkSetup() } }
+        .onChange(of: pythonPath) { _, _ in Task { await model.checkSetup() } }
+    }
+
+    private func pick(_ title: String) -> String? {
+        let panel = NSOpenPanel()
+        panel.title = title
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.directoryURL = URL(fileURLWithPath: "/opt/homebrew/bin")
+        return panel.runModal() == .OK ? panel.url?.path : nil
+    }
+}
+
+private struct AdvancedSettings: View {
+    @Environment(AppModel.self) private var model
+    @AppStorage(SettingsKey.showPreviewFirst) private var previewFirst = false
+    @State private var cacheMessage: String?
+
+    var body: some View {
+        Form {
+            Section("Data folder") {
+                LabeledContent("Location") {
+                    Text(model.home.path).font(.caption.monospaced()).textSelection(.enabled).lineLimit(2)
+                }
+                HStack {
+                    Button("Show Data Folder") { NSWorkspace.shared.activateFileViewerSelecting([model.home]) }
+                    Button("Show Reports") {
+                        let r = model.home.appendingPathComponent("reports")
+                        try? FileManager.default.createDirectory(at: r, withIntermediateDirectories: true)
+                        NSWorkspace.shared.activateFileViewerSelecting([r])
+                    }
+                    Button("Show Logs") {
+                        NSWorkspace.shared.activateFileViewerSelecting([model.home.appendingPathComponent("logs")])
+                    }
+                }
+            }
+            Section("Cache") {
+                HStack {
+                    Button("Clear Cache…") { clearCache() }
+                    if let cacheMessage { Text(cacheMessage).font(.caption).foregroundStyle(.secondary) }
+                }
+                Footnote(text: "Media Fixer remembers files it already checked, so later scans are faster. Clearing it is safe; the next scan checks every file again. It moves the cache to the Trash.")
+            }
+            Section("Corrections") {
+                Button("Show fixes.json") {
+                    let f = model.home.appendingPathComponent("fixes.json")
+                    NSWorkspace.shared.activateFileViewerSelecting([FileManager.default.fileExists(atPath: f.path) ? f : model.home])
+                }
+                Footnote(text: "Hand-made corrections (right titles, series names, approved removals). Every scan uses it.")
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private func clearCache() {
+        let cache = model.home.appendingPathComponent("reports").appendingPathComponent(".cache")
+        guard FileManager.default.fileExists(atPath: cache.path) else { cacheMessage = "The cache is already empty."; return }
+        let alert = NSAlert()
+        alert.messageText = "Clear the cache?"
+        alert.informativeText = "The next scan will check every video file again, which takes longer."
+        alert.addButton(withTitle: "Clear Cache")
+        alert.addButton(withTitle: "Cancel")
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        do {
+            try FileManager.default.trashItem(at: cache, resultingItemURL: nil)
+            cacheMessage = "Cleared."
+        } catch {
+            cacheMessage = "Could not clear it: \(error.localizedDescription)"
+        }
+    }
+}

@@ -1,0 +1,85 @@
+{
+ "d": [
+  {
+   "id": "tt1365519",
+   "l": "Tomb Raider",
+   "q": "feature",
+   "qid": "movie",
+   "rank": 2765,
+   "s": "Alicia Vikander, Dominic West",
+   "tl": "2018",
+   "y": 2018
+  },
+  {
+   "id": "tt18381568",
+   "l": "Tomb Raider",
+   "q": "TV series",
+   "qid": "tvSeries",
+   "rank": 8272,
+   "s": "Robert Gooding, Sophie Turner",
+   "tl": "TV Series"
+  },
+  {
+   "id": "tt0146316",
+   "l": "Lara Croft: Tomb Raider",
+   "q": "feature",
+   "qid": "movie",
+   "rank": 3860,
+   "s": "Angelina Jolie, Jon Voight",
+   "tl": "2001",
+   "y": 2001
+  },
+  {
+   "id": "tt32869308",
+   "l": "Tomb Raider King",
+   "q": "TV series",
+   "qid": "tvSeries",
+   "rank": 7127,
+   "s": "Yoshimasa Hosoya, Tasuku Kida",
+   "tl": "2026 TV Series",
+   "y": 2026
+  },
+  {
+   "id": "tt13930822",
+   "l": "Tomb Raider: The Legend of Lara Croft",
+   "q": "TV series",
+   "qid": "tvSeries",
+   "rank": 6555,
+   "s": "Hayley Atwell, Allen Maldonado",
+   "tl": "2024-2025 TV Series",
+   "y": 2024,
+   "yr": "2024-2025"
+  },
+  {
+   "id": "tt0325703",
+   "l": "Lara Croft: Tomb Raider - The Cradle of Life",
+   "q": "feature",
+   "qid": "movie",
+   "rank": 11046,
+   "s": "Angelina Jolie, Gerard Butler",
+   "tl": "2003",
+   "y": 2003
+  },
+  {
+   "id": "tt10172268",
+   "l": "Tomb Raider 2",
+   "q": "feature",
+   "qid": "movie",
+   "rank": 34653,
+   "s": "",
+   "tl": ""
+  },
+  {
+   "id": "tt1797530",
+   "l": "Tomb Raider",
+   "q": "video game",
+   "qid": "videoGame",
+   "rank": 11165,
+   "s": "Action, Adventure, Drama",
+   "tl": "2013 Video Game",
+   "y": 2013
+  }
+ ],
+ "q": "tomb%20raider",
+ "v": 1
+}

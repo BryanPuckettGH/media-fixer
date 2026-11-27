@@ -1,0 +1,52 @@
+# Plex Fixer .gitignore
+# This project was built against a real movie library. Everything below is
+# either personal (your library, your corrections, your keys) or a build
+# product. None of it belongs in the public repository.
+
+# --- Personal data: never publish ---------------------------------------
+# Scan reports: plan.json, report.html etc. list every file, size and date
+# of the library that was scanned.
+reports/
+/reports/
+# Backups of .nfo files and other copies made while fixing a library.
+backups/
+/backups/
+# Your own hand corrections for your library (see fixes.example.json for
+# the format).
+fixes.json
+/fixes.json
+# API keys (TMDB, fanart.tv), Plex server address and token.
+config.local.json
+# Test fixtures copied from a real library.
+tests/fixtures/private/
+# Internal working notes that mention real library paths.
+docs/*-CONTRACT.md
+docs/RESEARCH.md
+# Round-trip test output made from a real library.
+MacApp/TestRig/regression/
+# Online lookup cache (answers about your own movies).
+.plexfixer-cache/
+# Local assistant/editor settings.
+.claude/
+/.claude/
+
+# --- macOS ----------------------------------------------------------------
+.DS_Store
+**/.DS_Store
+
+# --- Python ---------------------------------------------------------------
+__pycache__/
+*.pyc
+
+# --- Swift / Xcode build products -----------------------------------------
+.build/
+**/.build/
+.swiftpm/
+xcuserdata/
+*.xcuserstate
+DerivedData/
+
+# --- Packaged app (attach it to a GitHub release instead) -----------------
+dist/
+*.dmg
+*.app/

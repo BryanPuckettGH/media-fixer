@@ -1,0 +1,222 @@
+[
+ {
+  "score": 1.1911545,
+  "show": {
+   "ended": "2019-10-11",
+   "externals": {
+    "imdb": "tt0903747",
+    "thetvdb": 81189,
+    "tvrage": 18164
+   },
+   "id": 169,
+   "language": "English",
+   "name": "Breaking Bad",
+   "network": {
+    "country": {
+     "code": "US",
+     "name": "United States"
+    },
+    "id": 20,
+    "name": "AMC"
+   },
+   "premiered": "2008-01-20",
+   "status": "Ended",
+   "type": "Scripted",
+   "webChannel": null,
+   "weight": 100
+  }
+ },
+ {
+  "score": 0.88978255,
+  "show": {
+   "ended": "2011-07-11",
+   "externals": {
+    "imdb": "tt2387761",
+    "thetvdb": 356427,
+    "tvrage": null
+   },
+   "id": 27845,
+   "language": "English",
+   "name": "Breaking Bad: Original Minisodes",
+   "network": {
+    "country": {
+     "code": "US",
+     "name": "United States"
+    },
+    "id": 20,
+    "name": "AMC"
+   },
+   "premiered": "2009-02-17",
+   "status": "Ended",
+   "type": "Scripted",
+   "webChannel": {
+    "country": {
+     "code": "US",
+     "name": "United States"
+    },
+    "id": 142,
+    "name": "AMC.com"
+   },
+   "weight": 83
+  }
+ },
+ {
+  "score": 0.52649814,
+  "show": {
+   "ended": "2013-09-29",
+   "externals": {
+    "imdb": "tt3115468",
+    "thetvdb": 272219,
+    "tvrage": 36082
+   },
+   "id": 1003,
+   "language": "English",
+   "name": "Talking Bad",
+   "network": {
+    "country": {
+     "code": "US",
+     "name": "United States"
+    },
+    "id": 20,
+    "name": "AMC"
+   },
+   "premiered": "2013-08-11",
+   "status": "Ended",
+   "type": "Talk Show",
+   "webChannel": null,
+   "weight": 74
+  }
+ },
+ {
+  "score": 0.4838403,
+  "show": {
+   "ended": "2016-02-28",
+   "externals": {
+    "imdb": "tt4854852",
+    "thetvdb": 306432,
+    "tvrage": null
+   },
+   "id": 6101,
+   "language": "English",
+   "name": "Breaking Band",
+   "network": {
+    "country": {
+     "code": "US",
+     "name": "United States"
+    },
+    "id": 170,
+    "name": "AXS TV"
+   },
+   "premiered": "2016-01-24",
+   "status": "Ended",
+   "type": "Reality",
+   "webChannel": null,
+   "weight": 46
+  }
+ },
+ {
+  "score": 0.41887605,
+  "show": {
+   "ended": null,
+   "externals": {
+    "imdb": "tt8068670",
+    "thetvdb": 348998,
+    "tvrage": null
+   },
+   "id": 37136,
+   "language": "English",
+   "name": "Breaking the Band",
+   "network": {
+    "country": {
+     "code": "US",
+     "name": "United States"
+    },
+    "id": 75,
+    "name": "REELZ"
+   },
+   "premiered": "2018-06-10",
+   "status": "Running",
+   "type": "Documentary",
+   "webChannel": null,
+   "weight": 44
+  }
+ },
+ {
+  "score": 0.37489414,
+  "show": {
+   "ended": null,
+   "externals": {
+    "imdb": "tt9516768",
+    "thetvdb": 357539,
+    "tvrage": null
+   },
+   "id": 39967,
+   "language": "English",
+   "name": "Bradley Walsh & Son: Breaking Dad",
+   "network": {
+    "country": {
+     "code": "GB",
+     "name": "United Kingdom"
+    },
+    "id": 35,
+    "name": "ITV1"
+   },
+   "premiered": "2019-01-02",
+   "status": "Running",
+   "type": "Reality",
+   "webChannel": null,
+   "weight": 83
+  }
+ },
+ {
+  "score": 0.30138987,
+  "show": {
+   "ended": "2024-06-09",
+   "externals": {
+    "imdb": null,
+    "thetvdb": 451125,
+    "tvrage": null
+   },
+   "id": 78429,
+   "language": "English",
+   "name": "Breaking Dad: Britain's Unlikeliest Drug Dealer",
+   "network": null,
+   "premiered": "2024-06-09",
+   "status": "Ended",
+   "type": "Documentary",
+   "webChannel": {
+    "country": null,
+    "id": 3,
+    "name": "Prime Video"
+   },
+   "weight": 24
+  }
+ },
+ {
+  "score": 0.29183733,
+  "show": {
+   "ended": "2011-06-20",
+   "externals": {
+    "imdb": null,
+    "thetvdb": 249580,
+    "tvrage": null
+   },
+   "id": 16956,
+   "language": "English",
+   "name": "Baking Mad with Eric Lanlard",
+   "network": {
+    "country": {
+     "code": "GB",
+     "name": "United Kingdom"
+    },
+    "id": 45,
+    "name": "Channel 4"
+   },
+   "premiered": "2011-04-25",
+   "status": "Ended",
+   "type": "Reality",
+   "webChannel": null,
+   "weight": 30
+  }
+ }
+]

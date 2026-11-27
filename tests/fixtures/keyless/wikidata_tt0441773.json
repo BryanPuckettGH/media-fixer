@@ -1,0 +1,66 @@
+{
+ "head": {
+  "vars": [
+   "item",
+   "tmdb",
+   "series",
+   "seriesLabel",
+   "seriesType",
+   "coll"
+  ]
+ },
+ "results": {
+  "bindings": [
+   {
+    "coll": {
+     "type": "literal",
+     "value": "77816"
+    },
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q129193"
+    },
+    "series": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q2081372"
+    },
+    "seriesLabel": {
+     "type": "literal",
+     "value": "Kung Fu Panda",
+     "xml:lang": "en"
+    },
+    "seriesType": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q196600"
+    },
+    "tmdb": {
+     "type": "literal",
+     "value": "9502"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q129193"
+    },
+    "series": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q26196748"
+    },
+    "seriesLabel": {
+     "type": "literal",
+     "value": "DreamWorks Animation feature films",
+     "xml:lang": "en"
+    },
+    "seriesType": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q56884562"
+    },
+    "tmdb": {
+     "type": "literal",
+     "value": "9502"
+    }
+   }
+  ]
+ }
+}

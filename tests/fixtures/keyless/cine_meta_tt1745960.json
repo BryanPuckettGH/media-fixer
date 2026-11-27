@@ -1,0 +1,19 @@
+{
+ "meta": {
+  "country": "United States",
+  "genres": [
+   "Action",
+   "Drama"
+  ],
+  "id": "tt1745960",
+  "imdb_id": "tt1745960",
+  "moviedb_id": 361743,
+  "name": "Top Gun: Maverick",
+  "popularity": 0.9164100000000001,
+  "releaseInfo": "2022",
+  "released": "2022-05-27T00:00:00.000Z",
+  "runtime": "131 min",
+  "type": "movie",
+  "year": "2022"
+ }
+}

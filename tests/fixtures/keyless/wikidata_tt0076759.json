@@ -1,0 +1,66 @@
+{
+ "head": {
+  "vars": [
+   "item",
+   "tmdb",
+   "series",
+   "seriesLabel",
+   "seriesType",
+   "coll"
+  ]
+ },
+ "results": {
+  "bindings": [
+   {
+    "coll": {
+     "type": "literal",
+     "value": "10"
+    },
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q17738"
+    },
+    "series": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q22092344"
+    },
+    "seriesLabel": {
+     "type": "literal",
+     "value": "Star Wars",
+     "xml:lang": "en"
+    },
+    "seriesType": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q24856"
+    },
+    "tmdb": {
+     "type": "literal",
+     "value": "11"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q17738"
+    },
+    "series": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q25540859"
+    },
+    "seriesLabel": {
+     "type": "literal",
+     "value": "Star Wars original trilogy",
+     "xml:lang": "en"
+    },
+    "seriesType": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13593818"
+    },
+    "tmdb": {
+     "type": "literal",
+     "value": "11"
+    }
+   }
+  ]
+ }
+}

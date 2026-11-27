@@ -1,0 +1,62 @@
+{
+ "head": {
+  "vars": [
+   "item",
+   "tmdb",
+   "series",
+   "seriesLabel",
+   "seriesType",
+   "coll"
+  ]
+ },
+ "results": {
+  "bindings": [
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q31202708"
+    },
+    "series": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q55696373"
+    },
+    "seriesLabel": {
+     "type": "literal",
+     "value": "Top Gun",
+     "xml:lang": "en"
+    },
+    "seriesType": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q24856"
+    },
+    "tmdb": {
+     "type": "literal",
+     "value": "361743"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q31202708"
+    },
+    "series": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q55696373"
+    },
+    "seriesLabel": {
+     "type": "literal",
+     "value": "Top Gun",
+     "xml:lang": "en"
+    },
+    "seriesType": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q196600"
+    },
+    "tmdb": {
+     "type": "literal",
+     "value": "361743"
+    }
+   }
+  ]
+ }
+}

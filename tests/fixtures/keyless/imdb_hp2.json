@@ -1,0 +1,86 @@
+{
+ "d": [
+  {
+   "id": "tt0295297",
+   "l": "Harry Potter and the Chamber of Secrets",
+   "q": "feature",
+   "qid": "movie",
+   "rank": 690,
+   "s": "Daniel Radcliffe, Rupert Grint",
+   "tl": "2002",
+   "y": 2002
+  },
+  {
+   "id": "tt32397687",
+   "l": "Harry Potter and the Chamber of Secrets: Full-Cast Edition - Book 2",
+   "q": "video",
+   "qid": "video",
+   "rank": 32562,
+   "s": "Cush Jumbo, Jeremy Swift",
+   "tl": "2025 Video",
+   "y": 2025
+  },
+  {
+   "id": "tt32397271",
+   "l": "Harry Potter and the Chamber of Secrets",
+   "q": "video",
+   "qid": "video",
+   "rank": 150504,
+   "s": "Stephen Fry",
+   "tl": "2024 Video",
+   "y": 2024
+  },
+  {
+   "id": "tt21931406",
+   "l": "Harry Potter and the Chamber of Secrets",
+   "q": "video",
+   "qid": "video",
+   "rank": 310169,
+   "s": "Jim Dale",
+   "tl": "2015 Video",
+   "y": 2015
+  },
+  {
+   "id": "tt27666796",
+   "l": "Harry Potter and the Chamber of Secrets",
+   "q": "feature",
+   "qid": "movie",
+   "rank": 366522,
+   "s": "Bill Corbett, Kevin Murphy",
+   "tl": "2008",
+   "y": 2008
+  },
+  {
+   "id": "tt0304140",
+   "l": "Harry Potter and the Chamber of Secrets",
+   "q": "video game",
+   "qid": "videoGame",
+   "rank": 88224,
+   "s": "Action, Adventure, Fantasy",
+   "tl": "2002 Video Game",
+   "y": 2002
+  },
+  {
+   "id": "tt0330373",
+   "l": "Harry Potter and the Goblet of Fire",
+   "q": "feature",
+   "qid": "movie",
+   "rank": 340,
+   "s": "Daniel Radcliffe, Emma Watson",
+   "tl": "2005",
+   "y": 2005
+  },
+  {
+   "id": "tt0304141",
+   "l": "Harry Potter and the Prisoner of Azkaban",
+   "q": "feature",
+   "qid": "movie",
+   "rank": 695,
+   "s": "Daniel Radcliffe, Emma Watson",
+   "tl": "2004",
+   "y": 2004
+  }
+ ],
+ "q": "harry%20potter%20and%20the%20chamber%20of%20secrets",
+ "v": 1
+}

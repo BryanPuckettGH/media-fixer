@@ -1,0 +1,111 @@
+{
+ "cacheMaxAge": 86400,
+ "metas": [
+  {
+   "id": "tt1365519",
+   "imdb_id": "tt1365519",
+   "name": "Tomb Raider",
+   "releaseInfo": "2018",
+   "type": "movie"
+  },
+  {
+   "id": "tt0146316",
+   "imdb_id": "tt0146316",
+   "name": "Lara Croft: Tomb Raider",
+   "releaseInfo": "2001",
+   "type": "movie"
+  },
+  {
+   "id": "tt0325703",
+   "imdb_id": "tt0325703",
+   "name": "Lara Croft: Tomb Raider - The Cradle of Life",
+   "releaseInfo": "2003",
+   "type": "movie"
+  },
+  {
+   "id": "tt1629741",
+   "imdb_id": "tt1629741",
+   "name": "Tomb Raider Ascension",
+   "releaseInfo": "2007",
+   "type": "movie"
+  },
+  {
+   "id": "tt7297854",
+   "imdb_id": "tt7297854",
+   "name": "Tomb Raider Legacy",
+   "releaseInfo": "2017",
+   "type": "movie"
+  },
+  {
+   "id": "tt0872248",
+   "imdb_id": "tt0872248",
+   "name": "Imperial Tomb Raiders",
+   "releaseInfo": "1973",
+   "type": "movie"
+  },
+  {
+   "id": "tt44402667",
+   "imdb_id": "tt44402667",
+   "name": "Tomb Raiders: Secrets of Tianxing Tomb",
+   "releaseInfo": "2025",
+   "type": "movie"
+  },
+  {
+   "id": "tt2843846",
+   "imdb_id": "tt2843846",
+   "name": "Tomb Raider: The Final Hours - A Story of Survival",
+   "releaseInfo": "2013",
+   "type": "movie"
+  },
+  {
+   "id": "tt21309502",
+   "imdb_id": "tt21309502",
+   "name": "Ardal O'Hanlon: Tomb Raider",
+   "releaseInfo": "2022",
+   "type": "movie"
+  },
+  {
+   "id": "tt10172268",
+   "imdb_id": "tt10172268",
+   "name": "Tomb Raider 2",
+   "type": "movie"
+  },
+  {
+   "id": "tt8951960",
+   "imdb_id": "tt8951960",
+   "name": "The Making of a Tomb Raider",
+   "releaseInfo": "2018",
+   "type": "movie"
+  },
+  {
+   "id": "tt1187035",
+   "imdb_id": "tt1187035",
+   "name": "10 Years of Tomb Raider: A GameTap Retrospective",
+   "releaseInfo": "2008",
+   "type": "movie"
+  },
+  {
+   "id": "tt8727730",
+   "imdb_id": "tt8727730",
+   "name": "The making of the Tomb Raider Suite",
+   "releaseInfo": "2022",
+   "type": "movie"
+  },
+  {
+   "id": "tt0402545",
+   "imdb_id": "tt0402545",
+   "name": "Tomb Raiders: Robbing the Dead",
+   "releaseInfo": "2004",
+   "type": "movie"
+  },
+  {
+   "id": "tt0103744",
+   "imdb_id": "tt0103744",
+   "name": "The Avenging Quartet",
+   "releaseInfo": "1993",
+   "type": "movie"
+  }
+ ],
+ "staleError": 604800,
+ "staleRevalidate": 3600
+}

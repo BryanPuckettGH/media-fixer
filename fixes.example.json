@@ -1,0 +1,37 @@
+{
+  "movies": [
+    {
+      "size": 2147483648,
+      "was": "Shrek 4 (2010) 1080p/Shrek 4 (2010) 1080p.mp4",
+      "title": "Shrek Forever After",
+      "year": 2010,
+      "imdb": "tt0892791",
+      "collection": "Shrek",
+      "edition": null,
+      "why": "the .nfo named the wrong movie; checked the length and IMDb by hand"
+    },
+    {
+      "size": 8589934592,
+      "was": "Matrix.1999.REMASTERED.1080p.BluRay.x264-GRP/Matrix.1999.REMASTERED.1080p.BluRay.x264-GRP.mkv",
+      "title": "The Matrix",
+      "year": 1999,
+      "imdb": "tt0133093",
+      "collection": "The Matrix",
+      "edition": "Remastered",
+      "why": "example: name and edition set by hand"
+    }
+  ],
+  "collections": {
+    "Matrix": "The Matrix",
+    "Shrek Collection": "Shrek"
+  },
+  "remove": [
+    {"size": 1073741824, "keep_size": 8589934592, "why": "example: keep only the 1080p copy"}
+  ],
+  "to_holding": [
+    {"path": "Extras I do not want", "why": "example: a folder with no movie in it"}
+  ],
+  "leave_alone": [
+    {"size": 524288000, "why": "example: a TV episode, not a movie"}
+  ]
+}

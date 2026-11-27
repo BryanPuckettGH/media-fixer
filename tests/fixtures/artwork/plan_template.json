@@ -1,0 +1,55 @@
+{
+  "kind_note": "Minimal movie plan for tests/test_artwork.py. ROOT and HOLDING are replaced by the test.",
+  "root": "ROOT",
+  "created_at": "2026-11-26T12:00:00-05:00",
+  "settings": {"holding_dirname": "_Plex Fixer Holding", "min_tier": 480},
+  "holding_dir": "HOLDING",
+  "scan": {
+    "root": "ROOT",
+    "units": [
+      {
+        "id": "Heat (1995)/Heat (1995).mkv",
+        "folder_relpath": "Heat (1995)",
+        "container_relpath": null,
+        "videos": [{"relpath": "Heat (1995)/Heat (1995).mkv", "name": "Heat (1995).mkv",
+                    "size": 2048, "mtime": 0, "kind": "video"}],
+        "artwork": [],
+        "shared_folder": false,
+        "disc_structure": false
+      },
+      {
+        "id": "Alien (1979)/Alien (1979).mp4",
+        "folder_relpath": "Alien (1979)",
+        "container_relpath": null,
+        "videos": [{"relpath": "Alien (1979)/Alien (1979).mp4", "name": "Alien (1979).mp4",
+                    "size": 3072, "mtime": 0, "kind": "video"}],
+        "artwork": [],
+        "shared_folder": false,
+        "disc_structure": false
+      }
+    ]
+  },
+  "identities": {
+    "Heat (1995)/Heat (1995).mkv": {"key": "imdb:tt0113277", "title": "Heat", "year": 1995,
+                                     "imdb_id": "tt0113277", "tmdb_id": 949},
+    "Alien (1979)/Alien (1979).mp4": {"key": "imdb:tt0078748", "title": "Alien", "year": 1979,
+                                       "imdb_id": "tt0078748", "tmdb_id": 348}
+  },
+  "groups": [],
+  "quality_flags": [],
+  "layout": [
+    {"unit_id": "Heat (1995)/Heat (1995).mkv", "title": "Heat", "year": 1995, "edition": null,
+     "collection": null, "current_folder": "Heat (1995)", "target_folder": "Heat (1995)",
+     "target_video_names": ["Heat (1995).mkv"], "changed": false,
+     "missing_art": ["poster", "fanart", "clearlogo", "clearart", "banner"], "notes": []},
+    {"unit_id": "Alien (1979)/Alien (1979).mp4", "title": "Alien", "year": 1979, "edition": null,
+     "collection": null, "current_folder": "Alien (1979)", "target_folder": "Alien (1979)",
+     "target_video_names": ["Alien (1979).mp4"], "changed": false,
+     "missing_art": ["poster"], "notes": []}
+  ],
+  "operations": [],
+  "collections": {},
+  "needs_lookup": [],
+  "summary": {},
+  "version": 1
+}

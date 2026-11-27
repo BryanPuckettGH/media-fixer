@@ -1,0 +1,84 @@
+{
+ "d": [
+  {
+   "id": "tt2120120",
+   "l": "Pixels",
+   "q": "feature",
+   "qid": "movie",
+   "rank": 2049,
+   "s": "Adam Sandler, Kevin James",
+   "tl": "2015",
+   "y": 2015
+  },
+  {
+   "id": "nm10735410",
+   "l": "Kane Parsons",
+   "rank": 3441,
+   "s": "Writer, Backrooms (2026)"
+  },
+  {
+   "id": "tt7559438",
+   "l": "Dead Pixels",
+   "q": "TV series",
+   "qid": "tvSeries",
+   "rank": 25496,
+   "s": "Alexa Davies, Will Merrick",
+   "tl": "2019-2021 TV Series",
+   "y": 2019,
+   "yr": "2019-2021"
+  },
+  {
+   "id": "tt1635656",
+   "l": "Pixels",
+   "q": "short",
+   "qid": "short",
+   "rank": 196871,
+   "s": "",
+   "tl": "2010 Short",
+   "y": 2010
+  },
+  {
+   "id": "tt26915205",
+   "l": "Dead Pixels",
+   "q": "TV series",
+   "qid": "tvSeries",
+   "rank": 187867,
+   "s": "Niharika Konidela, Akshay Lagusani",
+   "tl": "2023 TV Series",
+   "y": 2023
+  },
+  {
+   "id": "tt1664775",
+   "l": "Pixels",
+   "q": "feature",
+   "qid": "movie",
+   "rank": 423064,
+   "s": "Marcin Adamkiewicz, Dominik Bak",
+   "tl": "2010",
+   "y": 2010
+  },
+  {
+   "id": "tt26918463",
+   "l": "Pencils vs Pixels",
+   "q": "feature",
+   "qid": "movie",
+   "rank": 187164,
+   "s": "Ming-Na Wen, Kevin Smith",
+   "tl": "2023",
+   "y": 2023
+  },
+  {
+   "id": "tt33336812",
+   "l": "Kane Pixels' Attack on Titan Shorts",
+   "q": "TV mini-series",
+   "qid": "tvMiniSeries",
+   "rank": 151788,
+   "s": "",
+   "tl": "2024 TV Mini Series",
+   "y": 2024,
+   "yr": "2024-2024"
+  }
+ ],
+ "q": "pixels",
+ "v": 1
+}

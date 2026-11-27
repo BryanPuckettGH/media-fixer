@@ -1,0 +1,903 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--created on 2000-01-01 00:00:00 by tinyMediaManager 5.3.1 for PLEX-->
+<movie>
+  <title>Top Gun: Maverick</title>
+  <originaltitle>Top Gun: Maverick</originaltitle>
+  <sorttitle/>
+  <epbookmark/>
+  <year>2022</year>
+  <ratings>
+    <rating default="true" max="10" name="imdb">
+      <value>8.2</value>
+      <votes>898522</votes>
+    </rating>
+    <rating default="false" max="10" name="themoviedb">
+      <value>8.2</value>
+      <votes>11331</votes>
+    </rating>
+  </ratings>
+  <userrating>0</userrating>
+  <set>
+    <name>Top Gun Collection</name>
+    <overview>Film series based on the character Lieutenant Pete "Maverick" Mitchell, a US Naval Aviator.</overview>
+  </set>
+  <plot>After more than thirty years of service as one of the Navy’s top aviators, and dodging the advancement in rank that would ground him, Pete “Maverick” Mitchell finds himself training a detachment of TOP GUN graduates for a specialized mission the likes of which no living pilot has ever seen.</plot>
+  <outline>After more than thirty years of service as one of the Navy’s top aviators, and dodging the advancement in rank that would ground him, Pete “Maverick” Mitchell finds himself training a detachment of TOP GUN graduates for a specialized mission the likes of which no living pilot has ever seen.</outline>
+  <tagline>Feel the need... The need for speed.</tagline>
+  <runtime>131</runtime>
+  <thumb aspect="poster">https://image.tmdb.org/t/p/original/zOGINv5sJxEZQWw2dGuO8JUzvyK.jpg</thumb>
+  <thumb aspect="banner">https://assets.fanart.tv/fanart/top-gun-maverick-6249e28e15801.jpg</thumb>
+  <thumb aspect="clearart">https://assets.fanart.tv/fanart/top-gun-maverick-6231fe7090463.png</thumb>
+  <thumb aspect="clearlogo">https://assets.fanart.tv/fanart/top-gun-maverick-6231fe5224f22.png</thumb>
+  <thumb aspect="discart">https://assets.fanart.tv/fanart/top-gun-maverick-627adc6fe0526.png</thumb>
+  <thumb aspect="landscape">https://assets.fanart.tv/fanart/top-gun-maverick-5df70aca9a1c8.jpg</thumb>
+  <thumb aspect="keyart">https://assets.fanart.tv/fanart/top-gun-maverick-5df708feb28ad.jpg</thumb>
+  <fanart>
+    <thumb>https://image.tmdb.org/t/p/original/1928KGvnj2rHNyFg4MMBY8ugoue.jpg</thumb>
+  </fanart>
+  <mpaa>US:PG-13 / US:Rated PG-13</mpaa>
+  <certification>US:PG-13 / US:Rated PG-13</certification>
+  <id>tt1745960</id>
+  <tmdbid>361743</tmdbid>
+  <uniqueid default="false" type="tmdb">361743</uniqueid>
+  <uniqueid default="false" type="tmdbSet">531330</uniqueid>
+  <uniqueid default="true" type="imdb">tt1745960</uniqueid>
+  <uniqueid default="false" type="twitter">TopGunMovie</uniqueid>
+  <uniqueid default="false" type="facebook">TopGunMovie</uniqueid>
+  <uniqueid default="false" type="instagram">topgunmovie</uniqueid>
+  <uniqueid default="false" type="wikidata">Q31202708</uniqueid>
+  <country>United States</country>
+  <status/>
+  <code/>
+  <premiered>2022-05-04</premiered>
+  <watched>false</watched>
+  <playcount>0</playcount>
+  <genre>Action</genre>
+  <genre>Drama</genre>
+  <studio>Skydance Media</studio>
+  <studio>Don Simpson</studio>
+  <studio>Jerry Bruckheimer Films</studio>
+  <studio>Paramount Pictures</studio>
+  <credits tmdbid="15244">Ehren Kruger</credits>
+  <credits tmdbid="1279644">Eric Warren Singer</credits>
+  <credits tmdbid="9033">Christopher McQuarrie</credits>
+  <credits tmdbid="78428">Justin Marks</credits>
+  <credits tmdbid="225633">Peter Craig</credits>
+  <director tmdbid="86270">Joseph Kosinski</director>
+  <tag>fighter pilot</tag>
+  <tag>u.s. navy</tag>
+  <tag>sequel</tag>
+  <tag>nuclear weapons</tag>
+  <tag>military</tag>
+  <tag>aircraft carrier</tag>
+  <tag>naval aviation</tag>
+  <tag>war</tag>
+  <actor>
+    <name>Tom Cruise</name>
+    <role>Capt. Pete 'Maverick' Mitchell</role>
+    <thumb>https://image.tmdb.org/t/p/h632/maf8PhSvDCdEwjEMbYfGpojR5RP.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/500</profile>
+    <tmdbid>500</tmdbid>
+  </actor>
+  <actor>
+    <name>Miles Teller</name>
+    <role>Lt. Bradley 'Rooster' Bradshaw</role>
+    <thumb>https://image.tmdb.org/t/p/h632/kDf3sW3USjEBDQ3Ua7lbwOfwty6.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/996701</profile>
+    <tmdbid>996701</tmdbid>
+  </actor>
+  <actor>
+    <name>Jennifer Connelly</name>
+    <role>Penny Benjamin</role>
+    <thumb>https://image.tmdb.org/t/p/h632/wdmcJagSRJ65AuJ4IUCzuHAdvgy.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/6161</profile>
+    <tmdbid>6161</tmdbid>
+  </actor>
+  <actor>
+    <name>Bashir Salahuddin</name>
+    <role>Wo-1. Bernie 'Hondo' Coleman</role>
+    <thumb>https://image.tmdb.org/t/p/h632/ZL5MRzjd6kWkvQXqh5mgPY1CKP.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1241330</profile>
+    <tmdbid>1241330</tmdbid>
+  </actor>
+  <actor>
+    <name>Jon Hamm</name>
+    <role>Adm. Beau 'Cyclone' Simpson</role>
+    <thumb>https://image.tmdb.org/t/p/h632/mrXE5fZbEDPc7BEE5G21J6qrwzi.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/65717</profile>
+    <tmdbid>65717</tmdbid>
+  </actor>
+  <actor>
+    <name>Charles Parnell</name>
+    <role>Adm. Solomon 'Warlock' Bates</role>
+    <thumb>https://image.tmdb.org/t/p/h632/wLywO5xtR97YKtkYb57hXEFpL7j.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/124112</profile>
+    <tmdbid>124112</tmdbid>
+  </actor>
+  <actor>
+    <name>Monica Barbaro</name>
+    <role>Lt. Natasha 'Phoenix' Trace</role>
+    <thumb>https://image.tmdb.org/t/p/h632/nxkFcvDIC4tC3st1K1BJXJm1F2h.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1525043</profile>
+    <tmdbid>1525043</tmdbid>
+  </actor>
+  <actor>
+    <name>Lewis Pullman</name>
+    <role>Lt. Robert 'Bob' Floyd</role>
+    <thumb>https://image.tmdb.org/t/p/h632/i2wJQ2eaVuTPaA84jzxNtxs54mO.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1700685</profile>
+    <tmdbid>1700685</tmdbid>
+  </actor>
+  <actor>
+    <name>Jay Ellis</name>
+    <role>Lt. Reuben 'Payback' Fitch</role>
+    <thumb>https://image.tmdb.org/t/p/h632/78JH7CfMrWrI3Vx2XLbx0GW4c2X.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/151680</profile>
+    <tmdbid>151680</tmdbid>
+  </actor>
+  <actor>
+    <name>Danny Ramirez</name>
+    <role>Lt. Mickey 'Fanboy' Garcia</role>
+    <thumb>https://image.tmdb.org/t/p/h632/7ZvcfWA5O5ULiupbHZtGGEPwnpI.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1773397</profile>
+    <tmdbid>1773397</tmdbid>
+  </actor>
+  <actor>
+    <name>Glen Powell</name>
+    <role>Lt. Jake 'Hangman' Seresin</role>
+    <thumb>https://image.tmdb.org/t/p/h632/fUnIaJkdgvQTztyR1nLeUceSzly.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/83271</profile>
+    <tmdbid>83271</tmdbid>
+  </actor>
+  <actor>
+    <name>Val Kilmer</name>
+    <role>Adm. Tom 'Iceman' Kazansky</role>
+    <thumb>https://image.tmdb.org/t/p/h632/sWH9jTD0bC5gWhhceUlzfNiNup0.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/5576</profile>
+    <tmdbid>5576</tmdbid>
+  </actor>
+  <actor>
+    <name>Jack Schumacher</name>
+    <role>Lt. Neil 'Omaha' Vikander</role>
+    <thumb>https://image.tmdb.org/t/p/h632/pMRUZPW4vnzSqC86A0jElpXHkD9.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/3563646</profile>
+    <tmdbid>3563646</tmdbid>
+  </actor>
+  <actor>
+    <name>Manny Jacinto</name>
+    <role>Lt. Billy 'Fritz' Avalone</role>
+    <thumb>https://image.tmdb.org/t/p/h632/cjkZzaVR5StB4fqnl58NAOSsH0o.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1368795</profile>
+    <tmdbid>1368795</tmdbid>
+  </actor>
+  <actor>
+    <name>Kara Wang</name>
+    <role>Lt. Callie 'Halo' Bassett</role>
+    <thumb>https://image.tmdb.org/t/p/h632/5TX8IeXCpItnNEEUSqQYLSjigHe.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/236598</profile>
+    <tmdbid>236598</tmdbid>
+  </actor>
+  <actor>
+    <name>Greg Tarzan Davis</name>
+    <role>Lt. Javy 'Coyote' Machado</role>
+    <thumb>https://image.tmdb.org/t/p/h632/gy8lrpItJsrGka2U7cj1Ivm24Uu.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/2080646</profile>
+    <tmdbid>2080646</tmdbid>
+  </actor>
+  <actor>
+    <name>Jake Picking</name>
+    <role>Lt. Brigham 'Harvard' Lennox</role>
+    <thumb>https://image.tmdb.org/t/p/h632/aK2rGaFOWdqZtbKVI4bKCeO8AF3.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1456280</profile>
+    <tmdbid>1456280</tmdbid>
+  </actor>
+  <actor>
+    <name>Raymond Lee</name>
+    <role>Lt. Logan 'Yale' Lee</role>
+    <thumb>https://image.tmdb.org/t/p/h632/zWKFz32NcUwlUL2axy8nbfnoqHc.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1321411</profile>
+    <tmdbid>1321411</tmdbid>
+  </actor>
+  <actor>
+    <name>Jean Louisa Kelly</name>
+    <role>Sarah Kazansky</role>
+    <thumb>https://image.tmdb.org/t/p/h632/hUaXI2x27HNIKc4WXcnvNkl4wF9.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/26495</profile>
+    <tmdbid>26495</tmdbid>
+  </actor>
+  <actor>
+    <name>Lyliana Wray</name>
+    <role>Amelia</role>
+    <thumb>https://image.tmdb.org/t/p/h632/7hx5E66ctru4t22WXeaOvSMlkLy.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1672438</profile>
+    <tmdbid>1672438</tmdbid>
+  </actor>
+  <actor>
+    <name>Ed Harris</name>
+    <role>Radm. Chester 'Hammer' Cain</role>
+    <thumb>https://image.tmdb.org/t/p/h632/kUbUA70WPiosPT4kBJMWtGk0ASd.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/228</profile>
+    <tmdbid>228</tmdbid>
+  </actor>
+  <actor>
+    <name>Chelsea Harris</name>
+    <role>Admiral's Aide</role>
+    <thumb>https://image.tmdb.org/t/p/h632/jkJDHeSkc1H29six5W7FU3KSywP.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/207116</profile>
+    <tmdbid>207116</tmdbid>
+  </actor>
+  <actor>
+    <name>Darnell Kirkwood</name>
+    <role>Comms-Crew Tech</role>
+    <thumb>https://image.tmdb.org/t/p/h632/w86IXcPFaKY3SYXMVrU1yFDHioe.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1866197</profile>
+    <tmdbid>1866197</tmdbid>
+  </actor>
+  <actor>
+    <name>Austin Bowerman</name>
+    <role>Comms-Crew Tech</role>
+    <thumb>https://image.tmdb.org/t/p/h632/sbq4VlHOeBF3nHlb4QNJfgYyFhz.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1367239</profile>
+    <tmdbid>1367239</tmdbid>
+  </actor>
+  <actor>
+    <name>Stephanie Andrea Barron</name>
+    <role>Comms-Crew Tech</role>
+    <thumb>https://image.tmdb.org/t/p/h632/8Db31SthSflooxyiSmoAvVfOsLk.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/2234525</profile>
+    <tmdbid>2234525</tmdbid>
+  </actor>
+  <actor>
+    <name>Alec Williams</name>
+    <role>Cain's Aide</role>
+    <profile>https://www.themoviedb.org/person/3600045</profile>
+    <tmdbid>3600045</tmdbid>
+  </actor>
+  <actor>
+    <name>Rachel Winfree</name>
+    <role>Waitress</role>
+    <thumb>https://image.tmdb.org/t/p/h632/38Pb6FxBXUoxBo4IOmHvgXnmZCn.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/155983</profile>
+    <tmdbid>155983</tmdbid>
+  </actor>
+  <actor>
+    <name>Peter Mark Kendall</name>
+    <role>Meek Engineer</role>
+    <thumb>https://image.tmdb.org/t/p/h632/9Cj5ySZ6znkNcASB5CZeibuDGsd.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1437564</profile>
+    <tmdbid>1437564</tmdbid>
+  </actor>
+  <actor>
+    <name>Ian Gary</name>
+    <role>Jaded Engineer</role>
+    <thumb>https://image.tmdb.org/t/p/h632/rnMCVokfzD0i2md4Z5mKrMwxpFp.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1429891</profile>
+    <tmdbid>1429891</tmdbid>
+  </actor>
+  <actor>
+    <name>Bob Stephenson</name>
+    <role>Senior Engineer</role>
+    <thumb>https://image.tmdb.org/t/p/h632/6RICLz0vofoGkI339Pk5sVn1657.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/17449</profile>
+    <tmdbid>17449</tmdbid>
+  </actor>
+  <actor>
+    <name>Landon Gordon</name>
+    <role>Kid in Truck Stop</role>
+    <thumb>https://image.tmdb.org/t/p/h632/b42gno6TRrTSYwR5OmPltprnQR8.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/2891225</profile>
+    <tmdbid>2891225</tmdbid>
+  </actor>
+  <actor>
+    <name>Margaret Strabala</name>
+    <role>Air Control Officer</role>
+    <profile>https://www.themoviedb.org/person/3600047</profile>
+    <tmdbid>3600047</tmdbid>
+  </actor>
+  <actor>
+    <name>Ryan Heilmann</name>
+    <role>Air Control Officer</role>
+    <profile>https://www.themoviedb.org/person/3600056</profile>
+    <tmdbid>3600056</tmdbid>
+  </actor>
+  <actor>
+    <name>Shantel Limbo</name>
+    <role>Staff Seargeant</role>
+    <profile>https://www.themoviedb.org/person/3600048</profile>
+    <tmdbid>3600048</tmdbid>
+  </actor>
+  <actor>
+    <name>James Handy</name>
+    <role>Bartender (Jimmy)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/j2vG5tc8OcpcKG8eufBEMn2oiqZ.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/51551</profile>
+    <tmdbid>51551</tmdbid>
+  </actor>
+  <actor>
+    <name>Whylip Lee</name>
+    <role>Fuel</role>
+    <profile>https://www.themoviedb.org/person/3600049</profile>
+    <tmdbid>3600049</tmdbid>
+  </actor>
+  <actor>
+    <name>Tristan Henry</name>
+    <role>Surfaces</role>
+    <profile>https://www.themoviedb.org/person/3375910</profile>
+    <tmdbid>3375910</tmdbid>
+  </actor>
+  <actor>
+    <name>Jason Robert Boles</name>
+    <role>Mini Boss</role>
+    <profile>https://www.themoviedb.org/person/3600050</profile>
+    <tmdbid>3600050</tmdbid>
+  </actor>
+  <actor>
+    <name>Brian Ferguson</name>
+    <role>Fighter Pilot in Bar</role>
+    <profile>https://www.themoviedb.org/person/3600257</profile>
+    <tmdbid>3600257</tmdbid>
+  </actor>
+  <actor>
+    <name>Chido Nwokocha</name>
+    <role>Mission Controller</role>
+    <thumb>https://image.tmdb.org/t/p/h632/vcvqJrNjYQ4H7WBWJVeGxONa2zP.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/2524496</profile>
+    <tmdbid>2524496</tmdbid>
+  </actor>
+  <actor>
+    <name>Chaz Ingram</name>
+    <role>Mission Controller</role>
+    <thumb>https://image.tmdb.org/t/p/h632/bdFKkx1n4Lq3IltfgyQ5VVhwM1a.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1963069</profile>
+    <tmdbid>1963069</tmdbid>
+  </actor>
+  <actor>
+    <name>Rachael Markarian</name>
+    <role>Mission Controller</role>
+    <thumb>https://image.tmdb.org/t/p/h632/oD15juOJteMzKC0Mpn3rym1PE0n.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/143742</profile>
+    <tmdbid>143742</tmdbid>
+  </actor>
+  <actor>
+    <name>Shannon Kane</name>
+    <role>Mission Controller</role>
+    <thumb>https://image.tmdb.org/t/p/h632/gmmy7uKCpDz7kXA08s9EBJNs7vN.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/145145</profile>
+    <tmdbid>145145</tmdbid>
+  </actor>
+  <actor>
+    <name>Norman Ralph Eliasen</name>
+    <role>Mission Controller</role>
+    <profile>https://www.themoviedb.org/person/3563647</profile>
+    <tmdbid>3563647</tmdbid>
+  </actor>
+  <actor>
+    <name>Tommy Kijas</name>
+    <role>Big Roy (uncredited)</role>
+    <profile>https://www.themoviedb.org/person/1046359</profile>
+    <tmdbid>1046359</tmdbid>
+  </actor>
+  <actor>
+    <name>Alexandra Williams</name>
+    <role>Nurse</role>
+    <profile>https://www.themoviedb.org/person/3612276</profile>
+    <tmdbid>3612276</tmdbid>
+  </actor>
+  <producer tmdbid="1106751">
+    <name>Tommy Harper</name>
+    <role>Executive Producer</role>
+    <thumb>https://image.tmdb.org/t/p/h632/A1WlNEHBuaYsjIqwCgdqModN7w6.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1106751</profile>
+  </producer>
+  <producer tmdbid="2446">
+    <name>Chad Oman</name>
+    <role>Executive Producer</role>
+    <thumb>https://image.tmdb.org/t/p/h632/l84amvUZOrpSU5GRTDYoEkvbh25.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/2446</profile>
+  </producer>
+  <producer tmdbid="2444">
+    <name>Mike Stenson</name>
+    <role>Executive Producer</role>
+    <thumb>https://image.tmdb.org/t/p/h632/70ioHzt1q5o9JDjxyXND0xOJDel.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/2444</profile>
+  </producer>
+  <producer tmdbid="29018">
+    <name>Dana Goldberg</name>
+    <role>Executive Producer</role>
+    <thumb>https://image.tmdb.org/t/p/h632/AtiT0HTrrrvVVjZgOXpxKxVFyAb.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/29018</profile>
+  </producer>
+  <producer tmdbid="56737">
+    <name>Don Granger</name>
+    <role>Executive Producer</role>
+    <thumb>https://image.tmdb.org/t/p/h632/xoNLvv80bmhqGs8o4u03ZIE3EgT.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/56737</profile>
+  </producer>
+  <producer tmdbid="9033">
+    <name>Christopher McQuarrie</name>
+    <role>Producer</role>
+    <thumb>https://image.tmdb.org/t/p/h632/xVbQBRpqzKkllUAvjJbgnAmTwaZ.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/9033</profile>
+  </producer>
+  <producer tmdbid="1771689">
+    <name>Melissa Reid</name>
+    <role>Associate Producer</role>
+    <profile>https://www.themoviedb.org/person/1771689</profile>
+  </producer>
+  <producer tmdbid="84392">
+    <name>Don Ferrarone</name>
+    <role>Associate Producer</role>
+    <profile>https://www.themoviedb.org/person/84392</profile>
+  </producer>
+  <producer tmdbid="3600065">
+    <name>John K. Campbell</name>
+    <role>Associate Producer</role>
+    <profile>https://www.themoviedb.org/person/3600065</profile>
+  </producer>
+  <producer tmdbid="1702391">
+    <name>Emily Cheung</name>
+    <role>Associate Producer</role>
+    <profile>https://www.themoviedb.org/person/1702391</profile>
+  </producer>
+  <producer tmdbid="3600177">
+    <name>Bowen Tibbetts</name>
+    <role>Producer's Assistant</role>
+    <profile>https://www.themoviedb.org/person/3600177</profile>
+  </producer>
+  <producer tmdbid="3600178">
+    <name>Nicole Williams</name>
+    <role>Executive Producer's Assistant</role>
+    <profile>https://www.themoviedb.org/person/3600178</profile>
+  </producer>
+  <producer tmdbid="3600179">
+    <name>Richard Woolbert</name>
+    <role>Executive Producer's Assistant</role>
+    <profile>https://www.themoviedb.org/person/3600179</profile>
+  </producer>
+  <producer tmdbid="2315973">
+    <name>Ginger Reynolds</name>
+    <role>Producer's Assistant</role>
+    <profile>https://www.themoviedb.org/person/2315973</profile>
+  </producer>
+  <producer tmdbid="2786501">
+    <name>Marc Bortz</name>
+    <role>Executive Producer's Assistant</role>
+    <profile>https://www.themoviedb.org/person/2786501</profile>
+  </producer>
+  <producer tmdbid="3600181">
+    <name>Amanda Alley</name>
+    <role>Executive Producer's Assistant</role>
+    <profile>https://www.themoviedb.org/person/3600181</profile>
+  </producer>
+  <producer tmdbid="1425833">
+    <name>Laura Geucherian</name>
+    <role>Finishing Producer</role>
+    <profile>https://www.themoviedb.org/person/1425833</profile>
+  </producer>
+  <producer tmdbid="2034525">
+    <name>Cindy Bond</name>
+    <role>Finishing Producer</role>
+    <profile>https://www.themoviedb.org/person/2034525</profile>
+  </producer>
+  <producer tmdbid="62723">
+    <name>Stefan Sonnenfeld</name>
+    <role>Executive Producer</role>
+    <profile>https://www.themoviedb.org/person/62723</profile>
+  </producer>
+  <producer tmdbid="500">
+    <name>Tom Cruise</name>
+    <role>Producer</role>
+    <thumb>https://image.tmdb.org/t/p/h632/maf8PhSvDCdEwjEMbYfGpojR5RP.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/500</profile>
+  </producer>
+  <producer tmdbid="58433">
+    <name>David Ellison</name>
+    <role>Producer</role>
+    <thumb>https://image.tmdb.org/t/p/h632/gaT9cIEJPm7nWxpJyZWMy4Ayv6y.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/58433</profile>
+  </producer>
+  <producer tmdbid="770">
+    <name>Jerry Bruckheimer</name>
+    <role>Producer</role>
+    <thumb>https://image.tmdb.org/t/p/h632/sYjNrmbMi4DGAPX6Kt8wVy7LNXI.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/770</profile>
+  </producer>
+  <trailer>plugin://plugin.video.youtube/play/?video_id=Klc__shdj88</trailer>
+  <languages>English</languages>
+  <dateadded>2000-01-01 00:00:00</dateadded>
+  <fileinfo>
+    <streamdetails>
+      <video>
+        <codec>hevc</codec>
+        <aspect>1.90</aspect>
+        <width>3840</width>
+        <height>2024</height>
+        <resolution>4K</resolution>
+        <durationinseconds>7814</durationinseconds>
+      </video>
+      <audio>
+        <codec>aac</codec>
+        <language/>
+        <channels>6</channels>
+      </audio>
+      <subtitle>
+        <language>eng</language>
+      </subtitle>
+      <subtitle>
+        <language>ara</language>
+      </subtitle>
+      <subtitle>
+        <language>bul</language>
+      </subtitle>
+      <subtitle>
+        <language>ces</language>
+      </subtitle>
+      <subtitle>
+        <language>dan</language>
+      </subtitle>
+      <subtitle>
+        <language>ell</language>
+      </subtitle>
+      <subtitle>
+        <language>spa</language>
+      </subtitle>
+      <subtitle>
+        <language>spa</language>
+      </subtitle>
+      <subtitle>
+        <language>est</language>
+      </subtitle>
+      <subtitle>
+        <language>fin</language>
+      </subtitle>
+      <subtitle>
+        <language>fra</language>
+      </subtitle>
+      <subtitle>
+        <language>heb</language>
+      </subtitle>
+      <subtitle>
+        <language>hin</language>
+      </subtitle>
+      <subtitle>
+        <language>hun</language>
+      </subtitle>
+      <subtitle>
+        <language>ind</language>
+      </subtitle>
+      <subtitle>
+        <language>jpn</language>
+      </subtitle>
+      <subtitle>
+        <language>lit</language>
+      </subtitle>
+      <subtitle>
+        <language>lav</language>
+      </subtitle>
+      <subtitle>
+        <language>msa</language>
+      </subtitle>
+      <subtitle>
+        <language>nor</language>
+      </subtitle>
+      <subtitle>
+        <language>pol</language>
+      </subtitle>
+      <subtitle>
+        <language>por</language>
+      </subtitle>
+      <subtitle>
+        <language>por</language>
+      </subtitle>
+      <subtitle>
+        <language>rus</language>
+      </subtitle>
+      <subtitle>
+        <language>slk</language>
+      </subtitle>
+      <subtitle>
+        <language>slv</language>
+      </subtitle>
+      <subtitle>
+        <language>swe</language>
+      </subtitle>
+      <subtitle>
+        <language>tha</language>
+      </subtitle>
+      <subtitle>
+        <language>tur</language>
+      </subtitle>
+      <subtitle>
+        <language>ukr</language>
+      </subtitle>
+      <subtitle>
+        <language>vie</language>
+      </subtitle>
+      <subtitle>
+        <language>zho</language>
+      </subtitle>
+      <subtitle>
+        <language>zho</language>
+      </subtitle>
+    </streamdetails>
+  </fileinfo>
+  <!--tinyMediaManager meta data-->
+  <source>WEB_DL</source>
+  <edition>IMAX</edition>
+  <original_filename>Top Gun Maverick (2022) IMAX 2160p.mkv</original_filename>
+  <user_note/>
+  <english_title>Top Gun: Maverick</english_title>
+  <crew>
+    <name>David B. Nowell</name>
+    <role subrole="Aerial Director of Photography">CAMERA</role>
+    <profile>https://www.themoviedb.org/person/1403415</profile>
+    <tmdbid>1403415</tmdbid>
+  </crew>
+  <crew>
+    <name>Michael FitzMaurice</name>
+    <role subrole="Additional Director of Photography">CAMERA</role>
+    <profile>https://www.themoviedb.org/person/1424177</profile>
+    <tmdbid>1424177</tmdbid>
+  </crew>
+  <crew>
+    <name>Claudio Miranda</name>
+    <role subrole="Director of Photography">CAMERA</role>
+    <thumb>https://image.tmdb.org/t/p/h632/gHuBe7gSgeMoN8fFIE6wgoDebYw.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/51333</profile>
+    <tmdbid>51333</tmdbid>
+  </crew>
+  <crew>
+    <name>Laura Creecy</name>
+    <role subrole="Associate Editor">EDITOR</role>
+    <profile>https://www.themoviedb.org/person/1451556</profile>
+    <tmdbid>1451556</tmdbid>
+  </crew>
+  <crew>
+    <name>Matt Sweat</name>
+    <role subrole="First Assistant Editor">EDITOR</role>
+    <profile>https://www.themoviedb.org/person/1150954</profile>
+    <tmdbid>1150954</tmdbid>
+  </crew>
+  <crew>
+    <name>Patrick J. Smith</name>
+    <role subrole="First Assistant Editor">EDITOR</role>
+    <profile>https://www.themoviedb.org/person/1548888</profile>
+    <tmdbid>1548888</tmdbid>
+  </crew>
+  <crew>
+    <name>Joseph Kirkland</name>
+    <role subrole="First Assistant Editor">EDITOR</role>
+    <profile>https://www.themoviedb.org/person/1458148</profile>
+    <tmdbid>1458148</tmdbid>
+  </crew>
+  <crew>
+    <name>Tom Coope</name>
+    <role subrole="First Assistant Editor">EDITOR</role>
+    <profile>https://www.themoviedb.org/person/2026193</profile>
+    <tmdbid>2026193</tmdbid>
+  </crew>
+  <crew>
+    <name>Travis Cantey</name>
+    <role subrole="Assistant Editor">EDITOR</role>
+    <profile>https://www.themoviedb.org/person/3237618</profile>
+    <tmdbid>3237618</tmdbid>
+  </crew>
+  <crew>
+    <name>Tom Pilla</name>
+    <role subrole="Assistant Editor">EDITOR</role>
+    <profile>https://www.themoviedb.org/person/2969821</profile>
+    <tmdbid>2969821</tmdbid>
+  </crew>
+  <crew>
+    <name>Eddie Hamilton</name>
+    <role subrole="Editor">EDITOR</role>
+    <thumb>https://image.tmdb.org/t/p/h632/5W8cpMNYl2fHg5HQF4OprvEYXIY.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/49809</profile>
+    <tmdbid>49809</tmdbid>
+  </crew>
+  <crew>
+    <name>Lady Gaga</name>
+    <role subrole="Original Music Composer">COMPOSER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/9Y4Pz7AEXhB9qNar2tMsx5EVXML.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/237405</profile>
+    <tmdbid>237405</tmdbid>
+  </crew>
+  <crew>
+    <name>Harold Faltermeyer</name>
+    <role subrole="Original Music Composer">COMPOSER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/lzYuxolMTXKyaEkKlYcyXmWVebE.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/799</profile>
+    <tmdbid>799</tmdbid>
+  </crew>
+  <crew>
+    <name>Hans Zimmer</name>
+    <role subrole="Original Music Composer">COMPOSER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/tpQnDeHY15szIXvpnhlprufz4d.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/947</profile>
+    <tmdbid>947</tmdbid>
+  </crew>
+  <crew>
+    <name>Tommy Harper</name>
+    <role subrole="Executive Producer">PRODUCER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/A1WlNEHBuaYsjIqwCgdqModN7w6.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1106751</profile>
+    <tmdbid>1106751</tmdbid>
+  </crew>
+  <crew>
+    <name>Chad Oman</name>
+    <role subrole="Executive Producer">PRODUCER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/l84amvUZOrpSU5GRTDYoEkvbh25.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/2446</profile>
+    <tmdbid>2446</tmdbid>
+  </crew>
+  <crew>
+    <name>Mike Stenson</name>
+    <role subrole="Executive Producer">PRODUCER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/70ioHzt1q5o9JDjxyXND0xOJDel.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/2444</profile>
+    <tmdbid>2444</tmdbid>
+  </crew>
+  <crew>
+    <name>Dana Goldberg</name>
+    <role subrole="Executive Producer">PRODUCER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/AtiT0HTrrrvVVjZgOXpxKxVFyAb.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/29018</profile>
+    <tmdbid>29018</tmdbid>
+  </crew>
+  <crew>
+    <name>Don Granger</name>
+    <role subrole="Executive Producer">PRODUCER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/xoNLvv80bmhqGs8o4u03ZIE3EgT.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/56737</profile>
+    <tmdbid>56737</tmdbid>
+  </crew>
+  <crew>
+    <name>Christopher McQuarrie</name>
+    <role subrole="Producer">PRODUCER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/xVbQBRpqzKkllUAvjJbgnAmTwaZ.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/9033</profile>
+    <tmdbid>9033</tmdbid>
+  </crew>
+  <crew>
+    <name>Melissa Reid</name>
+    <role subrole="Associate Producer">PRODUCER</role>
+    <profile>https://www.themoviedb.org/person/1771689</profile>
+    <tmdbid>1771689</tmdbid>
+  </crew>
+  <crew>
+    <name>Don Ferrarone</name>
+    <role subrole="Associate Producer">PRODUCER</role>
+    <profile>https://www.themoviedb.org/person/84392</profile>
+    <tmdbid>84392</tmdbid>
+  </crew>
+  <crew>
+    <name>John K. Campbell</name>
+    <role subrole="Associate Producer">PRODUCER</role>
+    <profile>https://www.themoviedb.org/person/3600065</profile>
+    <tmdbid>3600065</tmdbid>
+  </crew>
+  <crew>
+    <name>Emily Cheung</name>
+    <role subrole="Associate Producer">PRODUCER</role>
+    <profile>https://www.themoviedb.org/person/1702391</profile>
+    <tmdbid>1702391</tmdbid>
+  </crew>
+  <crew>
+    <name>Bowen Tibbetts</name>
+    <role subrole="Producer's Assistant">PRODUCER</role>
+    <profile>https://www.themoviedb.org/person/3600177</profile>
+    <tmdbid>3600177</tmdbid>
+  </crew>
+  <crew>
+    <name>Nicole Williams</name>
+    <role subrole="Executive Producer's Assistant">PRODUCER</role>
+    <profile>https://www.themoviedb.org/person/3600178</profile>
+    <tmdbid>3600178</tmdbid>
+  </crew>
+  <crew>
+    <name>Richard Woolbert</name>
+    <role subrole="Executive Producer's Assistant">PRODUCER</role>
+    <profile>https://www.themoviedb.org/person/3600179</profile>
+    <tmdbid>3600179</tmdbid>
+  </crew>
+  <crew>
+    <name>Ginger Reynolds</name>
+    <role subrole="Producer's Assistant">PRODUCER</role>
+    <profile>https://www.themoviedb.org/person/2315973</profile>
+    <tmdbid>2315973</tmdbid>
+  </crew>
+  <crew>
+    <name>Marc Bortz</name>
+    <role subrole="Executive Producer's Assistant">PRODUCER</role>
+    <profile>https://www.themoviedb.org/person/2786501</profile>
+    <tmdbid>2786501</tmdbid>
+  </crew>
+  <crew>
+    <name>Amanda Alley</name>
+    <role subrole="Executive Producer's Assistant">PRODUCER</role>
+    <profile>https://www.themoviedb.org/person/3600181</profile>
+    <tmdbid>3600181</tmdbid>
+  </crew>
+  <crew>
+    <name>Laura Geucherian</name>
+    <role subrole="Finishing Producer">PRODUCER</role>
+    <profile>https://www.themoviedb.org/person/1425833</profile>
+    <tmdbid>1425833</tmdbid>
+  </crew>
+  <crew>
+    <name>Cindy Bond</name>
+    <role subrole="Finishing Producer">PRODUCER</role>
+    <profile>https://www.themoviedb.org/person/2034525</profile>
+    <tmdbid>2034525</tmdbid>
+  </crew>
+  <crew>
+    <name>Stefan Sonnenfeld</name>
+    <role subrole="Executive Producer">PRODUCER</role>
+    <profile>https://www.themoviedb.org/person/62723</profile>
+    <tmdbid>62723</tmdbid>
+  </crew>
+  <crew>
+    <name>Tom Cruise</name>
+    <role subrole="Producer">PRODUCER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/maf8PhSvDCdEwjEMbYfGpojR5RP.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/500</profile>
+    <tmdbid>500</tmdbid>
+  </crew>
+  <crew>
+    <name>David Ellison</name>
+    <role subrole="Producer">PRODUCER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/gaT9cIEJPm7nWxpJyZWMy4Ayv6y.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/58433</profile>
+    <tmdbid>58433</tmdbid>
+  </crew>
+  <crew>
+    <name>Jerry Bruckheimer</name>
+    <role subrole="Producer">PRODUCER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/sYjNrmbMi4DGAPX6Kt8wVy7LNXI.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/770</profile>
+    <tmdbid>770</tmdbid>
+  </crew>
+  <crew>
+    <name>Ehren Kruger</name>
+    <role subrole="Screenplay">WRITER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/jGwR9TRGhV9Fpw8cQrSN5FGQd9W.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/15244</profile>
+    <tmdbid>15244</tmdbid>
+  </crew>
+  <crew>
+    <name>Eric Warren Singer</name>
+    <role subrole="Screenplay">WRITER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/b5ygQ7u1RBZQaNN88W2ZiTBiKNV.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1279644</profile>
+    <tmdbid>1279644</tmdbid>
+  </crew>
+  <crew>
+    <name>Christopher McQuarrie</name>
+    <role subrole="Screenplay">WRITER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/xVbQBRpqzKkllUAvjJbgnAmTwaZ.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/9033</profile>
+    <tmdbid>9033</tmdbid>
+  </crew>
+  <crew>
+    <name>Justin Marks</name>
+    <role subrole="Story">WRITER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/dwUvMbNyljjafUzANkFWE64BNCu.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/78428</profile>
+    <tmdbid>78428</tmdbid>
+  </crew>
+  <crew>
+    <name>Peter Craig</name>
+    <role subrole="Story">WRITER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/5r0nnz5JJ8bIiUfcK2TaasmJm3h.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/225633</profile>
+    <tmdbid>225633</tmdbid>
+  </crew>
+  <crew>
+    <name>Joseph Kosinski</name>
+    <role subrole="Director">DIRECTOR</role>
+    <thumb>https://image.tmdb.org/t/p/h632/oWLUXWY0j8TYzwnf2wETYWO181S.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/86270</profile>
+    <tmdbid>86270</tmdbid>
+  </crew>
+  <tmm_locked/>
+</movie>

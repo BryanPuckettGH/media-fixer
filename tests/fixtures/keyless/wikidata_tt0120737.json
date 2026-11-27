@@ -1,0 +1,66 @@
+{
+ "head": {
+  "vars": [
+   "item",
+   "tmdb",
+   "series",
+   "seriesLabel",
+   "seriesType",
+   "coll"
+  ]
+ },
+ "results": {
+  "bindings": [
+   {
+    "coll": {
+     "type": "literal",
+     "value": "119"
+    },
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q127367"
+    },
+    "series": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q190214"
+    },
+    "seriesLabel": {
+     "type": "literal",
+     "value": "The Lord of the Rings",
+     "xml:lang": "en"
+    },
+    "seriesType": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13593818"
+    },
+    "tmdb": {
+     "type": "literal",
+     "value": "120"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q127367"
+    },
+    "series": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q26214973"
+    },
+    "seriesLabel": {
+     "type": "literal",
+     "value": "Peter Jackson's Middle-earth film series",
+     "xml:lang": "en"
+    },
+    "seriesType": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q24856"
+    },
+    "tmdb": {
+     "type": "literal",
+     "value": "120"
+    }
+   }
+  ]
+ }
+}

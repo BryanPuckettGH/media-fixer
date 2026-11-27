@@ -1,0 +1,24 @@
+{
+ "ended": "2019-10-11",
+ "externals": {
+  "imdb": "tt0903747",
+  "thetvdb": 81189,
+  "tvrage": 18164
+ },
+ "id": 169,
+ "language": "English",
+ "name": "Breaking Bad",
+ "network": {
+  "country": {
+   "code": "US",
+   "name": "United States"
+  },
+  "id": 20,
+  "name": "AMC"
+ },
+ "premiered": "2008-01-20",
+ "status": "Ended",
+ "type": "Scripted",
+ "webChannel": null,
+ "weight": 100
+}

@@ -1,0 +1,292 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--created on 2000-01-01 00:00:00 by tinyMediaManager 5.3.1 for PLEX-->
+<movie>
+  <title>12 Angry Men</title>
+  <originaltitle>12 Angry Men</originaltitle>
+  <sorttitle/>
+  <epbookmark/>
+  <year>1957</year>
+  <ratings>
+    <rating default="true" max="10" name="imdb">
+      <value>9.0</value>
+      <votes>997200</votes>
+    </rating>
+    <rating default="false" max="10" name="themoviedb">
+      <value>8.6</value>
+      <votes>10226</votes>
+    </rating>
+  </ratings>
+  <userrating>0</userrating>
+  <set/>
+  <plot>The defense and the prosecution have rested and the jury is filing into the jury room to decide if a young Spanish-American is guilty or innocent of murdering his father. What begins as an open and shut case soon becomes a mini-drama of each of the jurors' prejudices and preconceptions about the trial, the accused, and each other.</plot>
+  <outline>The defense and the prosecution have rested and the jury is filing into the jury room to decide if a young Spanish-American is guilty or innocent of murdering his father. What begins as an open and shut case soon becomes a mini-drama of each of the jurors' prejudices and preconceptions about the trial, the accused, and each other.</outline>
+  <tagline>It explodes like 12 sticks of dynamite!</tagline>
+  <runtime>97</runtime>
+  <thumb aspect="poster">https://image.tmdb.org/t/p/original/7sf9CgJz30aXDvrg7DYYUQ2U91T.jpg</thumb>
+  <thumb aspect="banner">https://assets.fanart.tv/fanart/12-angry-men-533c1ff9ad83a.jpg</thumb>
+  <thumb aspect="clearart">https://assets.fanart.tv/fanart/12-angry-men-514dc870bc1e1.png</thumb>
+  <thumb aspect="clearlogo">https://assets.fanart.tv/fanart/12-angry-men-514dc8616bd79.png</thumb>
+  <thumb aspect="discart">https://assets.fanart.tv/fanart/12-angry-men-5170888a63baf.png</thumb>
+  <thumb aspect="landscape">https://assets.fanart.tv/fanart/12-angry-men-53726f9aa788d.jpg</thumb>
+  <thumb aspect="keyart">https://assets.fanart.tv/fanart/12-angry-men-53d3b3387f7e8.jpg</thumb>
+  <fanart>
+    <thumb>https://image.tmdb.org/t/p/original/5EU2QlA1NmmbLlQiJ9P5VKC5uag.jpg</thumb>
+  </fanart>
+  <mpaa>NR</mpaa>
+  <certification>NR</certification>
+  <id>tt0050083</id>
+  <tmdbid>389</tmdbid>
+  <uniqueid default="false" type="tmdb">389</uniqueid>
+  <uniqueid default="true" type="imdb">tt0050083</uniqueid>
+  <uniqueid default="false" type="wikidata">Q2345</uniqueid>
+  <country>United States</country>
+  <status/>
+  <code/>
+  <premiered>1957-04-10</premiered>
+  <watched>false</watched>
+  <playcount>0</playcount>
+  <genre>Drama</genre>
+  <studio>Orion-Nova Productions</studio>
+  <credits tmdbid="5246">Reginald Rose</credits>
+  <director tmdbid="39996">Sidney Lumet</director>
+  <tag>death penalty</tag>
+  <tag>anonymity</tag>
+  <tag>court case</tag>
+  <tag>judge</tag>
+  <tag>jurors</tag>
+  <tag>innocence</tag>
+  <tag>witness</tag>
+  <tag>knife</tag>
+  <tag>matter of life and death</tag>
+  <tag>based on play or musical</tag>
+  <tag>trial</tag>
+  <tag>murder</tag>
+  <tag>debate</tag>
+  <tag>capital punishment</tag>
+  <tag>black and white</tag>
+  <tag>courtroom</tag>
+  <tag>angry</tag>
+  <tag>courtroom drama</tag>
+  <tag>huis clos</tag>
+  <tag>baffled</tag>
+  <tag>derisive</tag>
+  <tag>foreboding</tag>
+  <actor>
+    <name>Martin Balsam</name>
+    <role>Juror 1</role>
+    <thumb>https://image.tmdb.org/t/p/h632/2q7xs6j6vGll3pc9Mm6TUEvvwBf.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1936</profile>
+    <tmdbid>1936</tmdbid>
+  </actor>
+  <actor>
+    <name>John Fiedler</name>
+    <role>Juror 2</role>
+    <thumb>https://image.tmdb.org/t/p/h632/27sXisLWQJQ49PD40j89miNhL73.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/5247</profile>
+    <tmdbid>5247</tmdbid>
+  </actor>
+  <actor>
+    <name>Lee J. Cobb</name>
+    <role>Juror 3</role>
+    <thumb>https://image.tmdb.org/t/p/h632/yxMxBvM0PZwu7YXQamG0kFwt9DZ.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/5248</profile>
+    <tmdbid>5248</tmdbid>
+  </actor>
+  <actor>
+    <name>E.G. Marshall</name>
+    <role>Juror 4</role>
+    <thumb>https://image.tmdb.org/t/p/h632/psimeVoRk64DV7UNm4cLQylRFy2.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/5249</profile>
+    <tmdbid>5249</tmdbid>
+  </actor>
+  <actor>
+    <name>Jack Klugman</name>
+    <role>Juror 5</role>
+    <thumb>https://image.tmdb.org/t/p/h632/oJxveOxlunD8C9OczqKeryU0k6D.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/5250</profile>
+    <tmdbid>5250</tmdbid>
+  </actor>
+  <actor>
+    <name>Edward Binns</name>
+    <role>Juror 6</role>
+    <thumb>https://image.tmdb.org/t/p/h632/s3fk0d0fwuj6bDVP9AcPUXFsGmK.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/2651</profile>
+    <tmdbid>2651</tmdbid>
+  </actor>
+  <actor>
+    <name>Jack Warden</name>
+    <role>Juror 7</role>
+    <thumb>https://image.tmdb.org/t/p/h632/hSShXiYMfRpMByaB5euZ59qCKN.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/5251</profile>
+    <tmdbid>5251</tmdbid>
+  </actor>
+  <actor>
+    <name>Henry Fonda</name>
+    <role>Juror 8</role>
+    <thumb>https://image.tmdb.org/t/p/h632/6wXWsqSXF3wCsGcwVqiszy6RX9X.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/4958</profile>
+    <tmdbid>4958</tmdbid>
+  </actor>
+  <actor>
+    <name>Joseph Sweeney</name>
+    <role>Juror 9</role>
+    <thumb>https://image.tmdb.org/t/p/h632/yUDYdj0yk9dvDAR4dKHvK9zRpDv.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/5252</profile>
+    <tmdbid>5252</tmdbid>
+  </actor>
+  <actor>
+    <name>Ed Begley</name>
+    <role>Juror 10</role>
+    <thumb>https://image.tmdb.org/t/p/h632/AuPwjGgPphtfQOShb8pTtp5W7Ft.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/39816</profile>
+    <tmdbid>39816</tmdbid>
+  </actor>
+  <actor>
+    <name>George Voskovec</name>
+    <role>Juror 11</role>
+    <thumb>https://image.tmdb.org/t/p/h632/nxW7pLtG8xLo4J3QHXzLxt8fd8P.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/5254</profile>
+    <tmdbid>5254</tmdbid>
+  </actor>
+  <actor>
+    <name>Robert Webber</name>
+    <role>Juror 12</role>
+    <thumb>https://image.tmdb.org/t/p/h632/1RlhCcfCkaSz0cWRSowsj5FiKXg.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/5255</profile>
+    <tmdbid>5255</tmdbid>
+  </actor>
+  <actor>
+    <name>Rudy Bond</name>
+    <role>Judge (uncredited)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/bd3YONpGsvQrpz6MkhsqsiPSaOD.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/3143</profile>
+    <tmdbid>3143</tmdbid>
+  </actor>
+  <actor>
+    <name>Tom Gorman</name>
+    <role>Stenographer (uncredited)</role>
+    <profile>https://www.themoviedb.org/person/2498394</profile>
+    <tmdbid>2498394</tmdbid>
+  </actor>
+  <actor>
+    <name>James Kelly</name>
+    <role>Guard (uncredited)</role>
+    <profile>https://www.themoviedb.org/person/1437464</profile>
+    <tmdbid>1437464</tmdbid>
+  </actor>
+  <actor>
+    <name>Billy Nelson</name>
+    <role>Court Clerk (uncredited)</role>
+    <profile>https://www.themoviedb.org/person/5257</profile>
+    <tmdbid>5257</tmdbid>
+  </actor>
+  <actor>
+    <name>Walter Stocker</name>
+    <role>Man Waiting for Elevator (uncredited)</role>
+    <profile>https://www.themoviedb.org/person/153394</profile>
+    <tmdbid>153394</tmdbid>
+  </actor>
+  <actor>
+    <name>John Savoca</name>
+    <role>Defendant (uncredited)</role>
+    <profile>https://www.themoviedb.org/person/5892050</profile>
+    <tmdbid>5892050</tmdbid>
+  </actor>
+  <producer tmdbid="4958">
+    <name>Henry Fonda</name>
+    <role>Producer</role>
+    <thumb>https://image.tmdb.org/t/p/h632/6wXWsqSXF3wCsGcwVqiszy6RX9X.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/4958</profile>
+  </producer>
+  <producer tmdbid="5246">
+    <name>Reginald Rose</name>
+    <role>Producer</role>
+    <profile>https://www.themoviedb.org/person/5246</profile>
+  </producer>
+  <producer tmdbid="5259">
+    <name>George Justin</name>
+    <role>Associate Producer</role>
+    <profile>https://www.themoviedb.org/person/5259</profile>
+  </producer>
+  <trailer>plugin://plugin.video.youtube/play/?video_id=TEN-2uTi2c0</trailer>
+  <languages>English</languages>
+  <dateadded>2000-01-01 00:00:00</dateadded>
+  <fileinfo>
+    <streamdetails>
+      <video>
+        <codec>hevc</codec>
+        <aspect>1.85</aspect>
+        <width>3840</width>
+        <height>2076</height>
+        <resolution>4K</resolution>
+        <hdrtype>dolbyvision</hdrtype>
+        <durationinseconds>5757</durationinseconds>
+      </video>
+      <audio>
+        <codec>aac</codec>
+        <language/>
+        <channels>6</channels>
+      </audio>
+      <subtitle>
+        <language>eng</language>
+      </subtitle>
+    </streamdetails>
+  </fileinfo>
+  <!--tinyMediaManager meta data-->
+  <source>UHD_BLURAY</source>
+  <edition>NONE</edition>
+  <original_filename>12 Angry Men (1957) 2160p.mkv</original_filename>
+  <user_note/>
+  <english_title>12 Angry Men</english_title>
+  <crew>
+    <name>Boris Kaufman</name>
+    <role subrole="Director of Photography">CAMERA</role>
+    <profile>https://www.themoviedb.org/person/5261</profile>
+    <tmdbid>5261</tmdbid>
+  </crew>
+  <crew>
+    <name>Carl Lerner</name>
+    <role subrole="Editor">EDITOR</role>
+    <profile>https://www.themoviedb.org/person/5262</profile>
+    <tmdbid>5262</tmdbid>
+  </crew>
+  <crew>
+    <name>Kenyon Hopkins</name>
+    <role subrole="Original Music Composer">COMPOSER</role>
+    <profile>https://www.themoviedb.org/person/5260</profile>
+    <tmdbid>5260</tmdbid>
+  </crew>
+  <crew>
+    <name>Henry Fonda</name>
+    <role subrole="Producer">PRODUCER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/6wXWsqSXF3wCsGcwVqiszy6RX9X.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/4958</profile>
+    <tmdbid>4958</tmdbid>
+  </crew>
+  <crew>
+    <name>Reginald Rose</name>
+    <role subrole="Producer">PRODUCER</role>
+    <profile>https://www.themoviedb.org/person/5246</profile>
+    <tmdbid>5246</tmdbid>
+  </crew>
+  <crew>
+    <name>George Justin</name>
+    <role subrole="Associate Producer">PRODUCER</role>
+    <profile>https://www.themoviedb.org/person/5259</profile>
+    <tmdbid>5259</tmdbid>
+  </crew>
+  <crew>
+    <name>Sidney Lumet</name>
+    <role subrole="Director">DIRECTOR</role>
+    <thumb>https://image.tmdb.org/t/p/h632/hjj3V2DkPJ46zo5uz9bsZQzAk6R.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/39996</profile>
+    <tmdbid>39996</tmdbid>
+  </crew>
+  <crew>
+    <name>Reginald Rose</name>
+    <role subrole="Screenplay">WRITER</role>
+    <profile>https://www.themoviedb.org/person/5246</profile>
+    <tmdbid>5246</tmdbid>
+  </crew>
+  <tmm_locked/>
+</movie>

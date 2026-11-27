@@ -1,0 +1,340 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--created on 2000-01-01 00:00:00 by tinyMediaManager 5.3.1 for PLEX-->
+<movie>
+  <title>Alien</title>
+  <originaltitle>Alien</originaltitle>
+  <sorttitle/>
+  <epbookmark/>
+  <year>1979</year>
+  <ratings>
+    <rating default="true" max="10" name="imdb">
+      <value>8.4</value>
+      <votes>1072550</votes>
+    </rating>
+    <rating default="false" max="100" name="metacritic">
+      <value>89.0</value>
+      <votes>0</votes>
+    </rating>
+    <rating default="false" max="10" name="themoviedb">
+      <value>8.2</value>
+      <votes>16652</votes>
+    </rating>
+  </ratings>
+  <userrating>0</userrating>
+  <top250>53</top250>
+  <set>
+    <name>Alien Collection</name>
+    <overview>A science fiction horror film franchise, focusing on Lieutenant Ellen Ripley (Sigourney Weaver) and her battle with an extraterrestrial life-form, commonly referred to as "the Alien". Produced by 20th Century Fox, the series started with the 1979 film Alien, then Aliens in 1986, Alien³ in 1992, and Alien: Resurrection in 1997.</overview>
+  </set>
+  <plot>During its return to the earth, commercial spaceship Nostromo intercepts a distress signal from a distant planet. When a three-member team of the crew discovers a chamber containing thousands of eggs on the planet, a creature inside one of the eggs attacks an explorer. The entire crew is unaware of the impending nightmare set to descend upon them when the alien parasite planted inside its unfortunate host is birthed.</plot>
+  <outline>The crew of a commercial spacecraft encounters a deadly lifeform after investigating a mysterious transmission of unknown origin.</outline>
+  <tagline>In space no one can hear you scream.</tagline>
+  <runtime>117</runtime>
+  <thumb aspect="poster">https://assets.fanart.tv/fanart/alien-54c163894188d.jpg</thumb>
+  <thumb aspect="banner">https://assets.fanart.tv/fanart/alien-53456e25c1bf7.jpg</thumb>
+  <thumb aspect="clearart">https://assets.fanart.tv/fanart/alien-546e9c9227cf3.png</thumb>
+  <thumb aspect="clearlogo">https://assets.fanart.tv/fanart/alien-52e7763f6a3a0.png</thumb>
+  <thumb aspect="discart">https://assets.fanart.tv/fanart/alien-51162e758b4a9.png</thumb>
+  <thumb aspect="landscape">https://assets.fanart.tv/fanart/alien-537e595b62746.jpg</thumb>
+  <thumb aspect="keyart">https://assets.fanart.tv/fanart/alien-547f16949bac5.jpg</thumb>
+  <fanart>
+    <thumb>https://image.tmdb.org/t/p/original/2R3v37ZZMyYMSitheR71gIxSQB7.jpg</thumb>
+  </fanart>
+  <mpaa>US:R / US:Rated R</mpaa>
+  <certification>US:R / US:Rated R</certification>
+  <id>tt0078748</id>
+  <tmdbid>348</tmdbid>
+  <uniqueid default="false" type="tmdb">348</uniqueid>
+  <uniqueid default="true" type="imdb">tt0078748</uniqueid>
+  <uniqueid default="false" type="twitter">alienanthology</uniqueid>
+  <uniqueid default="false" type="facebook">alienanthology</uniqueid>
+  <uniqueid default="false" type="tmdbSet">8091</uniqueid>
+  <uniqueid default="false" type="instagram">alienanthology</uniqueid>
+  <uniqueid default="false" type="wikidata">Q103569</uniqueid>
+  <country>United States</country>
+  <country>United Kingdom</country>
+  <status/>
+  <code/>
+  <premiered>1979-05-25</premiered>
+  <watched>false</watched>
+  <playcount>0</playcount>
+  <genre>Horror</genre>
+  <genre>Science Fiction</genre>
+  <studio>Brandywine Productions</studio>
+  <studio>Twentieth Century-Fox Productions</studio>
+  <studio>Ronald Shusett Productions</studio>
+  <credits tmdbid="5046">Ronald Shusett</credits>
+  <credits tmdbid="5045">Dan O'Bannon</credits>
+  <director tmdbid="578">Ridley Scott</director>
+  <tag>android</tag>
+  <tag>spacecraft</tag>
+  <tag>space marine</tag>
+  <tag>biology</tag>
+  <tag>dystopia</tag>
+  <tag>countdown</tag>
+  <tag>space suit</tag>
+  <tag>beheading</tag>
+  <tag>space travel</tag>
+  <tag>cowardice</tag>
+  <tag>alien</tag>
+  <tag>space</tag>
+  <tag>female protagonist</tag>
+  <tag>parasite</tag>
+  <tag>space opera</tag>
+  <tag>cosmos</tag>
+  <actor>
+    <name>Tom Skerritt</name>
+    <role>Dallas</role>
+    <thumb>https://image.tmdb.org/t/p/h632/oWFCyBLm1lsbsbT5Nmx3SPMaqFZ.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/4139</profile>
+    <tmdbid>4139</tmdbid>
+  </actor>
+  <actor>
+    <name>Sigourney Weaver</name>
+    <role>Ripley</role>
+    <thumb>https://image.tmdb.org/t/p/h632/wTSnfktNBLd6kwQxgvkqYw6vEon.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/10205</profile>
+    <tmdbid>10205</tmdbid>
+  </actor>
+  <actor>
+    <name>Veronica Cartwright</name>
+    <role>Lambert</role>
+    <thumb>https://image.tmdb.org/t/p/h632/1CiknHO8ssMM4bWPsIMMzCTVHeB.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/5047</profile>
+    <tmdbid>5047</tmdbid>
+  </actor>
+  <actor>
+    <name>Harry Dean Stanton</name>
+    <role>Brett</role>
+    <thumb>https://image.tmdb.org/t/p/h632/9zOTpVMwMHNjPFBNoPy9vOBT1NC.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/5048</profile>
+    <tmdbid>5048</tmdbid>
+  </actor>
+  <actor>
+    <name>John Hurt</name>
+    <role>Kane</role>
+    <thumb>https://image.tmdb.org/t/p/h632/bjNSzt1d7uK3q5PbtFXUJrRt4qg.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/5049</profile>
+    <tmdbid>5049</tmdbid>
+  </actor>
+  <actor>
+    <name>Ian Holm</name>
+    <role>Ash</role>
+    <thumb>https://image.tmdb.org/t/p/h632/cOJDgvgj4nMec6Inzj1H5nugTO5.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/65</profile>
+    <tmdbid>65</tmdbid>
+  </actor>
+  <actor>
+    <name>Yaphet Kotto</name>
+    <role>Parker</role>
+    <thumb>https://image.tmdb.org/t/p/h632/4egRA0hA8YJ7chTNGRbOKA3aCVI.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/5050</profile>
+    <tmdbid>5050</tmdbid>
+  </actor>
+  <actor>
+    <name>Bolaji Badejo</name>
+    <role>Alien</role>
+    <thumb>https://image.tmdb.org/t/p/h632/7ddxWlDIOVKBK6TjP66vb9Qp3MW.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/5051</profile>
+    <tmdbid>5051</tmdbid>
+  </actor>
+  <actor>
+    <name>Helen Horton</name>
+    <role>Mother (voice)</role>
+    <thumb>https://image.tmdb.org/t/p/h632/ghK0UV1cMPThtRmx5vn9dbDwRYb.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/5052</profile>
+    <tmdbid>5052</tmdbid>
+  </actor>
+  <producer tmdbid="5053">
+    <name>Gordon Carroll</name>
+    <role>Producer</role>
+    <thumb>https://image.tmdb.org/t/p/h632/4bV1qBUqtifoJmEgdBrNHeUXr4V.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/5053</profile>
+  </producer>
+  <producer tmdbid="915">
+    <name>David Giler</name>
+    <role>Producer</role>
+    <thumb>https://image.tmdb.org/t/p/h632/mKsyy0SS0YNWBgDQp2Hse3i9g2h.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/915</profile>
+  </producer>
+  <producer tmdbid="1723">
+    <name>Walter Hill</name>
+    <role>Producer</role>
+    <thumb>https://image.tmdb.org/t/p/h632/3CiICrmhaYnirmOMHEaFXYTbsnT.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1723</profile>
+  </producer>
+  <producer tmdbid="5046">
+    <name>Ronald Shusett</name>
+    <role>Executive Producer</role>
+    <thumb>https://image.tmdb.org/t/p/h632/fNfdVzGnrp1PKfdhCdUWOvp36J9.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/5046</profile>
+  </producer>
+  <producer tmdbid="5054">
+    <name>Ivor Powell</name>
+    <role>Associate Producer</role>
+    <thumb>https://image.tmdb.org/t/p/h632/oA0o01W64ppwMoBhg1hB8NgzdUS.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/5054</profile>
+  </producer>
+  <producer tmdbid="5728041">
+    <name>Alice Harmon</name>
+    <role>Producer's Assistant</role>
+    <profile>https://www.themoviedb.org/person/5728041</profile>
+  </producer>
+  <producer tmdbid="5728042">
+    <name>Lori Covel</name>
+    <role>Producer's Assistant</role>
+    <profile>https://www.themoviedb.org/person/5728042</profile>
+  </producer>
+  <trailer>plugin://plugin.video.youtube/play/?video_id=bM01Al2SWx4</trailer>
+  <languages>English, Spanish</languages>
+  <dateadded>2000-01-01 00:00:00</dateadded>
+  <fileinfo>
+    <streamdetails>
+      <video>
+        <codec>h264</codec>
+        <aspect>2.35</aspect>
+        <width>1920</width>
+        <height>816</height>
+        <resolution>1080</resolution>
+        <durationinseconds>6997</durationinseconds>
+      </video>
+      <audio>
+        <codec>aac</codec>
+        <language>eng</language>
+        <channels>2</channels>
+      </audio>
+    </streamdetails>
+  </fileinfo>
+  <!--tinyMediaManager meta data-->
+  <source>BLURAY</source>
+  <edition>NONE</edition>
+  <original_filename>Alien (1979) 1080p.mp4</original_filename>
+  <user_note/>
+  <english_title>Alien</english_title>
+  <crew>
+    <name>Derek Vanlint</name>
+    <role subrole="Director of Photography">CAMERA</role>
+    <thumb>https://image.tmdb.org/t/p/h632/riw41TfG2FT6GK7zzejdVzwUlUV.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/5055</profile>
+    <tmdbid>5055</tmdbid>
+  </crew>
+  <crew>
+    <name>Terry Rawlings</name>
+    <role subrole="Editor">EDITOR</role>
+    <thumb>https://image.tmdb.org/t/p/h632/a1CRIJoeT5J6FsRe8bjFVbsH3h5.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/5056</profile>
+    <tmdbid>5056</tmdbid>
+  </crew>
+  <crew>
+    <name>Peter Weatherley</name>
+    <role subrole="Editor">EDITOR</role>
+    <profile>https://www.themoviedb.org/person/5057</profile>
+    <tmdbid>5057</tmdbid>
+  </crew>
+  <crew>
+    <name>Les Healey</name>
+    <role subrole="First Assistant Editor">EDITOR</role>
+    <profile>https://www.themoviedb.org/person/21272</profile>
+    <tmdbid>21272</tmdbid>
+  </crew>
+  <crew>
+    <name>Peter Culverwell</name>
+    <role subrole="Assistant Editor">EDITOR</role>
+    <profile>https://www.themoviedb.org/person/1893273</profile>
+    <tmdbid>1893273</tmdbid>
+  </crew>
+  <crew>
+    <name>Bridget Reiss</name>
+    <role subrole="Assistant Editor">EDITOR</role>
+    <profile>https://www.themoviedb.org/person/3630467</profile>
+    <tmdbid>3630467</tmdbid>
+  </crew>
+  <crew>
+    <name>Peter Baldock</name>
+    <role subrole="Assistant Editor">EDITOR</role>
+    <profile>https://www.themoviedb.org/person/75098</profile>
+    <tmdbid>75098</tmdbid>
+  </crew>
+  <crew>
+    <name>Maureen Lyndon</name>
+    <role subrole="Assistant Editor">EDITOR</role>
+    <profile>https://www.themoviedb.org/person/5728036</profile>
+    <tmdbid>5728036</tmdbid>
+  </crew>
+  <crew>
+    <name>Jerry Goldsmith</name>
+    <role subrole="Original Music Composer">COMPOSER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/uf7jSAculrBbEwdWWAPu6Rs9bXz.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1760</profile>
+    <tmdbid>1760</tmdbid>
+  </crew>
+  <crew>
+    <name>Gordon Carroll</name>
+    <role subrole="Producer">PRODUCER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/4bV1qBUqtifoJmEgdBrNHeUXr4V.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/5053</profile>
+    <tmdbid>5053</tmdbid>
+  </crew>
+  <crew>
+    <name>David Giler</name>
+    <role subrole="Producer">PRODUCER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/mKsyy0SS0YNWBgDQp2Hse3i9g2h.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/915</profile>
+    <tmdbid>915</tmdbid>
+  </crew>
+  <crew>
+    <name>Walter Hill</name>
+    <role subrole="Producer">PRODUCER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/3CiICrmhaYnirmOMHEaFXYTbsnT.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/1723</profile>
+    <tmdbid>1723</tmdbid>
+  </crew>
+  <crew>
+    <name>Ronald Shusett</name>
+    <role subrole="Executive Producer">PRODUCER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/fNfdVzGnrp1PKfdhCdUWOvp36J9.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/5046</profile>
+    <tmdbid>5046</tmdbid>
+  </crew>
+  <crew>
+    <name>Ivor Powell</name>
+    <role subrole="Associate Producer">PRODUCER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/oA0o01W64ppwMoBhg1hB8NgzdUS.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/5054</profile>
+    <tmdbid>5054</tmdbid>
+  </crew>
+  <crew>
+    <name>Alice Harmon</name>
+    <role subrole="Producer's Assistant">PRODUCER</role>
+    <profile>https://www.themoviedb.org/person/5728041</profile>
+    <tmdbid>5728041</tmdbid>
+  </crew>
+  <crew>
+    <name>Lori Covel</name>
+    <role subrole="Producer's Assistant">PRODUCER</role>
+    <profile>https://www.themoviedb.org/person/5728042</profile>
+    <tmdbid>5728042</tmdbid>
+  </crew>
+  <crew>
+    <name>Ronald Shusett</name>
+    <role subrole="Story">WRITER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/fNfdVzGnrp1PKfdhCdUWOvp36J9.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/5046</profile>
+    <tmdbid>5046</tmdbid>
+  </crew>
+  <crew>
+    <name>Ridley Scott</name>
+    <role subrole="Director">DIRECTOR</role>
+    <thumb>https://image.tmdb.org/t/p/h632/97SO7H0UlS3racqjeW5JTy8c6GM.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/578</profile>
+    <tmdbid>578</tmdbid>
+  </crew>
+  <crew>
+    <name>Dan O'Bannon</name>
+    <role subrole="Story">WRITER</role>
+    <thumb>https://image.tmdb.org/t/p/h632/k52NrI4p37oboVIMqxLA05Qr4rl.jpg</thumb>
+    <profile>https://www.themoviedb.org/person/5045</profile>
+    <tmdbid>5045</tmdbid>
+  </crew>
+  <tmm_locked/>
+</movie>

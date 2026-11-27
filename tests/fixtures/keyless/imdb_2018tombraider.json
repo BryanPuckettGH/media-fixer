@@ -1,0 +1,86 @@
+{
+ "d": [
+  {
+   "id": "tt1365519",
+   "l": "Tomb Raider",
+   "q": "feature",
+   "qid": "movie",
+   "rank": 2765,
+   "s": "Alicia Vikander, Dominic West",
+   "tl": "2018",
+   "y": 2018
+  },
+  {
+   "id": "tt8339682",
+   "l": "Shadow of the Tomb Raider",
+   "q": "video game",
+   "qid": "videoGame",
+   "rank": 16787,
+   "s": "Action, Adventure, Fantasy",
+   "tl": "2018 Video Game",
+   "y": 2018
+  },
+  {
+   "id": "tt8570410",
+   "l": "Tomb Raider: Croft Training",
+   "q": "video",
+   "qid": "video",
+   "rank": 610356,
+   "s": "Walton Goggins, Roar Uthaug",
+   "tl": "2018 Video",
+   "y": 2018
+  },
+  {
+   "id": "tt31013051",
+   "l": "Tomb Raider: The Chronos Artifact",
+   "q": "short",
+   "qid": "short",
+   "rank": 579886,
+   "s": "Jessica Chancellor, Hendo",
+   "tl": "2018 Short",
+   "y": 2018
+  },
+  {
+   "id": "tt8951960",
+   "l": "The Making of a Tomb Raider",
+   "q": "feature",
+   "qid": "movie",
+   "rank": 953035,
+   "s": "Virginia Haskin, Claire Marie",
+   "tl": "2018",
+   "y": 2018
+  },
+  {
+   "id": "tt8570058",
+   "l": "Tomb Raider: Uncovered",
+   "q": "video",
+   "qid": "video",
+   "rank": 1683040,
+   "s": "Gary Freeman, Walton Goggins",
+   "tl": "2018 Video",
+   "y": 2018
+  },
+  {
+   "id": "tt8667622",
+   "l": "Tomb Raider: Snapchat",
+   "q": "short",
+   "qid": "short",
+   "rank": 1690120,
+   "s": "",
+   "tl": "2018 Short",
+   "y": 2018
+  },
+  {
+   "id": "tt8570434",
+   "l": "Tomb Raider: Breaking Down the Rapids",
+   "q": "video",
+   "qid": "video",
+   "rank": 1682317,
+   "s": "Walton Goggins, Roar Uthaug",
+   "tl": "2018 Video",
+   "y": 2018
+  }
+ ],
+ "q": "2018%20tomb%20raider",
+ "v": 1
+}

@@ -1,0 +1,53 @@
+PLEX FIXER - READ ME FIRST
+==========================
+
+Media Fixer tidies a movie or TV library (for Plex, Jellyfin, Emby, Kodi or Infuse): it finds duplicate copies,
+gives folders and files clean names, and puts artwork where Plex looks
+for it. It needs macOS 14 (Sonoma) or later.
+
+
+1. INSTALL IT
+
+   Drag "Media Fixer" onto the "Applications" folder in this window.
+   Then eject this disk (and you can delete the .dmg file).
+
+
+2. OPEN IT THE FIRST TIME
+
+   Media Fixer is not from the App Store, so macOS blocks it the first
+   time you open it. That is normal. To allow it:
+
+   - Open Media Fixer from your Applications folder. macOS says it was
+     not opened. Click "Done" (or "OK"), not "Move to Trash".
+   - Open System Settings > Privacy & Security, scroll down, and click
+     "Open Anyway" next to the message about Media Fixer. Click "Open
+     Anyway" again and enter your password (or use Touch ID) if asked.
+
+   On older macOS (Sonoma, macOS 14): right-click (or Control-click)
+   Media Fixer in Applications, choose "Open", then click "Open".
+
+   You only need to do this once. The first time Media Fixer looks at a
+   network drive, an external drive, or your Desktop, Documents or
+   Downloads folder, macOS asks if it may. Click "Allow".
+
+
+3. WHAT IT NEEDS
+
+   - Python 3. Most Macs already have it. If yours does not, Media Fixer
+     offers to install Apple's free Command Line Tools, which include it.
+   - Optional: ffmpeg, to check the picture quality of each video.
+     Install Homebrew from https://brew.sh, then type this in Terminal:
+
+         brew install ffmpeg
+
+
+4. YOUR FILES ARE SAFE
+
+   Media Fixer never deletes anything. Files it takes out of your library
+   are moved to a holding folder ("_Plex Fixer Holding") next to the
+   library, and every change can be undone.
+
+
+Made by Bryan at South Florida Media.
+Plex, Jellyfin, Emby, Kodi and Infuse are trademarks of their owners;
+Media Fixer is not affiliated with them.

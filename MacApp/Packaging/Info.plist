@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Info.plist for "Media Fixer.app". MacApp/scripts/build-app.sh copies this file into
+  Contents/Info.plist. The icon comes from Assets.car (CFBundleIconName, compiled by actool)
+  with AppIcon.icns (CFBundleIconFile) as the fallback. No App Sandbox: the app has to run
+  python3 and ffprobe and move files on network drives. The usage descriptions are the
+  sentences macOS shows when it asks for access.
+-->
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleName</key>
+	<string>Media Fixer</string>
+	<key>CFBundleDisplayName</key>
+	<string>Media Fixer</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.southfloridamedia.mediafixer</string>
+	<key>CFBundleExecutable</key>
+	<string>MediaFixer</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundleIconName</key>
+	<string>AppIcon</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleShortVersionString</key>
+	<string>2.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>CFBundleGetInfoString</key>
+	<string>Media Fixer 2.0 by South Florida Media</string>
+	<key>CFBundleSupportedPlatforms</key>
+	<array>
+		<string>MacOSX</string>
+	</array>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.0</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.utilities</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSPrincipalClass</key>
+	<string>NSApplication</string>
+	<key>NSSupportsAutomaticTermination</key>
+	<false/>
+	<key>NSNetworkVolumesUsageDescription</key>
+	<string>Media Fixer needs access to your network drive to check and tidy the movie and TV folders you choose.</string>
+	<key>NSRemovableVolumesUsageDescription</key>
+	<string>Media Fixer needs access to your external drive to check and tidy the movie and TV folders you choose.</string>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>Media Fixer needs access to your Desktop folder to check and tidy the movie and TV folders you choose there.</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>Media Fixer needs access to your Documents folder to check and tidy the movie and TV folders you choose there.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>Media Fixer needs access to your Downloads folder to check and tidy the movie and TV folders you choose there.</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>© 2026 South Florida Media. Made by Bryan at South Florida Media.</string>
+</dict>
+</plist>
