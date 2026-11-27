@@ -92,9 +92,10 @@ private struct CollectionDetail: View {
     @Environment(AppModel.self) private var model
     let collection: CollectionRow
     let index: LibraryIndex
+    @State private var sel: Set<String> = []
 
     var body: some View {
-        List {
+        List(selection: $sel) {
             Section {
                 ForEach(collection.movies) { m in
                     HStack(alignment: .top, spacing: 10) {
@@ -114,6 +115,8 @@ private struct CollectionDetail: View {
                         Pill(text: m.quality.rawValue, color: m.quality.color)
                     }
                     .padding(.vertical, 2)
+                    .tag(m.id)
+                    .removedStyle(m.id, model: model)
                 }
             } header: {
                 VStack(alignment: .leading, spacing: 2) {
@@ -127,5 +130,6 @@ private struct CollectionDetail: View {
             }
         }
         .listStyle(.inset)
+        .fileSelection(sel)
     }
 }

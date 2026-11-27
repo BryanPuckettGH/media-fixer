@@ -23,15 +23,17 @@ struct ConfirmFixSheet: View {
             }
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(lines, id: \.self) { line in
-                    Label(line, systemImage: "checkmark.circle").font(.callout)
+                    Label(line, systemImage: line.hasPrefix("Won't") ? "minus.circle" : "checkmark.circle")
+                        .foregroundStyle(line.hasPrefix("Won't") ? .secondary : .primary)
+                        .font(.callout)
                 }
             }
             SafetyPromise()
-            if model.report?.type == .movies && kind != .cleanup && model.reportIsStale {
+            if model.report?.type == .movies && (kind == .tidy || kind == .fixAll) && model.reportIsStale {
                 Banner(symbol: "arrow.clockwise", text: "The library changed since this report, so Media Fixer scans it again first.", tint: .orange)
             }
             HStack {
-                Button("Show Exactly What Will Happen…") { model.showPreview(kind == .fixAll ? .cleanup : kind) }
+                Button("Show Exactly What Will Happen…") { model.showPreview(kind) }
                     .disabled(model.isBusy || (kind == .tidy && model.reportIsStale))
                     .help("Runs a dry run first. Nothing is changed.")
                 Spacer()
@@ -51,26 +53,32 @@ struct ConfirmFixSheet: View {
 
     private var symbol: String {
         switch kind {
+        case .duplicates: return "square.on.square"
         case .cleanup: return "sparkles"
         case .tidy: return "character.cursor.ibeam"
         case .fixAll: return "wand.and.stars"
+        case .artwork: return "photo.badge.arrow.down"
         }
     }
 
     private var title: String {
         if model.report?.type == .tv { return "Fix your TV shows?" }
         switch kind {
-        case .cleanup: return "Clean up your library?"
-        case .tidy: return "Rename & organize your movies?"
+        case .duplicates: return "Remove duplicate copies?"
+        case .cleanup: return "Clean up junk files?"
+        case .tidy: return "Rename your movies?"
         case .fixAll: return "Fix everything?"
+        case .artwork: return "Download missing artwork?"
         }
     }
 
     private var confirmTitle: String {
         switch kind {
+        case .duplicates: return "Remove Duplicates"
         case .cleanup: return "Clean Up"
-        case .tidy: return "Rename & Organize"
+        case .tidy: return "Rename Only"
         case .fixAll: return "Fix Everything"
+        case .artwork: return "Download Artwork"
         }
     }
 
@@ -86,22 +94,51 @@ struct ConfirmFixSheet: View {
         let dupCopies = m.duplicates.flatMap(\.copies).filter { $0.removable && !sel.keptCopies.contains($0.id) }
         let dupBytes = dupCopies.reduce(Int64(0)) { $0 + $1.sizeBytes }
         let cleanRows = m.cleanupGroups.flatMap(\.rows).filter { $0.engineWillMove && !sel.skippedCleanup.contains($0.src) }
-        let cleanBytes = cleanRows.reduce(Int64(0)) { $0 + $1.sizeBytes }
+        let cleanRowsOnly = cleanRows.filter { ["junk", "sample", "leftover"].contains($0.category) }
+        let cleanOnlyBytes = cleanRowsOnly.reduce(Int64(0)) { $0 + $1.sizeBytes }
         let renames = m.layout.filter { $0.willRename && !sel.leaveAlone.contains($0.id) }
         let collections = Set(renames.compactMap(\.collection)).count
         let reviewGroups = m.duplicates.filter(\.needsLook).count
         var out: [String] = []
-        if kind != .tidy {
-            out.append("Move \(dupCopies.count.formatted()) duplicate cop\(dupCopies.count == 1 ? "y" : "ies") (\(Format.bytes(dupBytes))) to the holding folder.")
-            out.append("Move \(cleanRows.count.formatted()) junk, sample and leftover item\(cleanRows.count == 1 ? "" : "s") (\(Format.bytes(cleanBytes))).")
-            if reviewGroups > 0 { out.append("Leave the \(reviewGroups.formatted()) duplicate\(reviewGroups == 1 ? "" : "s") that need a look as they are.") }
-        }
-        if kind == .fixAll { out.append("Scan again, so the names are planned from the library as it is then.") }
-        if kind != .cleanup {
-            out.append("Give \(renames.count.formatted()) movie\(renames.count == 1 ? "" : "s") a clean name" + (collections > 0 ? ", with \(collections.formatted()) collection folder\(collections == 1 ? "" : "s")." : "."))
-            let left = m.layout.filter { $0.willRename && sel.leaveAlone.contains($0.id) }.count + m.numbers.foldersKeptAsIs
-            if left > 0 { out.append("Keep the current names of \(left.formatted()) movie\(left == 1 ? "" : "s") (unticked by you, or not sure enough).") }
+        let plural = { (n: Int, one: String, many: String) in n == 1 ? one : many }
+        let dupLine = "Move \(dupCopies.count.formatted()) duplicate cop\(plural(dupCopies.count, "y", "ies")) (\(Format.bytes(dupBytes))) to the holding folder."
+        let cleanLine = "Move \(cleanRowsOnly.count.formatted()) junk, sample and leftover item\(plural(cleanRowsOnly.count, "", "s")) (\(Format.bytes(cleanOnlyBytes))) to the holding folder."
+        let reviewLine = "Leave the \(reviewGroups.formatted()) duplicate\(plural(reviewGroups, "", "s")) that need a look as they are."
+        let renameLine = "Give \(renames.count.formatted()) movie\(plural(renames.count, "", "s")) a clean name" + (collections > 0 ? ", with \(collections.formatted()) collection folder\(plural(collections, "", "s"))." : ".")
+        let left = m.layout.filter { $0.willRename && sel.leaveAlone.contains($0.id) }.count + m.numbers.foldersKeptAsIs
+        let leftLine = "Keep the current names of \(left.formatted()) movie\(plural(left, "", "s")) (unticked by you, or not sure enough)."
+        switch kind {
+        case .duplicates:
+            out.append(dupLine)
+            if reviewGroups > 0 { out.append(reviewLine) }
+            out.append("Won't touch junk, samples or leftovers, and won't rename anything.")
+            out.append("Nothing is deleted. You can undo it from History & Undo.")
+        case .cleanup:
+            out.append(cleanLine)
+            out.append("Won't touch duplicate copies, and won't rename anything.")
+            out.append("Nothing is deleted. You can undo it from History & Undo.")
+        case .tidy:
+            out.append("Only renames. Nothing is moved to holding.")
+            out.append(renameLine)
+            if left > 0 { out.append(leftLine) }
             out.append("Then scan again to check the result.")
+            out.append("Won't remove duplicates or junk, and won't download anything.")
+        case .artwork:
+            out.append("Download missing posters, backgrounds and logos for up to \(m.missingArt.count.formatted()) movie\(plural(m.missingArt.count, "", "s")), straight into their movie folders (needs internet).")
+            out.append("Only adds new picture files. Never overwrites a picture you already have.")
+            out.append("Won't move, rename or delete anything. You can undo it from History & Undo.")
+        case .fixAll:
+            var n = 1
+            func step(_ t: String) { out.append("Step \(n): " + t); n += 1 }
+            step(dupLine)
+            step(cleanLine)
+            if reviewGroups > 0 { out.append(reviewLine) }
+            step("Scan again, so the names are planned from the library as it is then.")
+            step(renameLine)
+            if left > 0 { out.append(leftLine) }
+            step("Scan again to check the result.")
+            out.append("Won't download artwork. Use Download Missing Artwork for that.")
+            out.append("Nothing is deleted. Each step can be undone from History & Undo.")
         }
         return out
     }

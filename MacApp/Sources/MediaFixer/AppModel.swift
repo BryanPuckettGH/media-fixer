@@ -46,6 +46,11 @@ final class AppModel {
     var activeSheet: ActiveSheet?
     var alert: AlertInfo?
     var toast: String?
+    /// File actions (selection, Quick Look, Trash)
+    var selectedPaths: [String] = []
+    var quickLookURL: URL?
+    var pendingTrash: TrashRequest?
+    var trashed: Set<String> = []
 
     // History
     var history: [HistoryRun] = []
@@ -100,6 +105,13 @@ final class AppModel {
             && (paths == nil || (ffprobePath == nil && probeWanted && !ffprobeAsked)) {
             activeSheet = .setup
         }
+        presentPendingSheets()
+    }
+
+    /// The first-launch "How do you watch…" picker comes after the setup sheet, never instead of it.
+    func presentPendingSheets() {
+        guard activeSheet == nil, job == nil, !checkingSetup else { return }
+        if !UserDefaults.standard.bool(forKey: "targetChosen") { activeSheet = .targetPicker }
     }
 
     var isBusy: Bool { job != nil }
@@ -176,6 +188,7 @@ final class AppModel {
                 }
             }.value
             if !keepSelections { selections = Selections() }
+            trashed = []; selectedPaths = []
             report = loaded
             reportIsStale = false
             history = []
@@ -264,7 +277,9 @@ final class AppModel {
         if !report.libraryReachable { return .unreachable }
         if let m = report.movies {
             switch kind {
-            case .cleanup: return m.automaticCleanupCount - excludedAutomaticCount(m) > 0 ? .ok : .nothing
+            case .duplicates: return duplicateCopiesToRemove(m) > 0 ? .ok : .nothing
+            case .cleanup: return cleanupRowsToMove(m).count > 0 ? .ok : .nothing
+            case .artwork: return m.missingArt.isEmpty ? .nothing : .ok
             case .tidy: return m.layout.contains { $0.willRename && !selections.leaveAlone.contains($0.id) } ? .ok : .nothing
             case .fixAll: return .ok
             }
@@ -286,6 +301,18 @@ final class AppModel {
         }
     }
 
+    func duplicateCopiesToRemove(_ m: LibraryIndex) -> Int {
+        m.duplicates.flatMap(\.copies).filter { $0.removable && !selections.keptCopies.contains($0.id) }.count
+    }
+
+    /// Junk, sample and leftover items that Clean Up would move (not duplicates).
+    func cleanupRowsToMove(_ m: LibraryIndex) -> [CleanupRow] {
+        m.cleanupGroups.flatMap(\.rows).filter {
+            $0.engineWillMove && !selections.skippedCleanup.contains($0.src)
+                && ["junk", "sample", "leftover"].contains($0.category)
+        }
+    }
+
     func excludedAutomaticCount(_ m: LibraryIndex) -> Int {
         var n = 0
         for d in m.duplicates { for c in d.copies where c.removable && selections.keptCopies.contains(c.id) { n += 1 } }
@@ -295,6 +322,7 @@ final class AppModel {
 
     func requestFix(_ kind: FixKind) {
         if report?.type == .tv && kind != .fixAll { toast = "For TV shows, use Fix Everything."; return }
+        if kind == .artwork && !report!.libraryReachable { toast = readinessHelp(.unreachable); return }
         let r = readiness(for: kind)
         guard r == .ok else {
             toast = readinessHelp(r)
@@ -325,6 +353,15 @@ final class AppModel {
         case (.movies, .tidy):
             args = EngineArgs.tidy(report: report.reportDir.path, yes: false,
                                    leaveAloneFile: writeSelectionFile(selections.leaveAloneList, name: "leave alone"))
+        case (.movies, .artwork):
+            args = EngineArgs.artworkFetch(report: report.reportDir.path, yes: false)
+        case (.movies, .duplicates):
+            args = EngineArgs.apply(report: report.reportDir.path, yes: false,
+                                    excludeFile: writeSelectionFile(selections.excludeList, name: "exclude"), only: ["duplicate"])
+        case (.movies, .cleanup):
+            args = EngineArgs.apply(report: report.reportDir.path, yes: false,
+                                    excludeFile: writeSelectionFile(selections.excludeList, name: "exclude"),
+                                    only: ["junk", "sample", "leftover"])
         case (.movies, _):
             args = EngineArgs.apply(report: report.reportDir.path, yes: false,
                                     excludeFile: writeSelectionFile(selections.excludeList, name: "exclude"))
@@ -351,25 +388,53 @@ final class AppModel {
             return
         }
         switch kind {
-        case .cleanup: Task { await performCleanUp(report) }
+        case .duplicates: Task { await performCleanUp(report, only: ["duplicate"], title: "Removing duplicates", kind: .duplicates) }
+        case .cleanup: Task { await performCleanUp(report, only: ["junk", "sample", "leftover"], title: "Cleaning up", kind: .cleanup) }
+        case .artwork: Task { await performArtwork(report) }
         case .tidy: Task { await performTidy(report) }
         case .fixAll: Task { await performFixEverything(report) }
         }
     }
 
-    private func performCleanUp(_ report: LoadedReport) async {
-        let job = Job(kind: .cleanup, title: "Cleaning up", steps: ["Move duplicates and junk to the holding folder"])
+    private func performCleanUp(_ report: LoadedReport, only: [String], title: String, kind: FixKind) async {
+        let job = Job(kind: .cleanup, title: title,
+                      steps: [kind == .duplicates ? "Move duplicate copies to the holding folder" : "Move junk, samples and leftovers to the holding folder"])
         start(job)
         job.begin(step: 0)
         let exclude = writeSelectionFile(selections.excludeList, name: "exclude")
-        let exit = await run(EngineArgs.apply(report: report.reportDir.path, yes: true, excludeFile: exclude),
-                             label: "clean-up", job: job)
+        let exit = await run(EngineArgs.apply(report: report.reportDir.path, yes: true, excludeFile: exclude, only: only),
+                             label: kind == .duplicates ? "duplicates" : "clean-up", job: job)
         job.finish(step: 0, ok: exit.succeeded)
         reportIsStale = true
         finishJob()
         let outcome = outcome(from: exit, kind: .cleanup)
-        activeSheet = .outcome(summary(for: outcome, exit: exit, title: "Clean-up finished", offerRescan: true))
-        notify("Clean-up finished", outcome.headline)
+        activeSheet = .outcome(summary(for: outcome, exit: exit,
+                                       title: kind == .duplicates ? "Duplicates removed" : "Clean-up finished", offerRescan: true))
+        notify(kind == .duplicates ? "Duplicates removed" : "Clean-up finished", outcome.headline)
+    }
+
+    private func performArtwork(_ report: LoadedReport) async {
+        let job = Job(kind: .artwork, title: "Downloading missing artwork", steps: ["Download posters, backgrounds and logos"])
+        start(job)
+        job.begin(step: 0)
+        let exit = await run(EngineArgs.artworkFetch(report: report.reportDir.path), label: "artwork", job: job)
+        job.finish(step: 0, ok: exit.succeeded)
+        reportIsStale = true
+        finishJob()
+        let sum = exit.done?.summary ?? [:]
+        let created = sum["created"]?.int ?? 0
+        var lines = ["Added \(created.formatted()) picture\(created == 1 ? "" : "s")."]
+        if let nf = sum["not_found"]?.int, nf > 0 { lines.append("\(nf.formatted()) not found online.") }
+        if let f = sum["failed"]?.int, f > 0 { lines.append("\(f.formatted()) could not be downloaded.") }
+        if exit.interrupted { lines.append("It was stopped early. Everything added so far is on the undo list.") }
+        if !exit.succeeded && !exit.interrupted { lines.append(exit.errorMessage ?? "The engine stopped with a problem (code \(exit.code)).") }
+        lines.append("Only new files were added. Nothing was moved or deleted. You can undo this from History & Undo.")
+        activeSheet = .outcome(OutcomeSummary(title: "Artwork download finished",
+                                              symbol: exit.succeeded ? "checkmark.circle.fill" : "exclamationmark.triangle.fill",
+                                              ok: exit.succeeded, lines: lines, runDir: exit.done?.runDir,
+                                              logURL: exit.logURL, offerRescan: true))
+        loadHistory()
+        notify("Artwork download finished", lines[0])
     }
 
     private func performTidy(_ report: LoadedReport) async {
@@ -547,7 +612,8 @@ final class AppModel {
         let job = Job(kind: .undo, title: "Undoing: \(runInfo.kindTitle)", steps: [])
         start(job)
         Task {
-            let exit = await run(EngineArgs.undo(runDir: runInfo.runDir, tv: runInfo.isTV), label: "undo", job: job)
+            let exit = await run(runInfo.kind == "artwork" ? EngineArgs.artworkUndo(runDir: runInfo.runDir)
+                                          : EngineArgs.undo(runDir: runInfo.runDir, tv: runInfo.isTV), label: "undo", job: job)
             self.reportIsStale = true
             self.finishJob()
             let o = self.outcome(from: exit, kind: .undo)
@@ -686,6 +752,63 @@ final class AppModel {
             toast = "That file is not there any more."
         }
     }
+
+    // MARK: File actions (Finder, Quick Look, Trash)
+
+    func absoluteURL(_ relpath: String) -> URL? {
+        guard let report, !report.root.isEmpty else { return nil }
+        return URL(fileURLWithPath: report.root).appendingPathComponent(relpath)
+    }
+
+    var canTouchFiles: Bool { report?.libraryReachable == true && !readOnly }
+
+    /// Reveals every path at once.
+    func reveal(relpaths: [String]) {
+        guard canTouchFiles else { toast = "The library folder can't be found right now."; return }
+        let urls = relpaths.compactMap(absoluteURL).filter { FileManager.default.fileExists(atPath: $0.path) }
+        if urls.isEmpty { toast = "That file is not there any more."; return }
+        NSWorkspace.shared.activateFileViewerSelecting(urls)
+    }
+
+    func revealSelected() { reveal(relpaths: selectedPaths) }
+
+    func quickLook(relpaths: [String]) {
+        guard canTouchFiles, let first = relpaths.compactMap(absoluteURL).first(where: { FileManager.default.fileExists(atPath: $0.path) }) else {
+            toast = "That file is not there any more."; return
+        }
+        quickLookURL = first
+    }
+
+    func copyPaths(_ relpaths: [String]) {
+        let text = relpaths.compactMap(absoluteURL).map(\.path).joined(separator: "\n")
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+    }
+
+    func requestTrash(_ relpaths: [String]) {
+        guard canTouchFiles, !isBusy else { toast = "Not available right now."; return }
+        let existing = relpaths.filter { rel in absoluteURL(rel).map { FileManager.default.fileExists(atPath: $0.path) } ?? false }
+        guard !existing.isEmpty else { toast = "That file is not there any more."; return }
+        pendingTrash = TrashRequest(relpaths: existing)
+    }
+
+    func performTrash(_ req: TrashRequest) {
+        pendingTrash = nil
+        var done = 0, failed = 0
+        for rel in req.relpaths {
+            guard let url = absoluteURL(rel) else { continue }
+            do {
+                try FileManager.default.trashItem(at: url, resultingItemURL: nil)
+                trashed.insert(rel); done += 1
+            } catch { failed += 1 }
+        }
+        if done > 0 { reportIsStale = true }
+        toast = failed == 0
+            ? "Moved \(done) item\(done == 1 ? "" : "s") to the Trash. Scan again to refresh the lists."
+            : "Moved \(done) to the Trash; \(failed) could not be moved."
+    }
+
+    func isTrashed(_ rel: String) -> Bool { trashed.contains(rel) }
 
     func revealHolding(_ runDir: String?) {
         let path = runDir ?? report?.holdingDir ?? ""

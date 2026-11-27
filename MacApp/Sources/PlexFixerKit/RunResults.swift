@@ -34,6 +34,7 @@ public struct HistoryRun: Decodable, Hashable, Sendable, Identifiable {
         switch kind {
         case "tidy": return "Rename & organize"
         case "tv": return "TV shows clean-up"
+        case "artwork": return "Artwork download"
         default: return "Clean-up"
         }
     }

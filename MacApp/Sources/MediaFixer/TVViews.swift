@@ -17,14 +17,15 @@ struct TVOverviewView: View {
                 LazyVGrid(columns: grid, spacing: 14) {
                     StatCard(title: "Episodes to rename", value: plan.changedCount.formatted(),
                              detail: "Standard TV naming: Show (Year)/Season 01/…", symbol: "character.cursor.ibeam",
-                             tint: .blue) { model.section = .tvShows }
+                             tint: .blue, action: plan.changedCount == 0 ? nil : { model.section = .tvShows })
                     StatCard(title: "Duplicate episodes", value: plan.duplicates.count.formatted(),
-                             detail: "The same episode more than once", symbol: "square.on.square", tint: .orange) { model.section = .duplicates }
+                             detail: "The same episode more than once", symbol: "square.on.square", tint: .orange, action: plan.duplicates.isEmpty ? nil : { model.section = .duplicates })
                     StatCard(title: "Space you can free", value: Format.bytes(index.holdBytes),
                              detail: "\(index.holdCount.formatted()) items to the holding folder", symbol: "externaldrive.badge.minus",
-                             tint: .green) { model.section = .cleanup }
+                             tint: .green, action: index.holdCount == 0 ? nil : { model.section = .cleanup })
                     StatCard(title: "Not episodes", value: (plan.notEpisodes.count + plan.junk.count).formatted(),
-                             detail: "Junk and files that are not episodes", symbol: "sparkles", tint: .pink) { model.section = .cleanup }
+                             detail: "Junk and files that are not episodes", symbol: "sparkles", tint: .pink,
+                             action: (plan.notEpisodes.count + plan.junk.count) == 0 ? nil : { model.section = .cleanup })
                     if index.reviewCount > 0 {
                         StatCard(title: "Need a look", value: index.reviewCount.formatted(),
                                  detail: "Never changed automatically", symbol: "eye", tint: .yellow)
@@ -42,6 +43,7 @@ struct TVShowsView: View {
     @Environment(AppModel.self) private var model
     let index: TVIndex
     @AppStorage("tv.onlyChanges") private var onlyChanges = true
+    @State private var sel: Set<String> = []
 
     var body: some View {
         let shows = index.shows.filter { s in
@@ -59,13 +61,13 @@ struct TVShowsView: View {
                 EmptyStateView(symbol: "tv", title: model.search.isEmpty ? "Every episode is already tidy" : "No matches",
                                message: model.search.isEmpty ? "No episode needs a new name." : "No show matches “\(model.search)”.")
             } else {
-                List {
+                List(selection: $sel) {
                     ForEach(shows) { show in
                         DisclosureGroup {
                             ForEach(show.seasons) { season in
                                 DisclosureGroup {
                                     ForEach(season.episodes.filter { !onlyChanges || $0.changed || $0.action != "keep" }) { ep in
-                                        EpisodeRow(episode: ep)
+                                        EpisodeRow(episode: ep).tag(ep.current)
                                     }
                                 } label: {
                                     HStack {
@@ -93,6 +95,7 @@ struct TVShowsView: View {
                     }
                 }
                 .listStyle(.inset)
+                .fileSelection(sel)
             }
         }
     }
@@ -125,19 +128,22 @@ private struct EpisodeRow: View {
             Text(Format.bytes(episode.sizeBytes)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
         }
         .padding(.vertical, 2)
+        .removedStyle(episode.current, model: model)
     }
 }
 
 struct TVDuplicatesView: View {
     @Environment(AppModel.self) private var model
     let index: TVIndex
+    @State private var sel: Set<String> = []
 
     var body: some View {
         let dups = index.plan.duplicates.filter { SearchKey.matches(SearchKey.make($0.title), query: model.search) }
         if index.plan.duplicates.isEmpty {
             EmptyStateView(symbol: "checkmark.circle", title: "No duplicate episodes", message: "Every episode is there only once.")
         } else {
-            List(dups) { d in
+            List(selection: $sel) {
+              ForEach(dups) { d in
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
                         Text(d.title).font(.headline)
@@ -161,11 +167,15 @@ struct TVDuplicatesView: View {
                             Spacer()
                             Text(Format.bytes(m.sizeBytes)).font(.callout.monospacedDigit())
                         }
+                        .tag(m.id)
+                        .removedStyle(m.id, model: model)
                     }
                 }
                 .padding(.vertical, 6)
+              }
             }
             .listStyle(.inset)
+            .fileSelection(sel)
         }
     }
 }
@@ -173,6 +183,7 @@ struct TVDuplicatesView: View {
 struct TVCleanupView: View {
     @Environment(AppModel.self) private var model
     let index: TVIndex
+    @State private var sel: Set<String> = []
 
     var body: some View {
         let plan = index.plan
@@ -180,7 +191,7 @@ struct TVCleanupView: View {
         if holds.isEmpty && plan.junk.isEmpty && plan.notEpisodes.isEmpty {
             EmptyStateView(symbol: "sparkles", title: "Nothing to clean up", message: "No junk or stray files were found.")
         } else {
-            List {
+            List(selection: $sel) {
                 if !holds.isEmpty {
                     Section("Goes to the holding folder") {
                         ForEach(holds, id: \.index) { op in
@@ -202,6 +213,7 @@ struct TVCleanupView: View {
                                 Spacer()
                                 Text(Format.bytes(op.sizeBytes)).font(.callout.monospacedDigit()).foregroundStyle(.secondary)
                             }
+                            .tag(op.src ?? "")
                         }
                     }
                 }
@@ -212,6 +224,7 @@ struct TVCleanupView: View {
                                 PathText(path: j.relpath, font: .callout)
                                 if !j.reason.isEmpty { Text(j.reason).font(.caption).foregroundStyle(.secondary) }
                             }
+                            .tag(j.relpath)
                         }
                     }
                 }
@@ -222,11 +235,13 @@ struct TVCleanupView: View {
                                 PathText(path: j.relpath, font: .callout)
                                 if !j.reason.isEmpty { Text(j.reason).font(.caption).foregroundStyle(.secondary) }
                             }
+                            .tag(j.relpath)
                         }
                     }
                 }
             }
             .listStyle(.inset)
+            .fileSelection(sel)
         }
     }
 }

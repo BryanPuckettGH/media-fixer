@@ -88,7 +88,7 @@ final class LoadedReport: Identifiable {
 /// What the engine is doing right now (scan, clean-up, ...).
 @Observable
 final class Job {
-    enum Kind: String { case scan, cleanup, tidy, fixAll, undo, preview }
+    enum Kind: String { case scan, cleanup, tidy, fixAll, undo, preview, artwork }
 
     struct Step: Identifiable, Equatable {
         let id: Int
@@ -119,7 +119,7 @@ final class Job {
     }
 
     /// Only a scan may be stopped hard; fixes stop between two moves.
-    var changesFiles: Bool { kind == .cleanup || kind == .tidy || kind == .fixAll || kind == .undo }
+    var changesFiles: Bool { kind == .cleanup || kind == .tidy || kind == .fixAll || kind == .undo || kind == .artwork }
 
     var currentStepIndex: Int? { steps.firstIndex { $0.state == .running } }
 
@@ -168,7 +168,7 @@ struct RecentLibrary: Codable, Identifiable, Hashable {
 
 /// The confirmation sheets for fixes.
 enum FixKind: String, Identifiable {
-    case cleanup, tidy, fixAll
+    case duplicates, cleanup, tidy, fixAll, artwork
     var id: String { rawValue }
 }
 
@@ -179,6 +179,7 @@ enum ActiveSheet: Identifiable {
     case preview(PreviewSummary)
     case confirmUndo(HistoryRun)
     case setup
+    case targetPicker
 
     var id: String {
         switch self {
@@ -188,6 +189,7 @@ enum ActiveSheet: Identifiable {
         case .preview(let p): return "preview-\(p.id)"
         case .confirmUndo(let r): return "undo-\(r.runDir)"
         case .setup: return "setup"
+        case .targetPicker: return "target"
         }
     }
 }
@@ -216,4 +218,11 @@ struct AlertInfo: Identifiable {
     var title: String
     var message: String
     var logURL: URL?
+}
+
+/// Files the user asked to move to the Trash (waiting for the confirmation alert).
+struct TrashRequest: Identifiable {
+    let id = UUID()
+    var relpaths: [String]
+    var names: [String] { relpaths.map { ($0 as NSString).lastPathComponent } }
 }

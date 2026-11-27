@@ -14,36 +14,53 @@ struct OverviewView: View {
             VStack(alignment: .leading, spacing: 22) {
                 header(n)
                 LazyVGrid(columns: grid, spacing: 14) {
-                    StatCard(title: "Space you can free", value: Format.bytes(n.freeBytes),
-                             detail: n.freeReviewBytes > 0 ? "\(Format.bytes(n.freeAutoBytes)) safe, \(Format.bytes(n.freeReviewBytes)) needs a look" : "Duplicates, junk and samples",
-                             symbol: "externaldrive.badge.minus", tint: .green) { model.section = .duplicates }
+                    spaceCard(n)
                     StatCard(title: "Duplicate movies", value: n.duplicateGroups.formatted(),
                              detail: n.duplicateGroups == 0 ? "No movie is there twice" : "\(n.duplicateAuto.formatted()) clear-cut, \(n.duplicateReview.formatted()) need a look",
-                             symbol: "square.on.square", tint: .orange) { model.section = .duplicates }
+                             symbol: "square.on.square", tint: .orange,
+                             action: index.duplicates.isEmpty ? nil : { model.section = .duplicates })
                     StatCard(title: "Low quality", value: n.lowQuality.formatted(),
                              detail: "Very low resolution or can't be played", symbol: "eye.trianglebadge.exclamationmark",
-                             tint: .red) { model.section = .quality }
+                             tint: .red, action: index.quality.isEmpty ? nil : { model.section = .quality })
                     StatCard(title: "Junk & samples", value: n.junkAndSamples.formatted(),
                              detail: n.junkLeftAlone > 0 ? "\(n.junkLeftAlone.formatted()) more are left alone (hidden system files and such)" : "Download leftovers and sample clips",
-                             symbol: "sparkles", tint: .pink) { model.section = .cleanup }
+                             symbol: "sparkles", tint: .pink,
+                             action: index.cleanupGroups.isEmpty ? nil : { model.section = .cleanup })
                     StatCard(title: "Folders to tidy", value: n.foldersToTidy.formatted(),
                              detail: n.foldersKeptAsIs > 0 ? "\(n.foldersKeptAsIs.formatted()) more keep their names on purpose" : "Get clean names",
-                             symbol: "character.cursor.ibeam", tint: .blue) { model.section = .rename }
+                             symbol: "character.cursor.ibeam", tint: .blue,
+                             action: n.foldersToTidy == 0 ? nil : { model.section = .rename })
                     StatCard(title: "Collections", value: n.collections.formatted(),
                              detail: "Series grouped in one folder, like Harry Potter", symbol: "rectangle.stack",
-                             tint: .purple) { model.section = .collections }
+                             tint: .purple, action: index.collections.isEmpty ? nil : { model.section = .collections })
                     StatCard(title: "Missing artwork", value: n.missingArt.formatted(),
                              detail: "Movies without a full set of pictures", symbol: "photo.on.rectangle.angled",
-                             tint: .teal) { model.section = .attention }
+                             tint: .teal, action: index.missingArt.isEmpty ? nil : { model.section = .attention })
                     StatCard(title: "Need a look-up", value: n.needsLookup.formatted(),
                              detail: "Movies that could not be identified for sure", symbol: "magnifyingglass",
-                             tint: .indigo) { model.section = .attention }
+                             tint: .indigo, action: index.needsLookup.isEmpty ? nil : { model.section = .attention })
                 }
                 QualityChart(buckets: index.buckets, total: n.totalBytes, movies: n.movies, probed: n.probed)
                 previewNote
             }
             .padding(22)
         }
+    }
+
+    /// The card opens the section the space really comes from, never an empty list.
+    private func spaceCard(_ n: OverviewNumbers) -> StatCard {
+        let dupBytes = index.duplicates.reduce(Int64(0)) { $0 + $1.reclaimBytes }
+        let junkBytes = index.cleanupGroups.flatMap(\.rows).filter(\.engineWillMove).reduce(Int64(0)) { $0 + $1.sizeBytes }
+        let total = max(n.freeBytes, dupBytes + junkBytes)
+        var parts: [String] = []
+        if dupBytes > 0 { parts.append("\(Format.bytes(dupBytes)) of duplicate copies") }
+        if junkBytes > 0 { parts.append("\(Format.bytes(junkBytes)) of junk files") }
+        let detail = parts.isEmpty ? "Nothing to free up" : parts.joined(separator: ", ")
+        let target: ResultSection? = (!index.duplicates.isEmpty && dupBytes > 0) ? .duplicates
+            : (junkBytes > 0 && !index.cleanupGroups.isEmpty ? .cleanup : nil)
+        return StatCard(title: "Space you can free", value: Format.bytes(total), detail: detail,
+                 symbol: "externaldrive.badge.minus", tint: .green,
+                 action: target.map { t in { model.section = t } })
     }
 
     private func header(_ n: OverviewNumbers) -> some View {
@@ -102,60 +119,69 @@ struct QualityChart: View {
             if buckets.isEmpty {
                 Text("No movies were found.").foregroundStyle(.secondary)
             } else {
-                HStack(alignment: .center, spacing: 30) {
-                    Chart(buckets) { b in
-                        SectorMark(angle: .value("Movies", b.count), innerRadius: .ratio(0.62), angularInset: 1.5)
-                            .cornerRadius(4)
-                            .foregroundStyle(b.quality.color.gradient)
-                            .opacity(selectedBucket == nil || selectedBucket?.quality == b.quality ? 1 : 0.4)
-                    }
-                    .chartAngleSelection(value: $selectedCount)
-                    .chartLegend(.hidden)
-                    .chartBackground { proxy in
-                        GeometryReader { geo in
-                            if let frame = proxy.plotFrame {
-                                let rect = geo[frame]
-                                VStack(spacing: 2) {
-                                    Text((selectedBucket?.count ?? movies).formatted())
-                                        .font(.title.weight(.bold)).monospacedDigit()
-                                    Text(selectedBucket?.quality.rawValue ?? "movies")
-                                        .font(.callout).foregroundStyle(.secondary)
-                                }
-                                .position(x: rect.midX, y: rect.midY)
-                            }
-                        }
-                    }
-                    .frame(width: 220, height: 220)
-
-                    VStack(alignment: .leading, spacing: 10) {
-                        ForEach(buckets) { b in
-                            HStack(spacing: 10) {
-                                Circle().fill(b.quality.color.gradient).frame(width: 12, height: 12)
-                                Text(b.quality.rawValue).font(.callout.weight(.medium)).frame(width: 70, alignment: .leading)
-                                Text(b.count.formatted()).font(.callout.monospacedDigit()).frame(width: 60, alignment: .trailing)
-                                Text(percent(b.count)).font(.callout.monospacedDigit()).foregroundStyle(.secondary).frame(width: 48, alignment: .trailing)
-                                Text(Format.bytes(b.bytes)).font(.callout.monospacedDigit()).foregroundStyle(.secondary).frame(width: 80, alignment: .trailing)
-                            }
-                        }
-                        Divider()
-                        Chart(buckets) { b in
-                            BarMark(x: .value("Size", Double(b.bytes) / unit.divisor))
-                                .foregroundStyle(b.quality.color.gradient)
-                        }
-                        .chartXAxis {
-                            AxisMarks { v in
-                                AxisValueLabel { if let d = v.as(Double.self) { Text(Format.bytes(Int64(d * unit.divisor))) } }
-                            }
-                        }
-                        .chartLegend(.hidden)
-                        .frame(height: 44)
-                        Text("Total size: \(Format.bytes(total))").font(.caption).foregroundStyle(.secondary)
-                    }
-                    .frame(maxWidth: 420)
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .center, spacing: 30) { donut; legend.frame(maxWidth: .infinity) }
+                    VStack(alignment: .center, spacing: 20) { donut; legend.frame(maxWidth: .infinity) }
                 }
             }
         }
         .cardBackground()
+    }
+
+    private var donut: some View {
+        Chart(buckets) { b in
+            SectorMark(angle: .value("Movies", b.count), innerRadius: .ratio(0.62), angularInset: 1.5)
+                .cornerRadius(4)
+                .foregroundStyle(b.quality.color.gradient)
+                .opacity(selectedBucket == nil || selectedBucket?.quality == b.quality ? 1 : 0.4)
+        }
+        .chartAngleSelection(value: $selectedCount)
+        .chartLegend(.hidden)
+        .chartBackground { proxy in
+            GeometryReader { geo in
+                if let frame = proxy.plotFrame {
+                    let rect = geo[frame]
+                    VStack(spacing: 2) {
+                        Text((selectedBucket?.count ?? movies).formatted())
+                            .font(.title.weight(.bold)).monospacedDigit()
+                        Text(selectedBucket?.quality.rawValue ?? "movies")
+                            .font(.callout).foregroundStyle(.secondary)
+                    }
+                    .position(x: rect.midX, y: rect.midY)
+                }
+            }
+        }
+        .frame(width: 220, height: 220)
+    }
+
+    private var legend: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(buckets) { b in
+                HStack(spacing: 10) {
+                    Circle().fill(b.quality.color.gradient).frame(width: 12, height: 12)
+                    Text(b.quality.rawValue).font(.callout.weight(.medium))
+                    Spacer(minLength: 12)
+                    Text(b.count.formatted()).font(.callout.monospacedDigit()).frame(width: 60, alignment: .trailing)
+                    Text(percent(b.count)).font(.callout.monospacedDigit()).foregroundStyle(.secondary).frame(width: 48, alignment: .trailing)
+                    Text(Format.bytes(b.bytes)).font(.callout.monospacedDigit()).foregroundStyle(.secondary).frame(width: 80, alignment: .trailing)
+                }
+            }
+            Divider()
+            Chart(buckets) { b in
+                BarMark(x: .value("Size", Double(b.bytes) / unit.divisor))
+                    .foregroundStyle(b.quality.color.gradient)
+            }
+            .chartXAxis {
+                AxisMarks { v in
+                    AxisValueLabel { if let d = v.as(Double.self) { Text(Format.bytes(Int64(d * unit.divisor))) } }
+                }
+            }
+            .chartLegend(.hidden)
+            .frame(maxWidth: .infinity)
+            .frame(height: 44)
+            Text("Total size: \(Format.bytes(total))").font(.caption).foregroundStyle(.secondary)
+        }
+        .frame(minWidth: 320, maxWidth: .infinity)
     }
 
     /// TB for big libraries, GB or MB for small ones.

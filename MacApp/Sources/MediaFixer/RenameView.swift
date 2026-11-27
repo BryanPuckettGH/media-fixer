@@ -7,6 +7,7 @@ struct RenameView: View {
     @AppStorage("rename.onlyChanges") private var onlyChanges = true
     @State private var collapsed: Set<String> = []
     @State private var showTips = true
+    @State private var sel: Set<String> = []
 
     var body: some View {
         let groups = filteredGroups
@@ -21,11 +22,11 @@ struct RenameView: View {
                     EmptyStateView(symbol: "magnifyingglass", title: "No matches", message: "No movie matches “\(model.search)”.")
                 }
             } else {
-                List {
+                List(selection: $sel) {
                     if showTips { tips }
                     ForEach(groups) { g in
                         Section(isExpanded: expandedBinding(g.id)) {
-                            ForEach(g.rows) { RenameRow(row: $0) }
+                            ForEach(g.rows) { RenameRow(row: $0).tag($0.id) }
                         } header: {
                             HStack {
                                 Image(systemName: g.isCollection ? "rectangle.stack.fill" : "film")
@@ -38,6 +39,7 @@ struct RenameView: View {
                     }
                 }
                 .listStyle(.inset)
+                .fileSelection(sel)
             }
         }
     }
@@ -69,6 +71,10 @@ struct RenameView: View {
             }
             .controlSize(.small)
             .fixedSize()
+            Button { model.requestFix(.tidy) } label: { Label("Rename Only…", systemImage: "character.cursor.ibeam") }
+                .buttonStyle(.borderedProminent)
+                .disabled(model.readiness(for: .tidy) != .ok)
+                .help("Only renames and organizes. Nothing is moved to the holding folder.")
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 8)
@@ -140,6 +146,7 @@ private struct RenameRow: View {
             }
         }
         .padding(.vertical, 4)
+        .removedStyle(row.id, model: model)
         .opacity((row.willRename && model.selections.leaveAlone.contains(row.id)) || (row.changed && !row.willRename) ? 0.6 : 1)
     }
 

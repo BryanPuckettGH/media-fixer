@@ -28,14 +28,24 @@ private struct Footnote: View {
 
 private struct GeneralSettings: View {
     @AppStorage(SettingsKey.target) private var target = MediaTarget.plex.rawValue
+    @State private var changed = false
 
     var body: some View {
         Form {
-            Section {
+            Section("Optimize for") {
                 Picker("Optimize for", selection: $target) {
-                    ForEach(MediaTarget.allCases) { Text($0.title).tag($0.rawValue) }
+                    ForEach(MediaTarget.allCases) { t in
+                        Label(t.title, systemImage: t.symbol).tag(t.rawValue)
+                    }
                 }
-                Footnote(text: (MediaTarget(rawValue: target) ?? .plex).detail + " Used the next time you scan.")
+                .pickerStyle(.radioGroup)
+                .onChange(of: target) { _, _ in changed = true }
+                Footnote(text: (MediaTarget(rawValue: target) ?? .plex).detail)
+                Label(changed ? "Saved. Scan again (⌘R) to apply it to your library."
+                              : "Changes apply the next time you scan (⌘R).",
+                      systemImage: changed ? "checkmark.circle.fill" : "info.circle")
+                    .font(.callout)
+                    .foregroundStyle(changed ? Color.green : Color.secondary)
             }
         }
         .formStyle(.grouped)
@@ -45,7 +55,7 @@ private struct GeneralSettings: View {
 private struct DuplicateSettings: View {
     @AppStorage(SettingsKey.keepPolicy) private var keep = KeepPolicy.highest.rawValue
     @AppStorage(SettingsKey.fourK) private var fourK = FourKChoice.ask.rawValue
-    @AppStorage(SettingsKey.minQuality) private var minQuality = 480
+    @AppStorage(SettingsKey.minQuality) private var minQuality = ScanOptions.defaultMinQuality
 
     var body: some View {
         Form {
@@ -65,7 +75,7 @@ private struct DuplicateSettings: View {
                 Picker("Minimum quality", selection: $minQuality) {
                     ForEach(ScanOptions.minQualityChoices, id: \.self) { Text("\($0)p").tag($0) }
                 }
-                Footnote(text: "Movies below this are listed as very low quality. Normally 480p.")
+                Footnote(text: "Movies below this are listed as very low quality. Normally 720p.")
             }
             Footnote(text: "These choices are used the next time you scan.")
         }
@@ -98,10 +108,11 @@ private struct NamingSettings: View {
             Section("TV shows") {
                 Toggle("Add episode titles to file names", isOn: $episodeTitles)
                 Footnote(text: episodeTitles ? "Example: Bluey (2018) - s01e01 - Magic Xylophone.mkv" : "Example: Bluey (2018) - s01e01.mkv")
-                Picker("TVDB ID in show folder names", selection: $tvIdTag) {
+                Picker("TV show ID in folder names", selection: $tvIdTag) {
                     Text("None").tag("none")
-                    Text("TVDB  {tvdb-123}").tag("tvdb")
+                    Text("TVDB  {tvdb-12345}").tag("tvdb")
                 }
+                Footnote(text: "Adds the show's TVDB number to its folder, like Bluey (2018) {tvdb-353546}. Plex, Jellyfin, Emby and Kodi then match the show exactly. Used the next time you scan.")
             }
         }
         .formStyle(.grouped)

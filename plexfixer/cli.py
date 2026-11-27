@@ -1436,9 +1436,49 @@ def _tv_run(run_dir: str, journal_path: str) -> Dict[str, Any]:
             "undone": bool(items) and put_back == len(items), "undone_items": put_back}
 
 
+def _artwork_run(run_dir: str, journal_path: str) -> Dict[str, Any]:
+    """A plexfixer.artwork run: header, intent / created / abandoned / undone lines."""
+    header: Dict[str, Any] = {}
+    created: Dict[int, Dict[str, Any]] = {}
+    intents: Dict[int, Dict[str, Any]] = {}
+    abandoned, undone = set(), set()
+    with open(journal_path, encoding="utf-8", errors="replace") as fh:
+        for line in fh:
+            try:
+                rec = json.loads(line)
+            except ValueError:
+                continue
+            if not isinstance(rec, dict):
+                continue
+            kind = rec.get("type")
+            if kind == "header":
+                header = header or rec
+                continue
+            i = rec.get("i")
+            if not isinstance(i, int) or isinstance(i, bool):
+                continue
+            if kind == "intent":
+                intents.setdefault(i, rec)
+            elif kind == "created":
+                created.setdefault(i, dict(intents.get(i, {}), **rec))
+            elif kind == "abandoned":
+                abandoned.add(i)
+            elif kind == "undone":
+                undone.add(i)
+    items = {i: r for i, r in created.items() if i not in abandoned}
+    put_back = len(set(items) & undone)
+    return {"created_at": header.get("created_at") or "",
+            "library": header.get("library") or header.get("root") or "",
+            "plan": header.get("plan") or "",
+            "items": len(items),
+            "bytes": sum(_int(r.get("size")) for r in items.values()),
+            "undone": bool(items) and put_back == len(items), "undone_items": put_back}
+
+
 _RUN_KINDS = (("cleanup", "plex-fixer-undo.jsonl", _cleanup_run),
               ("tidy", "plex-fixer-tidy-undo.jsonl", _tidy_run),
-              ("tv", TV_JOURNAL_NAME, _tv_run))
+              ("tv", TV_JOURNAL_NAME, _tv_run),
+              ("artwork", "plex-fixer-artwork-undo.jsonl", _artwork_run))
 
 
 def collect_runs(holding: str, library: Optional[str] = None) -> List[Dict[str, Any]]:
@@ -1494,7 +1534,7 @@ def print_history(library: str, holding: str, runs: Sequence[Dict[str, Any]]) ->
     if not runs:
         _out_line("No clean-up, tidy-up or TV runs were found there.")
         return
-    labels = {"cleanup": "clean-up", "tidy": "tidy-up", "tv": "TV shows"}
+    labels = {"cleanup": "clean-up", "tidy": "tidy-up", "tv": "TV shows", "artwork": "artwork"}
     for run in runs:
         when = str(run.get("created_at") or "?")[:16].replace("T", " ")
         what = "{:,} items".format(run.get("items", 0))

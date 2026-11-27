@@ -4,7 +4,6 @@ import SwiftUI
 struct ContentView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openWindow) private var openWindow
-    @AppStorage("targetChosen") private var targetChosen = false
 
     var body: some View {
         @Bindable var model = model
@@ -24,7 +23,12 @@ struct ContentView: View {
         .animation(.easeInOut(duration: 0.2), value: model.screen)
         .onAppear { model.openWindowAction = { id in openWindow(id: id) } }
         .overlay(alignment: .bottom) { ToastView() }
-        .sheet(item: $model.activeSheet) { sheet in
+        .sheet(item: $model.activeSheet, onDismiss: {
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 350_000_000)
+                model.presentPendingSheets()
+            }
+        }) { sheet in
             switch sheet {
             case .confirm(let kind): ConfirmFixSheet(kind: kind)
             case .ffprobeMissing(let library, let type): FFprobeMissingSheet(library: library, type: type)
@@ -32,10 +36,8 @@ struct ContentView: View {
             case .preview(let p): PreviewSheet(preview: p)
             case .confirmUndo(let run): ConfirmUndoSheet(run: run)
             case .setup: SetupSheet()
+            case .targetPicker: TargetPickerView(isFirstLaunch: true)
             }
-        }
-        .sheet(isPresented: Binding(get: { !targetChosen }, set: { _ in })) {
-            TargetPickerView(isFirstLaunch: true)
         }
         .alert(item: $model.alert) { info in
             if let log = info.logURL {

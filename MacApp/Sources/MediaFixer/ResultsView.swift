@@ -1,4 +1,5 @@
 import PlexFixerKit
+import QuickLook
 import SwiftUI
 
 /// The results window: sidebar of sections, detail on the right, fix buttons in the toolbar.
@@ -24,6 +25,17 @@ struct ResultsView: View {
             }
             .searchable(text: $model.search, placement: .toolbar, prompt: searchPrompt)
             .toolbar { ResultsToolbar(report: report) }
+            .quickLookPreview($model.quickLookURL)
+            .onChange(of: model.section) { _, _ in model.selectedPaths = [] }
+            .alert("Move to Trash?", isPresented: Binding(get: { model.pendingTrash != nil }, set: { if !$0 { model.pendingTrash = nil } }),
+                   presenting: model.pendingTrash) { req in
+                Button("Move to Trash", role: .destructive) { model.performTrash(req) }
+                Button("Cancel", role: .cancel) { model.pendingTrash = nil }
+            } message: { req in
+                let names = req.names
+                let shown = names.prefix(6).joined(separator: "\n")
+                Text("\(names.count == 1 ? "This item goes" : "These \(names.count) items go") to the Trash. You can put \(names.count == 1 ? "it" : "them") back from the Trash.\n\n\(shown)" + (names.count > 6 ? "\n…and \(names.count - 6) more" : ""))
+            }
         } else {
             EmptyStateView(symbol: "doc.questionmark", title: "No report open", message: "Choose a library folder to scan, or open a previous report.")
         }
@@ -44,7 +56,7 @@ struct ResultsView: View {
                 Banner(symbol: "eye",
                        text: report.type == .tv
                            ? "Nothing changes until you press Fix Everything. Everything can be undone."
-                           : "Nothing changes until you press Clean Up, Rename & Organize or Fix Everything. Everything can be undone.",
+                           : "Nothing changes until you press a button like Remove Duplicates, Clean Up, Rename or Fix Everything. Everything can be undone.",
                        tint: .blue)
             }
             if !report.libraryReachable && !model.readOnly {
@@ -156,36 +168,41 @@ private struct ResultsToolbar: ToolbarContent {
     let report: LoadedReport
 
     var body: some ToolbarContent {
-        ToolbarItemGroup(placement: .navigation) {
-            Button { model.startScan() } label: { Label("Scan Again", systemImage: "arrow.clockwise") }
+        ToolbarItemGroup(placement: .primaryAction) {
+            Button { model.startScan() } label: { Label("Rescan", systemImage: "arrow.clockwise") }
+                .labelStyle(.titleAndIcon)
                 .help("Scan the library again (⌘R)")
                 .disabled(model.isBusy || model.readOnly)
-        }
-        ToolbarItemGroup(placement: .primaryAction) {
             if report.type == .movies {
-                Button { model.requestFix(.cleanup) } label: { Label("Clean Up…", systemImage: "sparkles") }
-                    .help(help(.cleanup, "Move duplicates, junk and samples to the holding folder"))
+                Button { model.requestFix(.cleanup) } label: { Label("Clean Up", systemImage: "sparkles") }
+                    .labelStyle(.titleAndIcon)
+                    .help(help(.cleanup, "Move only junk files, samples and leftovers to the holding folder"))
                     .disabled(model.readiness(for: .cleanup) != .ok)
-                Button { model.requestFix(.tidy) } label: { Label("Rename & Organize…", systemImage: "character.cursor.ibeam") }
-                    .help(help(.tidy, "Give every movie a clean name and collection folder"))
+                Button { model.requestFix(.tidy) } label: { Label("Rename", systemImage: "character.cursor.ibeam") }
+                    .labelStyle(.titleAndIcon)
+                    .help(help(.tidy, "Only rename and organize. Nothing is moved to holding."))
                     .disabled(model.readiness(for: .tidy) != .ok)
             }
             Button { model.requestFix(.fixAll) } label: {
-                Label("Fix Everything…", systemImage: "wand.and.stars")
+                Label("Fix Everything", systemImage: "wand.and.stars")
                     .labelStyle(.titleAndIcon)
             }
             .buttonStyle(.borderedProminent)
-            .help(help(.fixAll, "Clean up, then rename and organize, in one go"))
+            .help(help(.fixAll, "Duplicates, junk, then rename and organize, in one go"))
             .disabled(model.readiness(for: .fixAll) != .ok)
             Menu {
-                Button("Open Full Report") { model.openFullReport() }.disabled(report.reportHTML == nil)
                 Button("Show Library in Finder") { model.showLibraryInFinder() }
+                Button("Show Selected in Finder") { model.revealSelected() }
+                    .disabled(model.selectedPaths.isEmpty)
+                Button("Open Full Report") { model.openFullReport() }.disabled(report.reportHTML == nil)
                 Button("Show Report Folder in Finder") { NSWorkspace.shared.activateFileViewerSelecting([report.reportDir]) }
                 Divider()
                 Button("History & Undo") { model.section = .history }
+                SettingsLink { Text("Settings…") }
             } label: {
                 Label("More", systemImage: "ellipsis.circle")
             }
+            .labelStyle(.titleAndIcon)
         }
     }
 

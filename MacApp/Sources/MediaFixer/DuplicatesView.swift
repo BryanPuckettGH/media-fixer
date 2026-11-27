@@ -1,13 +1,15 @@
 import PlexFixerKit
-import QuickLook
 import SwiftUI
 
 struct DuplicatesView: View {
     @Environment(AppModel.self) private var model
     let index: LibraryIndex
+    @State private var sel: Set<String> = []
+    @State private var anchor: String?
 
     var body: some View {
         let rows = index.duplicates.filter { SearchKey.matches($0.searchKey, query: model.search) }
+        let order = rows.flatMap { $0.copies.map(\.path) }
         let clear = rows.filter { !$0.needsLook }
         let look = rows.filter(\.needsLook)
         if index.duplicates.isEmpty {
@@ -16,11 +18,14 @@ struct DuplicatesView: View {
         } else if rows.isEmpty {
             EmptyStateView(symbol: "magnifyingglass", title: "No matches", message: "No duplicate matches “\(model.search)”.")
         } else {
+            VStack(spacing: 0) {
+            actionBar
+            Divider()
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 14, pinnedViews: [.sectionHeaders]) {
                     if !clear.isEmpty {
                         Section {
-                            ForEach(clear) { DuplicateCard(row: $0) }
+                            ForEach(clear) { DuplicateCard(row: $0, order: order, sel: $sel, anchor: $anchor) }
                         } header: {
                             header("Clear-cut duplicates", count: clear.count,
                                    subtitle: "Safe to clean up. Untick a copy to keep it anyway.")
@@ -28,7 +33,7 @@ struct DuplicatesView: View {
                     }
                     if !look.isEmpty {
                         Section {
-                            ForEach(look) { DuplicateCard(row: $0) }
+                            ForEach(look) { DuplicateCard(row: $0, order: order, sel: $sel, anchor: $anchor) }
                         } header: {
                             header("Needs a look", count: look.count,
                                    subtitle: "Media Fixer was not completely sure, so these are never removed automatically. Compare them yourself.")
@@ -37,7 +42,23 @@ struct DuplicatesView: View {
                 }
                 .padding(18)
             }
+            }
         }
+    }
+
+    private var actionBar: some View {
+        let n = model.duplicateCopiesToRemove(index)
+        return HStack(spacing: 12) {
+            Text(n > 0 ? "\(n.formatted()) duplicate cop\(n == 1 ? "y" : "ies") will go to the holding folder. Click rows to select; double-click shows them in Finder."
+                       : "Nothing here is removed automatically. Click rows to select; double-click shows them in Finder.")
+                .font(.callout).foregroundStyle(.secondary)
+            Spacer()
+            Button { model.requestFix(.duplicates) } label: { Label("Remove Duplicates…", systemImage: "square.on.square.dashed") }
+                .buttonStyle(.borderedProminent)
+                .disabled(model.readiness(for: .duplicates) != .ok)
+                .help(model.readiness(for: .duplicates) == .ok ? "Move only the duplicate copies to the holding folder" : model.readinessHelp(model.readiness(for: .duplicates)))
+        }
+        .padding(.horizontal, 16).padding(.vertical, 8)
     }
 
     private func header(_ title: String, count: Int, subtitle: String) -> some View {
@@ -51,6 +72,9 @@ struct DuplicatesView: View {
 private struct DuplicateCard: View {
     @Environment(AppModel.self) private var model
     let row: DuplicateRow
+    let order: [String]
+    @Binding var sel: Set<String>
+    @Binding var anchor: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -73,7 +97,10 @@ private struct DuplicateCard: View {
                 }
             }
             VStack(spacing: 8) {
-                ForEach(row.copies) { copy in CopyLine(copy: copy, groupNeedsLook: row.needsLook) }
+                ForEach(row.copies) { copy in
+                    CopyLine(copy: copy, groupNeedsLook: row.needsLook)
+                        .selectableCard(id: copy.path, order: order, selection: $sel, anchor: $anchor)
+                }
             }
         }
         .cardBackground()
@@ -85,7 +112,6 @@ private struct CopyLine: View {
     let copy: CopyRow
     let groupNeedsLook: Bool
     @State private var hovering = false
-    @State private var quickLook: URL?
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -119,19 +145,7 @@ private struct CopyLine: View {
         .padding(10)
         .background(rowTint, in: RoundedRectangle(cornerRadius: 10))
         .onHover { hovering = $0 }
-        .quickLookPreview($quickLook)
-        .contextMenu {
-            Button("Quick Look") {
-                if let root = model.report?.root { quickLook = URL(fileURLWithPath: root).appendingPathComponent(copy.path) }
-            }
-            .disabled(model.report?.libraryReachable != true || model.readOnly)
-            Button("Show in Finder") { model.reveal(relpath: copy.path) }
-                .disabled(model.report?.libraryReachable != true || model.readOnly)
-            Button("Copy Path") {
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(copy.path, forType: .string)
-            }
-        }
+        .removedStyle(copy.path, model: model)
     }
 
     private var kept: Bool { model.selections.keptCopies.contains(copy.id) }

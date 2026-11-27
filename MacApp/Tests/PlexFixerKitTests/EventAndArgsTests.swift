@@ -70,7 +70,17 @@ final class ArgumentTests: XCTestCase {
     func testDefaultMovieScanAddsOnlyTheContractFlags() {
         let a = EngineArgs.movieScan(library: "/M", out: "/H/reports/x", options: ScanOptions(), ffprobe: "/opt/homebrew/bin/ffprobe")
         XCTAssertEqual(a, ["-B", "-m", "plexfixer", "scan", "/M", "--json-progress", "--no-open",
-                           "--out", "/H/reports/x", "--ffprobe", "/opt/homebrew/bin/ffprobe"])
+                           "--out", "/H/reports/x", "--ffprobe", "/opt/homebrew/bin/ffprobe", "--min-quality", "720"])
+        XCTAssertEqual(ScanOptions().minQuality, 720)
+    }
+
+    func testSectionActions() {
+        XCTAssertEqual(EngineArgs.apply(report: "/R", yes: true, excludeFile: nil, only: ["duplicate"]),
+                       ["-B", "-m", "plexfixer", "apply", "/R", "--yes", "--only", "duplicate", "--json-progress"])
+        XCTAssertEqual(EngineArgs.artworkFetch(report: "/R"),
+                       ["-B", "-m", "plexfixer.artwork", "fetch", "/R", "--yes", "--json-progress"])
+        XCTAssertEqual(EngineArgs.artworkUndo(runDir: "/H/x artwork"),
+                       ["-B", "-m", "plexfixer.artwork", "undo", "/H/x artwork", "--yes", "--json-progress"])
     }
 
     func testEveryMovieSettingBecomesAFlag() {

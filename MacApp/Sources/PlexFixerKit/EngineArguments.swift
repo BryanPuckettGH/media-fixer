@@ -138,7 +138,7 @@ public enum OnlineSource: String, CaseIterable, Codable, Sendable, Identifiable 
 public struct ScanOptions: Equatable, Codable, Sendable {
     public var keepPolicy: KeepPolicy = .highest
     public var fourK: FourKChoice = .ask
-    public var minQuality: Int = 480
+    public var minQuality: Int = 720
     public var qualityTags: Bool = true
     public var idTag: IdTag = .none
     public var useCollections: Bool = true
@@ -154,6 +154,9 @@ public struct ScanOptions: Equatable, Codable, Sendable {
     public init() {}
 
     public static let minQualityChoices = [360, 480, 576, 720]
+    /// The app's default minimum quality (the engine's own default is 480).
+    public static let defaultMinQuality = 720
+    static let engineMinQuality = 480
 
     /// Reads the saved choices (missing keys = defaults = the engine's own defaults).
     public init(defaults d: UserDefaults) {
@@ -198,7 +201,7 @@ public enum EngineArgs {
         case .fourKOnly: a.append("--4k-only")
         case .keepBoth: a.append("--keep-1080p-with-4k")
         }
-        if o.minQuality != 480 { a += ["--min-quality", String(o.minQuality)] }
+        if o.minQuality != ScanOptions.engineMinQuality { a += ["--min-quality", String(o.minQuality)] }
         if !o.qualityTags { a.append("--no-quality-tags") }
         if o.idTag != .none { a += ["--id-tag", o.idTag.rawValue] }
         if !o.useCollections {
@@ -227,7 +230,7 @@ public enum EngineArgs {
         }
         if o.workers != 8 { a += ["--workers", String(o.workers)] }
         if o.keepPolicy != .highest { a += ["--keep", o.keepPolicy.rawValue] }
-        if o.minQuality != 480 { a += ["--min-quality", String(o.minQuality)] }
+        if o.minQuality != ScanOptions.engineMinQuality { a += ["--min-quality", String(o.minQuality)] }
         if o.online { a.append("--online") }
         if !o.episodeTitles { a.append("--no-episode-titles") }
         if !o.qualityTags { a.append("--no-quality-tags") }
@@ -244,9 +247,11 @@ public enum EngineArgs {
     }
 
     /// Clean-up (stage 1). Without `yes` the engine only previews.
-    public static func apply(type: LibraryType = .movies, report: String, yes: Bool, excludeFile: String?) -> [String] {
+    public static func apply(type: LibraryType = .movies, report: String, yes: Bool, excludeFile: String?,
+                             only: [String] = []) -> [String] {
         var a = ["-B", "-m", type.module, "apply", report]
         if yes { a.append("--yes") }
+        for o in only { a += ["--only", o] }
         if let excludeFile { a += ["--exclude", excludeFile] }
         a.append("--json-progress")
         return a
@@ -257,6 +262,21 @@ public enum EngineArgs {
         var a = ["-B", "-m", LibraryType.movies.module, "tidy", report]
         if yes { a.append("--yes") }
         if let leaveAloneFile { a += ["--leave-alone", leaveAloneFile] }
+        a.append("--json-progress")
+        return a
+    }
+
+    /// `-m plexfixer.artwork fetch <report dir> --yes --json-progress`
+    public static func artworkFetch(report: String, yes: Bool = true) -> [String] {
+        var a = ["-B", "-m", "plexfixer.artwork", "fetch", report]
+        if yes { a.append("--yes") }
+        a.append("--json-progress")
+        return a
+    }
+
+    public static func artworkUndo(runDir: String, yes: Bool = true) -> [String] {
+        var a = ["-B", "-m", "plexfixer.artwork", "undo", runDir]
+        if yes { a.append("--yes") }
         a.append("--json-progress")
         return a
     }

@@ -248,10 +248,14 @@ struct AppCommands: Commands {
                 .keyboardShortcut("r")
                 .disabled(model.isBusy || model.report == nil || model.readOnly)
             Divider()
+            Button("Remove Duplicates…") { model.requestFix(.duplicates) }
+                .disabled(model.report?.type != .movies || model.readiness(for: .duplicates) != .ok)
+            Button("Download Missing Artwork…") { model.requestFix(.artwork) }
+                .disabled(model.report?.type != .movies || model.readiness(for: .artwork) != .ok)
             Button("Clean Up…") { model.requestFix(.cleanup) }
                 .keyboardShortcut("k", modifiers: [.command, .shift])
                 .disabled(model.report?.type != .movies || model.readiness(for: .cleanup) != .ok)
-            Button("Rename & Organize…") { model.requestFix(.tidy) }
+            Button("Rename Only…") { model.requestFix(.tidy) }
                 .keyboardShortcut("t", modifiers: [.command, .shift])
                 .disabled(model.report?.type != .movies || model.readiness(for: .tidy) != .ok)
             Button("Fix Everything…") { model.requestFix(.fixAll) }
@@ -267,6 +271,9 @@ struct AppCommands: Commands {
             Button("Show Library in Finder") { model.showLibraryInFinder() }
                 .keyboardShortcut("f", modifiers: [.command, .option])
                 .disabled(model.report == nil)
+            Button("Show Selected in Finder") { model.revealSelected() }
+                .keyboardShortcut("r", modifiers: [.command, .shift])
+                .disabled(model.selectedPaths.isEmpty)
             Button("Show Data Folder in Finder") {
                 NSWorkspace.shared.activateFileViewerSelecting([model.home])
             }

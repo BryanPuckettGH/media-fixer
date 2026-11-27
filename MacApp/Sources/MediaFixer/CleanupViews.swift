@@ -5,6 +5,7 @@ struct CleanupView: View {
     @Environment(AppModel.self) private var model
     let index: LibraryIndex
     @State private var showSystem = false
+    @State private var sel: Set<String> = []
 
     var body: some View {
         let groups = index.cleanupGroups.compactMap { g -> CleanupGroup? in
@@ -17,16 +18,16 @@ struct CleanupView: View {
         } else if groups.isEmpty {
             EmptyStateView(symbol: "magnifyingglass", title: "No matches", message: "Nothing here matches “\(model.search)”.")
         } else {
-            List {
+            List(selection: $sel) {
                 summary
                 ForEach(groups) { g in
                     let normal = g.rows.filter { !$0.isSystemFile }
                     let system = g.rows.filter(\.isSystemFile)
                     Section {
-                        ForEach(normal) { CleanupLine(row: $0) }
+                        ForEach(normal) { CleanupLine(row: $0).tag($0.src) }
                         if !system.isEmpty {
                             DisclosureGroup(isExpanded: $showSystem) {
-                                ForEach(system) { CleanupLine(row: $0) }
+                                ForEach(system) { CleanupLine(row: $0).tag($0.src) }
                             } label: {
                                 Label("\(system.count.formatted()) hidden system files (.DS_Store and similar): left alone, your Mac makes them again anyway",
                                       systemImage: "eye.slash")
@@ -42,11 +43,12 @@ struct CleanupView: View {
                 }
             }
             .listStyle(.inset)
+            .fileSelection(sel)
         }
     }
 
     private var summary: some View {
-        let movable = index.cleanupGroups.flatMap(\.rows).filter(\.engineWillMove)
+        let movable = index.cleanupGroups.flatMap(\.rows).filter { $0.engineWillMove && ["junk", "sample", "leftover"].contains($0.category) }
         let skipped = movable.filter { model.selections.skippedCleanup.contains($0.src) }
         let bytes = movable.filter { !model.selections.skippedCleanup.contains($0.src) }.reduce(Int64(0)) { $0 + $1.sizeBytes }
         return HStack(spacing: 10) {
@@ -59,6 +61,10 @@ struct CleanupView: View {
                 Button("Tick All") { model.selections.skippedCleanup.subtract(movable.map(\.src)) }.controlSize(.small)
                 Button("Untick All") { model.selections.skippedCleanup.formUnion(movable.map(\.src)) }.controlSize(.small)
             }
+            Button { model.requestFix(.cleanup) } label: { Label("Clean Up…", systemImage: "sparkles") }
+                .buttonStyle(.borderedProminent)
+                .disabled(model.readiness(for: .cleanup) != .ok)
+                .help("Move only junk files, samples and leftovers to the holding folder. Duplicates are not touched.")
         }
         .padding(.vertical, 6)
         .listRowSeparator(.hidden)
@@ -94,10 +100,7 @@ private struct CleanupLine: View {
         }
         .padding(.vertical, 2)
         .opacity(row.engineWillMove && model.selections.skippedCleanup.contains(row.src) ? 0.5 : 1)
-        .contextMenu {
-            Button("Show in Finder") { model.reveal(relpath: row.src) }
-                .disabled(model.report?.libraryReachable != true || model.readOnly)
-        }
+        .removedStyle(row.src, model: model)
     }
 
     private var includeBinding: Binding<Bool> {
@@ -111,6 +114,7 @@ private struct CleanupLine: View {
 struct QualityView: View {
     @Environment(AppModel.self) private var model
     let index: LibraryIndex
+    @State private var sel: Set<String> = []
 
     var body: some View {
         let rows = index.quality.filter { SearchKey.matches($0.searchKey, query: model.search) }
@@ -120,16 +124,13 @@ struct QualityView: View {
         } else if rows.isEmpty {
             EmptyStateView(symbol: "magnifyingglass", title: "No matches", message: "Nothing here matches “\(model.search)”.")
         } else {
-            Table(rows) {
+            Table(rows, selection: $sel) {
                 TableColumn("Movie") { r in
                     VStack(alignment: .leading, spacing: 2) {
                         Text(r.title).font(.body.weight(.medium))
                         PathText(path: r.folder, font: .caption)
                     }
-                    .contextMenu {
-                        Button("Show in Finder") { model.reveal(relpath: r.unitId) }
-                            .disabled(model.report?.libraryReachable != true || model.readOnly)
-                    }
+                    .removedStyle(r.unitId, model: model)
                 }
                 .width(min: 220, ideal: 320)
                 TableColumn("Problem") { r in
@@ -149,8 +150,12 @@ struct QualityView: View {
                 }
                 .width(min: 100, ideal: 130)
             }
+            .fileSelection(sel) { ids in
+                let byId = Dictionary(rows.map { ($0.id, $0.unitId) }, uniquingKeysWith: { a, _ in a })
+                return ids.compactMap { byId[$0] }
+            }
             .safeAreaInset(edge: .top) {
-                Text("These are only listed. Media Fixer never removes a movie's only copy; find a better copy, or remove it yourself.")
+                Text("These are your only copy, so Media Fixer leaves them alone. Find a better copy, or select them and choose Move to Trash.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -166,6 +171,7 @@ struct AttentionView: View {
     @Environment(AppModel.self) private var model
     let index: LibraryIndex
     @State private var showAllArt = false
+    @State private var sel: Set<String> = []
 
     var body: some View {
         let q = model.search
@@ -179,10 +185,10 @@ struct AttentionView: View {
             EmptyStateView(symbol: "checkmark.circle", title: q.isEmpty ? "Nothing needs attention" : "No matches",
                            message: q.isEmpty ? "Every movie was identified and nothing was left out." : "Nothing here matches “\(q)”.")
         } else {
-            List {
+            List(selection: $sel) {
                 if !lookups.isEmpty {
                     Section {
-                        ForEach(lookups) { SimpleLine(row: $0, symbol: "questionmark.circle", tint: .indigo) }
+                        ForEach(lookups) { SimpleLine(row: $0, symbol: "questionmark.circle", tint: .indigo).tag($0.id) }
                     } header: {
                         SectionTitle(title: "Need an online look-up", count: lookups.count,
                                      subtitle: "Media Fixer could not tell for sure which movie these are. Turn on online look-up in Settings and scan again.")
@@ -191,7 +197,7 @@ struct AttentionView: View {
                 }
                 if !left.isEmpty {
                     Section {
-                        ForEach(left) { SimpleLine(row: $0, symbol: "lock", tint: .orange) }
+                        ForEach(left) { SimpleLine(row: $0, symbol: "lock", tint: .orange).tag($0.id) }
                     } header: {
                         SectionTitle(title: "Keep their current names", count: left.count, subtitle: "Rename & Organize leaves these movies as they are, and says why.")
                             .textCase(nil)
@@ -199,7 +205,7 @@ struct AttentionView: View {
                 }
                 if !skipped.isEmpty {
                     Section {
-                        ForEach(skipped) { SimpleLine(row: $0, symbol: "lock", tint: .secondary) }
+                        ForEach(skipped) { SimpleLine(row: $0, symbol: "lock", tint: .secondary).tag($0.id) }
                     } header: {
                         SectionTitle(title: "Never touched", count: skipped.count, subtitle: "Folders Media Fixer always leaves alone.")
                             .textCase(nil)
@@ -207,7 +213,7 @@ struct AttentionView: View {
                 }
                 if !partials.isEmpty {
                     Section {
-                        ForEach(partials) { SimpleLine(row: $0, symbol: "arrow.down.circle.dotted", tint: .blue) }
+                        ForEach(partials) { SimpleLine(row: $0, symbol: "arrow.down.circle.dotted", tint: .blue).tag($0.id) }
                     } header: {
                         SectionTitle(title: "Unfinished downloads", count: partials.count, subtitle: "Their folders are never touched.")
                             .textCase(nil)
@@ -231,23 +237,33 @@ struct AttentionView: View {
                                     ForEach(r.extra, id: \.self) { Pill(text: $0, color: .teal) }
                                 }
                             }
+                            .tag(r.id)
                         }
                         if art.count > 60 && !showAllArt && q.isEmpty {
                             Button("Show all \(art.count.formatted())") { showAllArt = true }
                         }
                     } header: {
-                        SectionTitle(title: "Missing artwork", count: art.count,
-                                     subtitle: "Movies without a full set of pictures (poster, fan art, clear logo, clear art, banner, disc art, landscape).")
-                            .textCase(nil)
+                        HStack(alignment: .top) {
+                            SectionTitle(title: "Missing artwork", count: art.count,
+                                         subtitle: "Movies without a full set of pictures (poster, fan art, clear logo, clear art, banner, disc art, landscape).")
+                            Spacer()
+                            Button { model.requestFix(.artwork) } label: { Label("Download Missing Artwork…", systemImage: "photo.badge.arrow.down") }
+                                .buttonStyle(.borderedProminent)
+                                .disabled(model.readiness(for: .artwork) != .ok)
+                                .help("Only adds poster, background and logo pictures to the movie folders. Nothing is moved or renamed.")
+                        }
+                        .textCase(nil)
                     }
                 }
             }
             .listStyle(.inset)
+            .fileSelection(sel)
         }
     }
 }
 
 struct SimpleLine: View {
+    @Environment(AppModel.self) private var model
     let row: SimpleRow
     let symbol: String
     let tint: Color
@@ -266,5 +282,6 @@ struct SimpleLine: View {
             if row.sizeBytes > 0 { Text(Format.bytes(row.sizeBytes)).font(.callout.monospacedDigit()).foregroundStyle(.secondary) }
         }
         .padding(.vertical, 2)
+        .removedStyle(row.id, model: model)
     }
 }
