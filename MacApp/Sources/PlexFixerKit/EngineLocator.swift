@@ -123,12 +123,47 @@ public enum EngineLocator {
         try? p.run()
     }
 
-    /// Finds python3 >= 3.9: the user's choice first, then the usual places.
+    /// Contents/Resources/runtime inside the app: the standalone Python and ffprobe that ship with it
+    /// (absent in slim builds and in development runs).
+    public static func bundledRuntimeDirectory(bundle: Bundle = .main) -> URL? {
+        guard let dir = bundle.resourceURL?.appendingPathComponent("runtime", isDirectory: true) else { return nil }
+        var isDir: ObjCBool = false
+        return FileManager.default.fileExists(atPath: dir.path, isDirectory: &isDir) && isDir.boolValue ? dir : nil
+    }
+
+    #if arch(arm64)
+    public static let runningArchitecture = "arm64"
+    #else
+    public static let runningArchitecture = "x86_64"
+    #endif
+
+    /// The bundled python for the chip this app is running on (python-arm64 or python-x86_64).
+    public static func bundledPython(bundle: Bundle = .main, architecture: String = runningArchitecture) -> String? {
+        guard let dir = bundledRuntimeDirectory(bundle: bundle) else { return nil }
+        let path = dir.appendingPathComponent("python-\(architecture)/bin/python3").path
+        return FileManager.default.isExecutableFile(atPath: path) ? path : nil
+    }
+
+    /// The bundled ffprobe: runtime/ffprobe (universal), else the copy for this chip.
+    public static func bundledFFprobe(bundle: Bundle = .main, architecture: String = runningArchitecture) -> String? {
+        guard let dir = bundledRuntimeDirectory(bundle: bundle) else { return nil }
+        for name in ["ffprobe", "ffprobe-\(architecture)"] {
+            let path = dir.appendingPathComponent(name).path
+            if FileManager.default.isExecutableFile(atPath: path) { return path }
+        }
+        return nil
+    }
+
+    /// Finds python3 >= 3.9: the bundled one first, then the user's choice, then the usual places.
     /// Runs `python3 -c ...` (a fraction of a second); call off the main thread.
-    public static func findPython(userPath: String?) -> Result<(URL, String), LocatorError> {
+    public static func findPython(userPath: String?, bundle: Bundle = .main) -> Result<(URL, String), LocatorError> {
         var tried: [String] = []
         var candidates: [String] = []
-        if let p = userPath?.trimmingCharacters(in: .whitespaces), !p.isEmpty { candidates.append((p as NSString).expandingTildeInPath) }
+        if let bundled = bundledPython(bundle: bundle) { candidates.append(bundled) }
+        if let p = userPath?.trimmingCharacters(in: .whitespaces), !p.isEmpty {
+            let full = (p as NSString).expandingTildeInPath
+            if !candidates.contains(full) { candidates.append(full) }
+        }
         for c in pythonCandidates where !candidates.contains(c) {
             if c == "/usr/bin/python3" && !systemPythonIsReal() { continue }
             candidates.append(c)
@@ -155,8 +190,9 @@ public enum EngineLocator {
         return v.isEmpty ? nil : v
     }
 
-    /// ffprobe: the user's choice first, then Homebrew's places.
-    public static func findFFprobe(userPath: String?) -> String? {
+    /// ffprobe: the bundled one first, then the user's choice, then Homebrew's places.
+    public static func findFFprobe(userPath: String?, bundle: Bundle = .main) -> String? {
+        if let bundled = bundledFFprobe(bundle: bundle) { return bundled }
         if let p = userPath?.trimmingCharacters(in: .whitespaces), !p.isEmpty {
             let full = (p as NSString).expandingTildeInPath
             if FileManager.default.isExecutableFile(atPath: full) { return full }

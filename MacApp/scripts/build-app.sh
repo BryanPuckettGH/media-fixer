@@ -1,7 +1,7 @@
 #!/bin/bash
 # build-app.sh - builds "Media Fixer.app": the SwiftUI front end plus the bundled Python engine.
 #
-#   MacApp/scripts/build-app.sh [--install] [--dmg] [--open] [--personal-fixes]
+#   MacApp/scripts/build-app.sh [--install] [--dmg] [--open] [--personal-fixes] [--no-runtime]
 #
 #   (no flags)        build, assemble and sign the app in a staging folder outside any cloud-synced folder
 #   --install         also copy it to /Applications/Media Fixer.app (only replaces an older Media Fixer)
@@ -11,6 +11,10 @@
 #   --personal-fixes  also bundle the project's fixes.json (your own corrections) as the app's
 #                     starting fixes. Off by default, so public builds never contain it; with
 #                     --dmg the image is named "Media Fixer (personal).dmg".
+#   --no-runtime      slim build: do not bundle Python and ffprobe (the app then needs Homebrew or the
+#                     Command Line Tools on the Mac). By default fetch-runtime.sh downloads (once, pinned
+#                     and checksummed) a standalone Python 3.12 and ffprobe for both chip types and they
+#                     go into Contents/Resources/runtime, so a fresh Mac needs nothing else.
 #
 # Environment overrides (all optional):
 #   PLEXFIXER_SCRATCH       work folder outside any cloud-synced folder (default: $TMPDIR/plexfixer-build)
@@ -19,6 +23,7 @@
 #   PLEXFIXER_DIST_DIR      where --dmg puts the disk image (default: <project>/dist)
 #   PLEXFIXER_INSTALL_DIR   where --install puts the app (default: /Applications; e.g. ~/Applications)
 #   PLEXFIXER_ARCHS         chip types to build (default "arm64 x86_64": Apple silicon and Intel)
+#   PLEXFIXER_RUNTIME_CACHE where fetch-runtime.sh keeps its downloads (default: $TMPDIR/mediafixer-runtime)
 #   PLEXFIXER_DMG_STYLE=0   skip the Finder window layout (plain disk image, no Finder scripting)
 #
 # Why a staging folder: a project in a cloud-synced folder gets file-provider
@@ -208,12 +213,14 @@ DO_INSTALL=0
 DO_DMG=0
 DO_OPEN=0
 DO_PERSONAL=0
+DO_RUNTIME=1
 for arg in "$@"; do
     case "$arg" in
         --install) DO_INSTALL=1 ;;
         --dmg) DO_DMG=1 ;;
         --open) DO_OPEN=1 ;;
         --personal-fixes) DO_PERSONAL=1 ;;
+        --no-runtime) DO_RUNTIME=0 ;;
         -h | --help) usage; exit 0 ;;
         *) usage >&2; die "Unknown option: $arg" ;;
     esac
@@ -355,6 +362,45 @@ if [ -d "$BIN_DIR/PackageFrameworks" ] && [ -n "$(ls -A "$BIN_DIR/PackageFramewo
          does not bundle frameworks; keep the app's package targets static (the default)."
 fi
 
+# ---------------------------------------------------------------------------------------------
+# The bundled runtime: a standalone Python per chip type plus one universal ffprobe.
+RUNTIME_DIR="$APP/Contents/Resources/runtime"
+if [ "$DO_RUNTIME" = 1 ]; then
+    step "Bundling Python and ffprobe"
+    RUNTIME_CACHE="${PLEXFIXER_RUNTIME_CACHE:-${DEFAULT_SCRATCH%/}/mediafixer-runtime}"
+    bounded 3000 "$SCRIPT_DIR/fetch-runtime.sh" "$RUNTIME_CACHE" || die "Could not fetch the Python and ffprobe runtime (use --no-runtime for a slim build)."
+    mkdir -p "$RUNTIME_DIR"
+    for arch in arm64 x86_64; do
+        bounded 600 "${COPY[@]}" "$RUNTIME_CACHE/python-$arch" "$RUNTIME_DIR/python-$arch" || die "Could not copy python-$arch."
+        py="$RUNTIME_DIR/python-$arch"
+        # Keep only what the engine needs (it is standard library only). pip's launchers carry the
+        # build machine's paths, so the bin folder keeps just the interpreter.
+        find "$py/bin" -mindepth 1 -maxdepth 1 ! -name 'python3' ! -name 'python3.12' ! -name 'python' -exec rm -rf {} +
+        rm -rf "$py/share" "$py/include" "$py/lib/pkgconfig" "$py/lib/itcl"* "$py/lib/tcl"* "$py/lib/tk"* "$py/lib/thread"* \
+            "$py/lib/libtcl"* "$py/lib/libtk"* "$py/lib/python3.12/site-packages" \
+            "$py/lib/python3.12/test" "$py/lib/python3.12/idlelib" "$py/lib/python3.12/tkinter" \
+            "$py/lib/python3.12/ensurepip" "$py/lib/python3.12/turtledemo" "$py/lib/python3.12/turtle.py" \
+            "$py/lib/python3.12/lib2to3" "$py/lib/python3.12/config-3.12-darwin" \
+            "$py/lib/python3.12/distutils/tests" "$py/lib/python3.12/unittest/test"
+        find "$py/lib/python3.12/lib-dynload" -name '_tkinter*' -delete 2>/dev/null || true
+        find "$py" \( -name '__pycache__' -o -name '*.pyc' -o -name '.DS_Store' \) -prune -exec rm -rf {} +
+        mkdir -p "$py/lib/python3.12/site-packages"   # an empty one keeps python's startup quiet
+    done
+    # ffprobe: one file that runs on both chip types (lipo), or each chip type's own copy.
+    if bounded 120 lipo -create "$RUNTIME_CACHE/ffprobe-arm64" "$RUNTIME_CACHE/ffprobe-x86_64" -output "$RUNTIME_DIR/ffprobe" 2>/dev/null; then
+        say "ffprobe:  universal ($(lipo -archs "$RUNTIME_DIR/ffprobe"))"
+    else
+        rm -f "$RUNTIME_DIR/ffprobe"
+        warn "lipo could not merge the two ffprobe builds; bundling one per chip type instead."
+        "${COPY[@]}" "$RUNTIME_CACHE/ffprobe-arm64" "$RUNTIME_DIR/ffprobe-arm64"
+        "${COPY[@]}" "$RUNTIME_CACHE/ffprobe-x86_64" "$RUNTIME_DIR/ffprobe-x86_64"
+    fi
+    chmod -R u+rwX,go+rX,go-w "$RUNTIME_DIR"
+    say "Runtime:  $(du -sh "$RUNTIME_DIR" | cut -f1 | tr -d ' ') in Contents/Resources/runtime ($(cat "$RUNTIME_CACHE/READY" | cut -d';' -f1-2))"
+else
+    say "Runtime:  not bundled (--no-runtime): the app will need Python 3.9+ and, optionally, ffprobe on the Mac"
+fi
+
 chmod -R u+rwX,go+rX,go-w "$APP"
 chmod 755 "$APP/Contents/MacOS/$PRODUCT"
 
@@ -431,13 +477,58 @@ step "Signing (ad-hoc)"
 # Ad-hoc on purpose: a personal "Apple Development" certificate does not help other Macs and can
 # trigger keychain prompts. Clear extended attributes (quarantine, Finder info) first.
 xattr -cr "$APP" || warn "Some extended attributes could not be removed (the signature check below decides)."
-bounded 300 codesign --force --deep --sign - --options runtime "$APP" || die "Code signing failed."
+if [ "$DO_RUNTIME" = 1 ]; then
+    # Every Mach-O file in the runtime is signed on its own first (libraries and extension modules,
+    # then the executables). The app is then signed WITHOUT --deep, which would re-sign them all
+    # again and drop the entitlements below. The bundled python needs disable-library-validation:
+    # the hardened runtime otherwise refuses its ad-hoc signed libpython and extension modules.
+    MACHO_LIST="$WORK/runtime-macho.txt"
+    : >"$MACHO_LIST"
+    while IFS= read -r f; do
+        if file -b "$f" | grep -q 'Mach-O'; then
+            printf '%s\n' "$f" >>"$MACHO_LIST"
+        fi
+    done < <(find "$RUNTIME_DIR" -type f \( -name '*.so' -o -name '*.dylib' -o -perm -u+x \))
+    SIGNED=0
+    while IFS= read -r f; do   # libraries and modules first
+        case "$f" in */bin/* | "$RUNTIME_DIR"/ffprobe*) continue ;; esac
+        bounded 120 codesign --force --sign - --options runtime "$f" >/dev/null 2>&1 || die "Could not sign $f."
+        SIGNED=$((SIGNED + 1))
+    done <"$MACHO_LIST"
+    while IFS= read -r f; do   # then the executables
+        case "$f" in
+            */bin/*) bounded 120 codesign --force --sign - --options runtime \
+                --entitlements "$PACKAGING_DIR/runtime.entitlements" "$f" >/dev/null 2>&1 || die "Could not sign $f." ;;
+            "$RUNTIME_DIR"/ffprobe*) bounded 120 codesign --force --sign - --options runtime "$f" >/dev/null 2>&1 \
+                || die "Could not sign $f." ;;
+            *) continue ;;
+        esac
+        SIGNED=$((SIGNED + 1))
+    done <"$MACHO_LIST"
+    say "Signed $SIGNED Mach-O files in the runtime (ad-hoc, hardened runtime)."
+    bounded 300 codesign --force --sign - --options runtime "$APP" || die "Code signing failed."
+else
+    bounded 300 codesign --force --deep --sign - --options runtime "$APP" || die "Code signing failed."
+fi
 bounded 300 codesign --verify --deep --strict --verbose=2 "$APP" || die "The signature did not verify."
 codesign -dv "$APP" 2>&1 | grep -E '^(Identifier|Format|CodeDirectory|Signature)' | sed 's/^/  /' || true
 APP_XATTRS="$(xattr -lr "$APP" 2>/dev/null || true)"   # (no `| grep -q`: with pipefail it can miss)
 case "$APP_XATTRS" in
     *com.apple.quarantine*) die "The app still carries a quarantine flag after signing." ;;
 esac
+
+if [ "$DO_RUNTIME" = 1 ]; then
+    # The signed, hardened app's own Python must start, load its extension modules and run the engine.
+    case "$(uname -m)" in arm64) NATIVE_PY="$RUNTIME_DIR/python-arm64/bin/python3" ;; *) NATIVE_PY="$RUNTIME_DIR/python-x86_64/bin/python3" ;; esac
+    (cd "$WORK" && bounded 60 env -i "HOME=$HOME" "PYTHONPATH=$ENGINE_DIR" PYTHONDONTWRITEBYTECODE=1 "$NATIVE_PY" -B -c \
+        'import sys, ssl, json, sqlite3, ctypes, zlib, bz2, lzma, hashlib, plexfixer; print(sys.version.split()[0], ssl.OPENSSL_VERSION)') \
+        || die "The bundled Python could not start or load its modules after signing (it needs the entitlements in runtime.entitlements)."
+    (cd "$WORK" && bounded 60 env -i "HOME=$HOME" "PYTHONPATH=$ENGINE_DIR" PYTHONDONTWRITEBYTECODE=1 "$NATIVE_PY" -B -m plexfixer --version) \
+        || die "The bundled engine did not run with the bundled Python."
+    if [ -x "$RUNTIME_DIR/ffprobe" ]; then
+        bounded 60 "$RUNTIME_DIR/ffprobe" -version | head -n 1 || die "The bundled ffprobe did not run."
+    fi
+fi
 
 BIN_MINOS="$(vtool -show-build "$APP/Contents/MacOS/$PRODUCT" 2>/dev/null | awk '$1 == "minos" { print $2; exit }' || true)"
 PLIST_MINOS="$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$APP/Contents/Info.plist" 2>/dev/null || true)"
@@ -641,5 +732,11 @@ if [ -n "$DMG_OUT" ]; then
         say "Disk image:  $DMG_OUT (plain window)"
     fi
 fi
+if [ "$DO_RUNTIME" = 1 ]; then
+    say "Runtime:     bundled Python + ffprobe (works on a Mac with no Homebrew or Command Line Tools)"
+else
+    say "Runtime:     not bundled (slim build)"
+fi
+say "App size:    $(du -sh "$APP" | cut -f1 | tr -d ' ')"
 [ -n "$RESOURCE_BUNDLES" ] && say "Bundles:    $RESOURCE_BUNDLES"
 exit 0

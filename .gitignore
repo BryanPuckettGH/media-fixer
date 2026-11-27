@@ -50,3 +50,7 @@ DerivedData/
 dist/
 *.dmg
 *.app/
+
+# --- Bundled runtime (downloaded by MacApp/scripts/fetch-runtime.sh into $TMPDIR, never the repo)
+mediafixer-runtime/
+MacApp/runtime/

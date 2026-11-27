@@ -92,3 +92,32 @@ final class RunnerTests: XCTestCase {
         XCTAssertNotNil(engine, "the project folder has plexfixer/")
     }
 }
+
+final class BundledRuntimeTests: XCTestCase {
+    func testPrefersBundledRuntime() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent("mf-bundle-\(UUID().uuidString)")
+        defer { try? fm.removeItem(at: root) }
+        let res = root.appendingPathComponent("Contents/Resources/runtime")
+        let arch = EngineLocator.runningArchitecture
+        let bin = res.appendingPathComponent("python-\(arch)/bin")
+        try fm.createDirectory(at: bin, withIntermediateDirectories: true)
+        // A stand-in "python" that reports 3.12.
+        let py = bin.appendingPathComponent("python3")
+        try "#!/bin/sh\necho 3.12\n".write(to: py, atomically: true, encoding: .utf8)
+        try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: py.path)
+        let probe = res.appendingPathComponent("ffprobe")
+        try "#!/bin/sh\n".write(to: probe, atomically: true, encoding: .utf8)
+        try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: probe.path)
+        try fm.createDirectory(at: root.appendingPathComponent("Contents"), withIntermediateDirectories: true)
+        try "<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>x.y</string></dict></plist>"
+            .write(to: root.appendingPathComponent("Contents/Info.plist"), atomically: true, encoding: .utf8)
+        let bundle = try XCTUnwrap(Bundle(path: root.path))
+        XCTAssertEqual(EngineLocator.findFFprobe(userPath: nil, bundle: bundle), probe.path)
+        guard case .success(let (url, version)) = EngineLocator.findPython(userPath: nil, bundle: bundle) else {
+            return XCTFail("bundled python not used")
+        }
+        XCTAssertEqual(url.path, py.path)
+        XCTAssertEqual(version, "3.12")
+    }
+}

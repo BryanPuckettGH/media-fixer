@@ -3,8 +3,9 @@ import PlexFixerKit
 import SwiftUI
 
 /// First-run checklist, shown when something Media Fixer needs is missing.
-/// Friends' Macs may have no Homebrew: Apple's Command Line Tools give Python 3,
-/// and ffprobe is optional.
+/// The app ships its own Python and ffprobe (Contents/Resources/runtime), so this normally shows both
+/// ready. Slim builds, or a Mac where the bundled copy cannot run, fall back to Homebrew or Apple's
+/// Command Line Tools for Python 3; ffprobe is optional.
 struct SetupSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss

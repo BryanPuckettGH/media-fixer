@@ -396,7 +396,8 @@ API keys go in `config.local.json` (`"tmdb_api_key"`, `"fanart_api_key"`) or in
   IMDb suggestions, Cinemeta and Wikidata.
 - When you use your own TMDB key: this product uses the TMDB API but is not endorsed or certified
   by TMDB.
-- Picture quality is checked with ffprobe and ffmpeg from the FFmpeg project.
+- Picture quality is checked with ffprobe and ffmpeg from the FFmpeg project. The Mac app also
+  bundles Python (PSF license) and ffprobe; see [THIRD-PARTY.md](THIRD-PARTY.md).
 - Plex, Jellyfin, Emby, Kodi and Infuse are trademarks of their owners; Media Fixer is not affiliated with them.
 
 ## License
