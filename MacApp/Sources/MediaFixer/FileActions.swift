@@ -77,6 +77,8 @@ struct SelectableCard: ViewModifier {
     @Binding var anchor: String?
     var onSpace: (() -> Void)? = nil
     @FocusState private var focused: Bool
+    /// The card an arrow key just moved to, until that card takes the focus.
+    @MainActor private static var pendingFocus: String?
 
     private var selected: Bool { selection.contains(id) }
 
@@ -109,6 +111,7 @@ struct SelectableCard: ViewModifier {
             .focused($focused)
             .onKeyPress(keys: [.upArrow, .downArrow]) { press in
                 guard let next = SelectionMath.step(order, from: id, by: press.key == .upArrow ? -1 : 1) else { return .ignored }
+                Self.pendingFocus = next
                 selection = [next]; anchor = next
                 return .handled
             }
@@ -127,7 +130,12 @@ struct SelectableCard: ViewModifier {
             }
             .onChange(of: anchor) { _, new in
                 // The arrow keys move the anchor; the card it lands on takes the keyboard focus.
-                if new == id && selection == [id] && !focused { focused = true }
+                if new == id && selection == [id] && !focused { focused = true; Self.pendingFocus = nil }
+            }
+            .onAppear {
+                // In a lazy stack the next card may only be created after the scroll, too late for
+                // onChange(of: anchor), so it picks up the focus the arrow key left for it here.
+                if Self.pendingFocus == id && selection == [id] { focused = true; Self.pendingFocus = nil }
             }
     }
 

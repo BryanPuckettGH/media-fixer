@@ -9,9 +9,10 @@ struct DuplicatesView: View {
 
     var body: some View {
         let rows = index.duplicates.filter { SearchKey.matches($0.searchKey, query: model.search) }
-        let order = rows.flatMap { $0.copies.map(\.path) }
         let clear = rows.filter { !$0.needsLook }
         let look = rows.filter(\.needsLook)
+        // The order the copies appear on screen (clear-cut section first), so ↑/↓ and ⇧-click follow what is shown.
+        let order = (clear + look).flatMap { $0.copies.map(\.path) }
         if index.duplicates.isEmpty {
             EmptyStateView(symbol: "checkmark.circle", title: "No duplicate movies",
                            message: "Every movie is in your library only once. Nice!")
