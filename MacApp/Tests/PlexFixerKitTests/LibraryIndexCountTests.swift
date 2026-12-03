@@ -94,6 +94,32 @@ final class LibraryIndexCountTests: XCTestCase {
                        ["Heat (1995)", "Mixed/Alien.cd1.avi", "Mixed/Alien.cd2.avi"])
     }
 
+    func testAFolderHoldingAnotherMovieIsNeverTrashedWhole() throws {
+        let outer = "The Good Dinosaur (2015) 1080p/Good.Dinosaur.mkv"
+        let inner = "The Good Dinosaur (2015) 1080p/The Great Debaters (2007) 720p/Debaters.mkv"
+        let held = "Keeper (2001)/Keeper.mkv"
+        let idx = try index("""
+        {"root":"/tmp/Movies",
+         "scan":{"units":[
+            {"id":"\(outer)","folder_relpath":"The Good Dinosaur (2015) 1080p","shared_folder":false,
+             "videos":[{"relpath":"\(outer)","size":1}]},
+            {"id":"\(inner)","folder_relpath":"The Good Dinosaur (2015) 1080p/The Great Debaters (2007) 720p",
+             "container_relpath":"The Good Dinosaur (2015) 1080p","shared_folder":false,
+             "videos":[{"relpath":"\(inner)","size":1}]},
+            {"id":"\(held)","folder_relpath":"Keeper (2001)","shared_folder":false,
+             "videos":[{"relpath":"\(held)","size":1}]}
+         ],
+         "skipped_dirs":[{"relpath":"Keeper (2001)/Season 1","reason":"tv","file_count":1,"size_bytes":1}]}}
+        """)
+        // The outer movie goes on its own; the movie inside it stays.
+        XCTAssertEqual(idx.filePaths(forUnit: outer), [outer])
+        XCTAssertFalse(idx.trashesFolder(forUnit: outer))
+        // The inner movie has a folder of its own.
+        XCTAssertEqual(idx.filePaths(forUnit: inner), ["The Good Dinosaur (2015) 1080p/The Great Debaters (2007) 720p"])
+        // A left-alone folder inside the movie folder is not swept along.
+        XCTAssertEqual(idx.filePaths(forUnit: held), [held])
+    }
+
     func testFFprobeErrorsReadAsPlainEnglish() throws {
         let plain = LibraryIndex.damagedFileText
         XCTAssertEqual(LibraryIndex.plainQualityDetail("could not be read: Invalid data found when processing input", problem: "unreadable"), plain)

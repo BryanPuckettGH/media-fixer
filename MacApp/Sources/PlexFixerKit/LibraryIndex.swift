@@ -222,6 +222,10 @@ public final class LibraryIndex: @unchecked Sendable {
     public let partials: [SimpleRow]
     public let errors: [SimpleRow]
     public let leftAlone: [SimpleRow]
+    /// Folders that hold another movie, or a folder the scan left alone, somewhere
+    /// inside them: never trashed as "the movie folder" (real example: "The Good
+    /// Dinosaur (2015) 1080p/The Great Debaters (2007) 720p/").
+    private let foldersHoldingOthers: Set<String>
 
     /// Rows the clean-up (apply) would move automatically: duplicates + clean-up.
     public var automaticCleanupCount: Int {
@@ -242,6 +246,17 @@ public final class LibraryIndex: @unchecked Sendable {
         units.reserveCapacity(plan.scan.units.count)
         for u in plan.scan.units { units[u.id] = u }
         unitsById = units
+        var holding = Set<String>()
+        func addAncestors(_ rel: String) {
+            var parent = (rel as NSString).deletingLastPathComponent
+            while !parent.isEmpty && parent != "/" && parent != "." {
+                if !holding.insert(parent).inserted { break }
+                parent = (parent as NSString).deletingLastPathComponent
+            }
+        }
+        for u in plan.scan.units where !u.folderRelpath.isEmpty { addAncestors(u.folderRelpath) }
+        for d in plan.scan.skippedDirs { addAncestors(d.relpath) }
+        foldersHoldingOthers = holding
 
         func title(_ id: String) -> (String, Int?) {
             if let ident = plan.identities[id], !ident.title.isEmpty { return (ident.title, ident.year) }
@@ -502,7 +517,7 @@ public final class LibraryIndex: @unchecked Sendable {
     /// An id that is not a movie (a skipped folder, a partial download) comes back as is.
     public func filePaths(forUnit id: String) -> [String] {
         guard let u = unitsById[id] else { return [id] }
-        if let folder = Self.ownFolder(u) { return [folder] }
+        if let folder = ownFolder(u) { return [folder] }
         let videos = u.videos.map(\.relpath).filter { !$0.isEmpty }
         return videos.isEmpty ? [id] : videos
     }
@@ -520,14 +535,16 @@ public final class LibraryIndex: @unchecked Sendable {
     /// True when filePaths(forUnit:) is the movie's own folder.
     public func trashesFolder(forUnit id: String) -> Bool {
         guard let u = unitsById[id] else { return false }
-        return Self.ownFolder(u) != nil
+        return ownFolder(u) != nil
     }
 
-    /// The movie's folder when nothing else lives in it (never the library itself).
-    private static func ownFolder(_ u: MovieUnit) -> String? {
+    /// The movie's folder when nothing else lives in it (never the library itself,
+    /// never a folder that holds another movie or a left-alone folder inside it).
+    private func ownFolder(_ u: MovieUnit) -> String? {
         let folder = u.folderRelpath
         guard !u.sharedFolder, !folder.isEmpty, folder != ".", !folder.hasPrefix("/"),
-              !folder.split(separator: "/").contains("..") else { return nil }
+              !folder.split(separator: "/").contains(".."),
+              !foldersHoldingOthers.contains(folder) else { return nil }
         // The videos must really be inside it.
         guard !u.videos.isEmpty, u.videos.allSatisfy({ $0.relpath.hasPrefix(folder + "/") }) else { return nil }
         return folder

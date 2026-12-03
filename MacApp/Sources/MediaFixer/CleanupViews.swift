@@ -323,7 +323,11 @@ struct AttentionView: View {
             }
             .listStyle(.inset)
             // Movie rows carry unit ids: trash the whole movie (folder or every part), not just part 1.
-            .fileSelection(sel) { ids in index.filePaths(forUnits: ids) }
+            // Scan-error rows ("e0", ...) are messages, not files: never trash them.
+            .fileSelection(sel) { ids in
+                let errorIds = Set(index.errors.map(\.id))
+                return index.filePaths(forUnits: ids.filter { !errorIds.contains($0) })
+            }
         }
     }
 }
