@@ -260,7 +260,7 @@ struct AppCommands: Commands {
             Button("Clean Up…") { model.requestFix(.cleanup) }
                 .keyboardShortcut("k", modifiers: [.command, .shift])
                 .disabled(model.report?.type != .movies || model.readiness(for: .cleanup) != .ok)
-            Button("Rename Only…") { model.requestFix(.tidy) }
+            Button("Rename & Organize…") { model.requestFix(.tidy) }
                 .keyboardShortcut("t", modifiers: [.command, .shift])
                 .disabled(model.report?.type != .movies || model.readiness(for: .tidy) != .ok)
             Button("Fix Everything…") { model.requestFix(.fixAll) }
