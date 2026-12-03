@@ -20,6 +20,12 @@ struct WelcomeView: View {
                             Label("Open a Previous Report…", systemImage: "doc.text.magnifyingglass")
                         }
                         .controlSize(.large)
+                        Button { model.openIntake() } label: {
+                            Label("Add New Downloads…", systemImage: "tray.and.arrow.down")
+                        }
+                        .controlSize(.large)
+                        .disabled(model.isBusy || model.paths == nil)
+                        .help("Give finished movie downloads tidy names and move them into your movie library")
                         if model.report != nil {
                             Button { model.screen = .results } label: {
                                 Label("Back to \(model.report?.libraryName ?? "the report")", systemImage: "arrow.uturn.backward")

@@ -95,7 +95,7 @@ struct TVShowsView: View {
                     }
                 }
                 .listStyle(.inset)
-                .fileSelection(sel)
+                .fileSelection(sel, visible: Set(shows.flatMap { $0.seasons.flatMap { $0.episodes.filter { !onlyChanges || $0.changed || $0.action != "keep" }.map(\.current) } }))
             }
         }
         .onAppear { TVFeatureStore.shared.sync(with: model) }
@@ -115,10 +115,11 @@ private struct EpisodeRow: View {
                     get: { !model.selections.leaveAlone.contains(episode.id) },
                     set: { on in
                         if on { model.selections.leaveAlone.remove(episode.id) } else { model.selections.leaveAlone.insert(episode.id) }
-                    }), help: "Ticked: this episode gets its new name. Untick to leave it as it is.")
+                    }), help: "Checked: this episode gets its new name. Uncheck it to leave it as it is.",
+                    label: "Rename \((episode.current as NSString).lastPathComponent)")
             } else if store.reviewKeys.contains(episode.id) {
                 IncludeToggle(isOn: store.binding(for: episode.id),
-                              help: "Needs a look: never changed automatically. Tick to approve it"
+                              help: "Needs a look: never changed automatically. Check it to approve it"
                                 + (episode.reason.isEmpty ? "." : " (\(episode.reason))."))
                 ActionBadge(action: "review")
             } else if episode.status == "review" {
@@ -212,7 +213,8 @@ struct TVCleanupView: View {
                                         get: { !model.selections.skippedCleanup.contains(s) },
                                         set: { on in
                                             if on { model.selections.skippedCleanup.remove(s) } else { model.selections.skippedCleanup.insert(s) }
-                                        }), help: "Ticked: moved to the holding folder.")
+                                        }), help: "Checked: moved to the holding folder.",
+                                        label: "Move \((s as NSString).lastPathComponent) to the holding folder")
                                 } else {
                                     ActionBadge(action: "review")
                                 }

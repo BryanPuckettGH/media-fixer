@@ -38,7 +38,7 @@ struct OverviewView: View {
                     StatCard(title: "Missing artwork", value: n.missingArt.formatted(),
                              detail: "Movies without a full set of pictures", symbol: "photo.on.rectangle.angled",
                              tint: .teal, action: index.missingArt.isEmpty ? nil : { model.section = .attention })
-                    StatCard(title: "Need a look-up", value: n.needsLookup.formatted(),
+                    StatCard(title: "Need an online look-up", value: n.needsLookup.formatted(),
                              detail: "Movies that could not be identified for sure", symbol: "magnifyingglass",
                              tint: .indigo, action: index.needsLookup.isEmpty ? nil : { model.section = .attention })
                     if let ins = currentInsights { spaceHogsCard(ins) }

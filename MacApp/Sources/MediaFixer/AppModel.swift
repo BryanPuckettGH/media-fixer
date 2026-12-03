@@ -69,12 +69,20 @@ final class AppModel {
     /// Set by the window: SwiftUI's openSettings action (macOS 14+).
     @ObservationIgnored var openSettingsAction: (() -> Void)?
 
+    /// Library Stats, the damaged-video check and the TV split (their own engine runs).
+    let tools = LibraryToolsStore()
+    /// The media server (Plex, Jellyfin, Emby, Kodi) to tell to rescan after a fix.
+    let mediaServer = MediaServerStore.shared
+    /// The open "Add New Downloads" sheet's store (nil when the sheet is closed).
+    var intake: IntakeStore?
+
     init() {
         let env = ProcessInfo.processInfo.environment
         home = EngineLocator.homeDirectory(environment: env)
         readOnly = env["PLEXFIXER_APP_READONLY"] == "1"
         EngineLocator.prepareHome(home)
         loadRecents()
+        tools.attach(self)
         Task { await checkSetup() }
     }
 
@@ -105,6 +113,7 @@ final class AppModel {
             setupProblem = err
         }
         checkingSetup = false
+        mediaServer.attach(paths: paths, home: home)
         // Friend-ready first run: show what is missing (once for the optional ffprobe).
         let probeWanted = UserDefaults.standard.object(forKey: SettingsKey.useProbe) as? Bool ?? true
         let ffprobeAsked = UserDefaults.standard.bool(forKey: "setup.ffprobeAsked")
@@ -121,7 +130,32 @@ final class AppModel {
         if !UserDefaults.standard.bool(forKey: "targetChosen") { activeSheet = .targetPicker }
     }
 
-    var isBusy: Bool { job != nil }
+    /// A job is running, or a library tool (the TV split, adding downloads) is moving files.
+    var isBusy: Bool { job != nil || tools.isMovingFiles || intakeIsMovingFiles }
+    private var intakeIsMovingFiles: Bool {
+        guard let intake else { return false }
+        return intake.isBusy && intake.phase != .scanning
+    }
+
+    /// File ▸ Add New Downloads… (and the Welcome screen): opens the intake sheet for the
+    /// chosen movie library. The store lives as long as the sheet is open.
+    func openIntake() {
+        guard intake == nil else { return }
+        guard !isBusy else { toast = busyMessage; return }
+        let library = (report?.type == .movies && !(report?.root ?? "").isEmpty) ? report?.root
+            : (chosenType == .movies ? chosenFolder?.path : nil)
+        intake = IntakeStore(home: home, paths: paths, ffprobePath: ffprobePath, library: library, readOnly: readOnly)
+    }
+
+    /// The intake sheet closed: drop its store (it refuses to stop while files move).
+    func closeIntake() {
+        guard let intake else { return }
+        if intake.stopForClose() {
+            // New movies were added to (or taken back out of) the library: the report is out of date.
+            if intake.phase == .finished, report != nil { reportIsStale = true; historyChanged() }
+            self.intake = nil
+        }
+    }
     let busyMessage = "Media Fixer is busy. Wait for it to finish, or press Stop."
 
     // MARK: - Choosing a library
@@ -283,6 +317,7 @@ final class AppModel {
             let reportDir = exit.done?.reportDir.map { URL(fileURLWithPath: $0) } ?? outDir
             let target = FileManager.default.fileExists(atPath: planPath) ? URL(fileURLWithPath: planPath) : reportDir
             let ok = await openReport(at: target, keepSelections: keepSelections)
+            if ok, type == .movies, let dir = self.report?.reportDir { tools.refreshInsights(reportDir: dir) }
             if !ok && !standalone { lastScanProblem = "The new report could not be read." }
             if standalone { finishJob() }
             return ok
@@ -330,7 +365,9 @@ final class AppModel {
             }
         }
         if let t = report.tv {
-            return (t.renameCount + t.holdCount) > 0 ? .ok : .nothing
+            let approved = TVFeatureStore.shared.reportDir?.standardizedFileURL == report.reportDir.standardizedFileURL
+                ? TVFeatureStore.shared.approvedList.count : 0
+            return (t.renameCount + t.holdCount + approved) > 0 ? .ok : .nothing
         }
         return .noReport
     }
@@ -408,7 +445,11 @@ final class AppModel {
         switch (report.type, kind) {
         case (.tv, _):
             guard let exclude = selectionFileOrStop(selections.excludeList + selections.leaveAloneList, name: "tv exclude") else { return }
-            args = EngineArgs.apply(type: .tv, report: report.reportDir.path, yes: false, excludeFile: exclude)
+            var a = EngineArgs.apply(type: .tv, report: report.reportDir.path, yes: false, excludeFile: exclude)
+            if let approve = TVFeatureStore.shared.writeApproveFile(for: report.reportDir, home: home) {
+                a.insert(contentsOf: ["--approve", approve], at: a.count - 1)
+            }
+            args = a
         case (.movies, .tidy):
             guard let leave = selectionFileOrStop(selections.leaveAloneList, name: "leave alone") else { return }
             args = EngineArgs.tidy(report: report.reportDir.path, yes: false, leaveAloneFile: leave)
@@ -470,6 +511,7 @@ final class AppModel {
         activeSheet = .outcome(summary(for: outcome, exit: exit,
                                        title: kind == .duplicates ? "Duplicates removed" : "Clean-up finished", offerRescan: true))
         historyChanged()
+        if exit.done != nil || exit.succeeded { tellMediaServer(library: report.root, type: .movies) }
         notify(kind == .duplicates ? "Duplicates removed" : "Clean-up finished", outcome.headline)
     }
 
@@ -494,6 +536,7 @@ final class AppModel {
                                               ok: exit.succeeded, lines: lines, runDir: exit.done?.runDir,
                                               logURL: exit.logURL, offerRescan: true))
         loadHistory()
+        if created > 0 { tellMediaServer(library: report.root, type: .movies) }
         notify("Artwork download finished", lines[0])
     }
 
@@ -559,6 +602,7 @@ final class AppModel {
         activeSheet = .outcome(summary(for: outcome, exit: exit, title: "Rename & organize finished", offerRescan: reportIsStale,
                                        extraLast: extra))
         historyChanged()
+        if exit.done != nil || exit.succeeded { tellMediaServer(library: current.root, type: .movies) }
         notify("Rename & organize finished", outcome.headline)
     }
 
@@ -673,6 +717,7 @@ final class AppModel {
         job.finish(step: step, ok: ok)
         finishJob()
         historyChanged()
+        if cleanedUp || lastRunDir != nil { tellMediaServer(library: current.root, type: .movies) }
         if ok {
             finalSummary = lines
             screen = .success
@@ -689,7 +734,9 @@ final class AppModel {
         let job = Job(kind: .fixAll, title: "Fixing your TV shows", steps: ["Rename episodes and move duplicates and junk", "Scan again to check the result"])
         start(job)
         job.begin(step: 0)
-        let exit = await run(EngineArgs.apply(type: .tv, report: report.reportDir.path, yes: true, excludeFile: exclude),
+        // Approved "Need a look" items are done too; exclude beats approve in the engine.
+        let approve = TVFeatureStore.shared.writeApproveFile(for: report.reportDir, home: home)
+        let exit = await run(EngineArgs.tvApply(report: report.reportDir.path, excludeFile: exclude, approveFile: approve),
                              label: "tv apply", job: job)
         job.finish(step: 0, ok: exit.succeeded)
         reportIsStale = true
@@ -704,6 +751,7 @@ final class AppModel {
         finishJob()
         activeSheet = .outcome(summary(for: o, exit: exit, title: "TV shows fixed", offerRescan: reportIsStale, extraLast: extra))
         historyChanged()
+        if exit.done != nil || exit.succeeded { tellMediaServer(library: report.root, type: .tv) }
         notify("TV shows fixed", o.headline)
     }
 
@@ -770,14 +818,17 @@ final class AppModel {
         let job = Job(kind: .undo, title: "Undoing: \(runInfo.kindTitle)", steps: [])
         start(job)
         Task {
-            let exit = await run(runInfo.kind == "artwork" ? EngineArgs.artworkUndo(runDir: runInfo.runDir)
-                                          : EngineArgs.undo(runDir: runInfo.runDir, tv: runInfo.isTV), label: "undo", job: job)
+            // Each kind of run is undone by the engine module that made it.
+            let exit = await run(EngineArgs.undo(runDir: runInfo.runDir, kind: runInfo.kind), label: "undo", job: job)
             self.reportIsStale = true
             self.finishJob()
             let o = self.outcome(from: exit, kind: .undo)
             self.activeSheet = .outcome(self.summary(for: o, exit: exit, title: exit.succeeded ? "Undo finished" : "Undo had problems",
                                                      offerRescan: true))
             self.loadHistory()
+            if exit.done != nil || exit.succeeded, let report = self.report {
+                self.tellMediaServer(library: report.root, type: report.type)
+            }
             self.notify("Undo finished", o.headline)
         }
     }
@@ -849,8 +900,18 @@ final class AppModel {
         job.process?.terminate()
     }
 
+    /// After a fix: ask the media server (when one is set up, with auto-rescan on)
+    /// to rescan the whole library. Runs in the background; the outcome sheet shows how it went.
+    private func tellMediaServer(library: String, type: LibraryType) {
+        guard mediaServer.shouldAutoRefresh, !library.isEmpty else { return }
+        let url = URL(fileURLWithPath: library)
+        Task { await mediaServer.refreshAfterFix(changedSubpaths: [], library: url, type: type) }
+    }
+
     /// For quitting: stop a scan; refuse while files are being moved.
     func stopForQuit() -> Bool {
+        if tools.isMovingFiles { return false }
+        if let intake, !intake.stopForClose() { return false }
         guard let job else { return true }
         if job.changesFiles { return false }
         job.process?.interrupt(escalateAfter: 2)

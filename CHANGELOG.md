@@ -13,7 +13,22 @@ All notable changes to Media Fixer (formerly Plex Fixer) are listed here.
   replaces the app on its own. The check sends only `MediaFixer/<version>` as its user agent.
 - **Per-chip downloads.** `Media-Fixer-arm64.dmg` (Apple silicon) and `Media-Fixer-x86_64.dmg`
   (Intel) next to the universal `Media-Fixer.dmg`, which stays for existing links.
-- <!-- other 2.1.0 tasks: add your entries here -->
+- **Add New Downloads** (File menu and Welcome screen). Finished movie downloads get the same
+  names a tidy-up would give them and move (or, across drives, copy) into your movie library.
+  Preview first, tick what to add, undo from History & Undo.
+- **Tell your media server to rescan.** Set up Plex, Jellyfin, Emby or Kodi in Settings and Media
+  Fixer asks it to rescan after each fix (or press the button in the outcome window). Plex can then
+  empty its trash, with a warning first.
+- **Library Stats**: what is in your library, the biggest space hogs and a few highlights.
+- **Check for Damaged Videos** (Quality): a read-only deep check with ffmpeg.
+- **Move TV shows out of your Movies folder** (Needs Attention): TV episodes the movie scan left
+  alone move to your TV folder in one undoable step.
+- **TV: Missing Episodes** lists aired episodes that are not in your library (from TVmaze, only when
+  you press the button). **TV: Needs Attention** lets you approve "Need a look" episodes one by one.
+- **Write Info Files (.nfo)** (File menu) for Kodi, Jellyfin and Emby: new files only, never
+  overwrites one, undoable.
+- History & Undo shows and undoes every kind of run (TV split, new downloads, info files), and a
+  finished holding run can be moved to the Trash.
 
 ### Changed
 
@@ -30,7 +45,12 @@ All notable changes to Media Fixer (formerly Plex Fixer) are listed here.
 - README and "Read Me First": Media Fixer runs on macOS 14+ on Apple silicon **or Intel** with
   nothing else to install; `brew install ffmpeg` is only for the deep check for damaged videos.
   Drag the app to Applications before opening it.
-- <!-- other 2.1.0 tasks: add your entries here -->
+- Numbers agree everywhere (Quality, Needs Attention, Clean-up, the Fix Everything sheet) and the
+  wording is plainer. Move to Trash on a movie moves the whole movie (folder or every part), never a
+  folder that holds another movie.
+- Accessibility: every checkbox has a spoken name, cards and recent libraries work from the keyboard,
+  and the first-run screens use plain English.
+- Faster scans of very large libraries.
 
 ### Fixed
 
@@ -41,7 +61,15 @@ All notable changes to Media Fixer (formerly Plex Fixer) are listed here.
 - Saving API keys no longer wipes `config.local.json` when the file cannot be read; the file is left
   as it is and Settings says so. A new `config.local.json` is created readable only by you (0600)
   from the start.
-- <!-- other 2.1.0 tasks: add your entries here -->
+- Scan Again rescans the library of the report on screen, never a folder picked earlier.
+- Fix Everything on an out-of-date report scans first; outcomes never say "nothing changed" after
+  files moved; History refreshes after every run; Stop Now ends an engine that does not answer.
+- Two clean-ups started close together can no longer write into the same holding run.
+- Names with ':' or '\\' (Finder's "Face/Off") can be moved, tidied and undone.
+- TV undo works after the drive was mounted under a new name.
+- Stable names on re-runs: initialisms like S.W.A.T., decomposed accents, lowercase downloads,
+  case-only renames, Jellyfin editions, `.default` subtitles and `.DS_Store` files no longer cause
+  churn in an already tidy library.
 
 ## Unreleased
 
@@ -62,8 +90,8 @@ All notable changes to Media Fixer (formerly Plex Fixer) are listed here.
 
 ### Changed
 
-- The unfinished command-line tools `plexfixer.intake` and `plexfixer.plexserver` are no longer
-  part of the project (their tests did not pass yet).
+- The unfinished command-line tools `plexfixer.intake` and `plexfixer.plexserver` were taken out
+  of the project until their tests passed (both are back, finished, in 2.1.0).
 - Install: `brew install --cask bryanpuckettgh/tap/media-fixer`, or download `Media-Fixer.dmg`.
 
 ## 2.0.0 — 2026-11-26

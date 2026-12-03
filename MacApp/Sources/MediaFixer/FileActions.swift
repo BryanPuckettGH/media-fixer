@@ -14,7 +14,9 @@ struct FileMenu: View {
             Button("Quick Look") { model.quickLook(relpaths: rels) }.disabled(!enabled)
             Button(rels.count > 1 ? "Copy Paths" : "Copy Path") { model.copyPaths(rels) }
             Divider()
-            Button("Move to Trash…", role: .destructive) { model.requestTrash(rels) }.disabled(!enabled || model.isBusy)
+            Button("Move to Trash…", role: .destructive) { model.requestTrash(rels) }
+                .disabled(!enabled || !model.canTrash)
+                .help(model.trashUnavailableReason ?? "")
         }
     }
 }

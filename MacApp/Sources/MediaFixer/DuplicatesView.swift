@@ -29,7 +29,7 @@ struct DuplicatesView: View {
                         Section {
                             ForEach(clear) { DuplicateCard(row: $0, order: order, sel: $sel, anchor: $anchor) }
                         } header: {
-                            header("Clear-cut duplicates", count: clear.count,
+                            header("Safe to remove", count: clear.count,
                                    subtitle: "Safe to clean up. Uncheck a copy to keep it anyway.")
                         }
                     }

@@ -241,6 +241,7 @@ struct OutcomeSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let outcome: OutcomeSummary
+    @Bindable private var mediaServer = MediaServerStore.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -262,6 +263,17 @@ struct OutcomeSheet: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .frame(maxHeight: 140)
+                }
+            }
+            if mediaServer.isConfigured, let report = model.report, !report.root.isEmpty, !model.readOnly {
+                VStack(alignment: .leading, spacing: 6) {
+                    Button("Tell \(mediaServer.serverName) to rescan") {
+                        let library = URL(fileURLWithPath: report.root)
+                        let type = report.type
+                        Task { await mediaServer.refreshAfterFix(changedSubpaths: [], library: library, type: type) }
+                    }
+                    .disabled({ if case .working = mediaServer.refresh { return true }; return false }())
+                    RefreshStatus(store: mediaServer)
                 }
             }
             HStack {

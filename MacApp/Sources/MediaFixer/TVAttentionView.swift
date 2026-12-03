@@ -62,7 +62,7 @@ struct TVAttentionView: View {
                     }
                 }
                 .listStyle(.inset)
-                .fileSelection(sel)
+                .fileSelection(sel, visible: Set(groups.flatMap { $0.items.filter(matches).map { $0.main.src ?? $0.approvalKey } }))
             }
         }
     }

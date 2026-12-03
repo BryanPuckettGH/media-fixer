@@ -73,7 +73,7 @@ struct CleanupView: View {
                 }
             }
             .listStyle(.inset)
-            .fileSelection(sel)
+            .fileSelection(sel, visible: Set(groups.flatMap { $0.rows.map(\.src) }))
         }
     }
 
@@ -109,7 +109,8 @@ private struct CleanupLine: View {
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             if row.engineWillMove {
-                IncludeToggle(isOn: includeBinding, help: "Selected: moved to the holding folder. Deselect to leave it where it is.")
+                IncludeToggle(isOn: includeBinding, help: "Checked: moved to the holding folder. Uncheck it to leave it where it is.",
+                              label: "Move \((row.src as NSString).lastPathComponent) to the holding folder")
                     .padding(.top, 2)
             } else {
                 Image(systemName: row.isSystemFile ? "eye.slash" : "minus.circle")
@@ -191,7 +192,7 @@ struct QualityView: View {
                 }
                 .width(min: 90, ideal: 120)
             }
-            .fileSelection(sel) { ids in
+            .fileSelection(sel, visible: Set(rows.map(\.id))) { ids in
                 index.filePaths(forUnits: ids.compactMap { unitOf[$0] })
             }
             .safeAreaInset(edge: .top) {
@@ -324,7 +325,8 @@ struct AttentionView: View {
             .listStyle(.inset)
             // Movie rows carry unit ids: trash the whole movie (folder or every part), not just part 1.
             // Scan-error rows ("e0", ...) are messages, not files: never trash them.
-            .fileSelection(sel) { ids in
+            .fileSelection(sel, visible: Set(lookups.map(\.id) + left.map(\.id) + skipped.map(\.id) + partials.map(\.id)
+                                             + (showAllArt || !q.isEmpty ? art : Array(art.prefix(60))).map(\.id))) { ids in
                 let errorIds = Set(index.errors.map(\.id))
                 return index.filePaths(forUnits: ids.filter { !errorIds.contains($0) })
             }

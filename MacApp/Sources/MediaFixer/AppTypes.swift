@@ -3,7 +3,7 @@ import PlexFixerKit
 
 /// The parts of the results window.
 enum ResultSection: String, CaseIterable, Identifiable, Hashable {
-    case overview, duplicates, rename, collections, cleanup, quality, attention, tvShows, history
+    case overview, duplicates, rename, collections, cleanup, quality, attention, stats, tvShows, missingEpisodes, history
     var id: String { rawValue }
 
     var title: String {
@@ -15,6 +15,8 @@ enum ResultSection: String, CaseIterable, Identifiable, Hashable {
         case .cleanup: return "Clean-up"
         case .quality: return "Quality"
         case .attention: return "Needs Attention"
+        case .stats: return "Library Stats"
+        case .missingEpisodes: return "Missing Episodes"
         case .tvShows: return "TV Shows"
         case .history: return "History & Undo"
         }
@@ -29,6 +31,8 @@ enum ResultSection: String, CaseIterable, Identifiable, Hashable {
         case .cleanup: return "sparkles"
         case .quality: return "exclamationmark.triangle"
         case .attention: return "exclamationmark.bubble"
+        case .stats: return "chart.bar"
+        case .missingEpisodes: return "list.bullet.rectangle"
         case .tvShows: return "tv"
         case .history: return "clock.arrow.circlepath"
         }
@@ -36,8 +40,8 @@ enum ResultSection: String, CaseIterable, Identifiable, Hashable {
 
     static func sections(for type: LibraryType) -> [ResultSection] {
         type == .movies
-            ? [.overview, .duplicates, .rename, .collections, .cleanup, .quality, .attention, .history]
-            : [.overview, .tvShows, .duplicates, .cleanup, .history]
+            ? [.overview, .duplicates, .rename, .collections, .cleanup, .quality, .attention, .stats, .history]
+            : [.overview, .tvShows, .duplicates, .cleanup, .attention, .missingEpisodes, .history]
     }
 }
 

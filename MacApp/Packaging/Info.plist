@@ -22,6 +22,8 @@
 	<string>Media Fixer</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Media Fixer connects to the media server you set up in Settings (Plex, Jellyfin, Emby or Kodi) on your network to ask it to rescan your library after a fix.</string>
 	<key>CFBundleShortVersionString</key>
 	<string>2.1.0</string>
 	<key>CFBundleSupportedPlatforms</key>

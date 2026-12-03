@@ -90,10 +90,27 @@ struct ResultsView: View {
             case .rename: RenameView(index: m)
             case .collections: CollectionsView(index: m)
             case .cleanup: CleanupView(index: m)
-            case .quality: QualityView(index: m)
-            case .attention: AttentionView(index: m)
+            case .quality:
+                VStack(spacing: 0) {
+                    HealthCheckView(store: model.tools)
+                        .padding(.horizontal, 16).padding(.vertical, 10)
+                    Divider()
+                    QualityView(index: m)
+                }
+            case .attention:
+                let tvItems = LibraryToolsStore.tvItemCount(m)
+                VStack(spacing: 0) {
+                    if tvItems > 0 {
+                        SplitEntryCard(store: model.tools, tvItems: tvItems)
+                            .padding(.horizontal, 16).padding(.vertical, 10)
+                        Divider()
+                    }
+                    AttentionView(index: m)
+                }
+            case .stats: LibraryStatsView(store: model.tools)
             case .history: HistoryView()
             case .tvShows: EmptyStateView(symbol: "tv", title: "This is a movie library", message: "Scan a TV Shows folder to see shows here.")
+            case .missingEpisodes: EmptyStateView(symbol: "tv", title: "This is a movie library", message: "Scan a TV Shows folder to see missing episodes.")
             }
         } else if let tv = report.tv {
             switch model.section {
@@ -101,6 +118,8 @@ struct ResultsView: View {
             case .tvShows: TVShowsView(index: tv)
             case .duplicates: TVDuplicatesView(index: tv)
             case .cleanup: TVCleanupView(index: tv)
+            case .attention: TVAttentionView(store: .shared)
+            case .missingEpisodes: MissingEpisodesView(store: .shared)
             case .history: HistoryView()
             default: TVOverviewView(index: tv)
             }
@@ -169,6 +188,11 @@ private struct Sidebar: View {
             case .tvShows: return t.shows.count
             case .duplicates: return t.plan.duplicates.count
             case .cleanup: return t.plan.junk.count + t.plan.notEpisodes.count
+            case .attention: return t.reviewCount
+            case .missingEpisodes:
+                let store = TVFeatureStore.shared
+                return store.reportDir?.standardizedFileURL == report.reportDir.standardizedFileURL
+                    ? (store.missing?.summary.missingAired ?? 0) : 0
             default: return 0
             }
         }

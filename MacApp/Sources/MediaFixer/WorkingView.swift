@@ -206,7 +206,7 @@ struct SuccessView: View {
             ("Duplicates and junk still to clean up", m.automaticCleanupCount, .cleanup),
             ("Very low quality or unreadable files", m.quality.count, .quality),
             ("Movies missing artwork", m.missingArt.count, .attention),
-            ("Movies left alone on purpose", m.leftAlone.count, .attention),
+            ("Left alone (something's in the way)", m.leftAlone.count, .attention),
         ].filter { $0.1 > 0 }
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: 8) {

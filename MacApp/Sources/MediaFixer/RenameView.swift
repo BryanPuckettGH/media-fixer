@@ -40,7 +40,7 @@ struct RenameView: View {
                 }
                 .listStyle(.inset)
                 // Rows carry unit ids: trash the movie folder, or every part of the movie.
-                .fileSelection(sel) { ids in index.filePaths(forUnits: ids) }
+                .fileSelection(sel, visible: Set(groups.flatMap { $0.rows.map(\.id) })) { ids in index.filePaths(forUnits: ids) }
             }
         }
     }
@@ -116,7 +116,8 @@ private struct RenameRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             if row.willRename {
-                IncludeToggle(isOn: includeBinding, help: "Selected: this movie gets its new name. Deselect to keep the current names.")
+                IncludeToggle(isOn: includeBinding, help: "Checked: this movie gets its new name. Uncheck it to keep the current names.",
+                              label: "Rename \(row.title)")
                     .padding(.top, 2)
             } else if row.changed {
                 Image(systemName: "lock.fill").foregroundStyle(.orange).help("Left alone: \(row.keptAsIs ?? "")").padding(.top, 2)

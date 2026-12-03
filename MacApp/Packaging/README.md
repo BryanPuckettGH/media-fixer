@@ -9,7 +9,7 @@ and optionally into a disk image to share.
 ```sh
 MacApp/scripts/build-app.sh                   # build and sign the app (staging folder)
 MacApp/scripts/build-app.sh --install         # ...and copy it to /Applications
-MacApp/scripts/build-app.sh --dmg             # ...and make dist/Media Fixer.dmg to share
+MacApp/scripts/build-app.sh --dmg             # ...and make dist/Media-Fixer*.dmg to share
 MacApp/scripts/build-app.sh --install --open  # ...and start it
 MacApp/scripts/build-app.sh --personal-fixes  # also bundle your own fixes.json (private builds only)
 ```
@@ -23,7 +23,11 @@ limit.
 - `--install` replaces `/Applications/Media Fixer.app` only if it really is Media Fixer (bundle id
   `com.southfloridamedia.mediafixer`, or `com.plexfixer.mac` from earlier builds) and is not
   running. The old copy is moved to `$PLEXFIXER_SCRATCH/packaging/previous/`, not deleted.
-- `--dmg` makes `dist/Media Fixer.dmg`: the app, an Applications shortcut, `Read Me First.txt`
+- `--dmg` makes three disk images in `dist/`: `Media-Fixer.dmg` (universal, Apple silicon and
+  Intel), `Media-Fixer-arm64.dmg` (Apple silicon only) and `Media-Fixer-x86_64.dmg` (Intel only).
+  `PLEXFIXER_ARCHS=arm64` makes only the arm64 one. Upload all three to each release under exactly
+  these names: install.sh and the in-app update check look for `Media-Fixer-<arch>.dmg` and fall
+  back to `Media-Fixer.dmg`. Each image holds the app, an Applications shortcut, `Read Me First.txt`
   (install and first-launch steps for friends) and a dark background picture with an arrow.
   Finder lays out the window, so **a Finder window opens for a few seconds**; leave it alone
   (anything dropped or pasted into it is removed again). The first time, macOS may ask whether
@@ -32,8 +36,8 @@ limit.
   privately and checked: app signature, layout, Read Me, no stray files, no quarantine flags.
 - `--personal-fixes` bundles the project's `fixes.json` (your own corrections) as the app's
   starting fixes. **Without it, no fixes file is bundled**, which is what the public download
-  must be. A personal disk image is named `Media Fixer (personal).dmg` so it can't be mistaken for
-  the public one.
+  must be. A personal disk image is named `Media Fixer (personal).dmg` (and `-arm64`, `-x86_64`) so
+  it can't be mistaken for the public one.
 
 Optional settings (environment variables):
 - `PLEXFIXER_SCRATCH` (work folder): the default is `$TMPDIR/plexfixer-build`, which macOS

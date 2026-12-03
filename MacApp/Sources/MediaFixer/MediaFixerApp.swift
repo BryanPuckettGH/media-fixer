@@ -11,12 +11,21 @@ struct MediaFixerApp: App {
         WindowGroup("Media Fixer", id: "main") {
             ContentView()
                 .environment(model)
+                .environment(model.tools)
                 .frame(minWidth: 1000, minHeight: 680)
+                .splitSheet(store: model.tools)
+                .sheet(isPresented: Binding(get: { model.intake != nil }, set: { if !$0 { model.closeIntake() } })) {
+                    if let store = model.intake { IntakeSheet(store: store) }
+                }
                 .onAppear { delegate.model = model }
         }
         .defaultSize(width: 1240, height: 820)
         .windowToolbarStyle(.unified)
-        .commands { AppCommands(model: model) }
+        .commands {
+            AppCommands(model: model)
+            UpdateCommands(model: model)
+            NfoCommands(model: model)
+        }
 
         Settings {
             SettingsView()
@@ -40,6 +49,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in self?.runDebugHooks() }
+        // Once a day at most, never while the engine runs (checkIfDue skips itself under the test hooks).
+        Task { @MainActor [weak self] in
+            for _ in 0..<100 {
+                if let m = self?.model, !m.checkingSetup { break }
+                try? await Task.sleep(nanoseconds: 100_000_000)
+            }
+            guard let m = self?.model, !m.isBusy else { return }
+            UpdateChecker.shared.checkIfDue()
+        }
     }
 
     func applicationDidBecomeActive(_ notification: Notification) {
@@ -86,7 +104,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     ///   PLEXFIXER_APP_SEARCH=<text>
     ///   PLEXFIXER_APP_SCAN=<library folder> [PLEXFIXER_APP_SCAN_TYPE=tv]
     ///   PLEXFIXER_APP_WINDOW_FILE=<file>            write the window number there
-    ///   PLEXFIXER_APP_SHOW=<settings|about|confirm-cleanup|confirm-tidy|confirm-fixAll>
+    ///   PLEXFIXER_APP_SHOW=<settings|about|setup|confirm-cleanup|confirm-tidy|confirm-fixAll|show-intake|show-split>
     private func runDebugHooks() {
         let env = ProcessInfo.processInfo.environment
         Task { @MainActor in
@@ -166,6 +184,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             case "ffprobe": model.activeSheet = .ffprobeMissing(library: "/Volumes/Movies", type: .movies)
             case "setup": model.activeSheet = .setup
             case "about": model.openWindowAction?("about")
+            case "show-intake", "intake": model.openIntake()
+            case "show-split", "split": model.tools.openSplit()
             case "welcome-folder":
                 model.setChosenFolder(URL(fileURLWithPath: env["PLEXFIXER_APP_CHOSEN"] ?? NSHomeDirectory() + "/Movies"))
             default: break
@@ -243,6 +263,9 @@ struct AppCommands: Commands {
             Button("Open a Previous Report…") { model.openPreviousReport() }
                 .keyboardShortcut("o", modifiers: [.command, .shift])
                 .disabled(model.isBusy)
+            Button("Add New Downloads…") { model.openIntake() }
+                .keyboardShortcut("d", modifiers: [.command, .shift])
+                .disabled(model.isBusy || model.intake != nil)
             Divider()
             Button("Start Over") { model.goHome() }
                 .keyboardShortcut("n", modifiers: [.command, .shift])
