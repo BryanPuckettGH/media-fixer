@@ -56,11 +56,18 @@ final class AppModel {
     var history: [HistoryRun] = []
     enum HistoryState: Equatable { case idle, loading, loaded, failed(String) }
     var historyState: HistoryState = .idle
+    /// Bumped for every history request and every report change: an answer
+    /// for an older request or another report is dropped.
+    @ObservationIgnored private var historyGeneration = 0
+    /// Why the last scan inside a multi-step job did not finish (nil when it did).
+    @ObservationIgnored private var lastScanProblem: String?
 
     var recents: [RecentLibrary] = []
     private var activity: NSObjectProtocol?
     /// Set by the window so non-view code can open other windows (About).
     @ObservationIgnored var openWindowAction: ((String) -> Void)?
+    /// Set by the window: SwiftUI's openSettings action (macOS 14+).
+    @ObservationIgnored var openSettingsAction: (() -> Void)?
 
     init() {
         let env = ProcessInfo.processInfo.environment
@@ -115,6 +122,7 @@ final class AppModel {
     }
 
     var isBusy: Bool { job != nil }
+    let busyMessage = "Media Fixer is busy. Wait for it to finish, or press Stop."
 
     // MARK: - Choosing a library
 
@@ -130,6 +138,7 @@ final class AppModel {
     }
 
     func setChosenFolder(_ url: URL, type: LibraryType? = nil) {
+        guard !isBusy else { toast = busyMessage; return }
         chosenFolder = url
         if let type { chosenType = type }
         screen = .welcome
@@ -193,6 +202,13 @@ final class AppModel {
             reportIsStale = false
             history = []
             historyState = .idle
+            historyGeneration += 1
+            // Rescan (and the Welcome screen) now mean this report's library.
+            if !loaded.root.isEmpty {
+                chosenFolder = URL(fileURLWithPath: loaded.root)
+                chosenType = loaded.type
+                suggestedType = nil
+            }
             search = ""
             if !ResultSection.sections(for: loaded.type).contains(section) { section = .overview }
             // While a job runs (a scan inside Fix Everything) the progress screen stays up.
@@ -212,11 +228,26 @@ final class AppModel {
 
     /// Starts a scan of the chosen folder (Welcome screen) or of the loaded library.
     func startScan(folder: String? = nil, type: LibraryType? = nil, noProbe: Bool = false) {
-        let library = folder ?? chosenFolder?.path ?? report?.root
-        let libType = type ?? (folder == nil && chosenFolder == nil ? report?.type : nil) ?? chosenType
+        // No folder given means "scan again": the loaded report's library and type,
+        // never a folder picked earlier for another library.
+        let library: String?
+        let libType: LibraryType
+        if let folder {
+            library = folder
+            libType = type ?? chosenType
+        } else if let report, !report.root.isEmpty {
+            library = report.root
+            libType = type ?? report.type
+        } else {
+            library = chosenFolder?.path
+            libType = type ?? chosenType
+        }
         guard let library, !library.isEmpty else { chooseFolder(); return }
         guard !readOnly else { toast = "Scanning is switched off in this test mode."; return }
+        guard !isBusy else { toast = busyMessage; return }
         guard preflightOK() else { return }
+        chosenFolder = URL(fileURLWithPath: library)
+        chosenType = libType
         let options = ScanOptions(defaults: .standard)
         if options.useProbe && !noProbe && ffprobePath == nil {
             activeSheet = .ffprobeMissing(library: library, type: libType)
@@ -243,6 +274,7 @@ final class AppModel {
         }
         let args = EngineArgs.scan(type: type, library: library, out: outDir.path, options: options,
                                    ffprobe: ffprobePath, noProbe: noProbe)
+        lastScanProblem = nil
         if standalone { start(job) }
         let exit = await run(args, label: "scan", job: job)
         if exit.succeeded {
@@ -251,10 +283,23 @@ final class AppModel {
             let reportDir = exit.done?.reportDir.map { URL(fileURLWithPath: $0) } ?? outDir
             let target = FileManager.default.fileExists(atPath: planPath) ? URL(fileURLWithPath: planPath) : reportDir
             let ok = await openReport(at: target, keepSelections: keepSelections)
+            if !ok && !standalone { lastScanProblem = "The new report could not be read." }
             if standalone { finishJob() }
             return ok
         }
-        if standalone { finishJob() }
+        if !standalone {
+            // Inside a multi-step job files may already have moved: the caller
+            // reports what happened, never "nothing was changed".
+            if exit.ffprobeMissing {
+                lastScanProblem = "ffprobe, the video checker, was not found."
+            } else if exit.interrupted || job.cancelRequested {
+                lastScanProblem = "The scan was stopped."
+            } else {
+                lastScanProblem = exit.errorMessage ?? "The scan stopped with a problem (code \(exit.code))."
+            }
+            return false
+        }
+        finishJob()
         if exit.ffprobeMissing {
             activeSheet = .ffprobeMissing(library: library, type: type)
         } else if exit.interrupted {
@@ -331,11 +376,25 @@ final class AppModel {
         activeSheet = .confirm(kind)
     }
 
-    private func writeSelectionFile(_ list: [String], name: String) -> String? {
+    /// Writes a selection list for the engine. `.success(nil)` when the list is
+    /// empty, `.failure` with a plain-English reason when it could not be saved.
+    private func writeSelectionFile(_ list: [String], name: String) -> Result<String?, SelectionSaveError> {
         do {
-            return try Selections.writeList(list, named: name, in: home.appendingPathComponent("selections"))?.path
+            return .success(try Selections.writeList(list, named: name, in: home.appendingPathComponent("selections"))?.path)
         } catch {
-            alert = AlertInfo(title: "Your choices could not be saved", message: error.localizedDescription)
+            return .failure(SelectionSaveError(message: error.localizedDescription))
+        }
+    }
+
+    /// Fail closed: the path to pass the engine, or nil after telling the user that
+    /// their choices could not be saved. Without the file a run with --yes would
+    /// also move or rename what the user said to keep, so callers must stop.
+    private func selectionFileOrStop(_ list: [String], name: String) -> String?? {
+        switch writeSelectionFile(list, name: name) {
+        case .success(let path): return .some(path)
+        case .failure(let err):
+            alert = AlertInfo(title: "Your choices could not be saved",
+                              message: "Media Fixer did not start, so nothing was changed.\n\n\(err.message)")
             return nil
         }
     }
@@ -348,23 +407,23 @@ final class AppModel {
         let args: [String]
         switch (report.type, kind) {
         case (.tv, _):
-            args = EngineArgs.apply(type: .tv, report: report.reportDir.path, yes: false,
-                                    excludeFile: writeSelectionFile(selections.excludeList + selections.leaveAloneList, name: "tv exclude"))
+            guard let exclude = selectionFileOrStop(selections.excludeList + selections.leaveAloneList, name: "tv exclude") else { return }
+            args = EngineArgs.apply(type: .tv, report: report.reportDir.path, yes: false, excludeFile: exclude)
         case (.movies, .tidy):
-            args = EngineArgs.tidy(report: report.reportDir.path, yes: false,
-                                   leaveAloneFile: writeSelectionFile(selections.leaveAloneList, name: "leave alone"))
+            guard let leave = selectionFileOrStop(selections.leaveAloneList, name: "leave alone") else { return }
+            args = EngineArgs.tidy(report: report.reportDir.path, yes: false, leaveAloneFile: leave)
         case (.movies, .artwork):
             args = EngineArgs.artworkFetch(report: report.reportDir.path, yes: false)
         case (.movies, .duplicates):
-            args = EngineArgs.apply(report: report.reportDir.path, yes: false,
-                                    excludeFile: writeSelectionFile(selections.excludeList, name: "exclude"), only: ["duplicate"])
+            guard let exclude = selectionFileOrStop(selections.excludeList, name: "exclude") else { return }
+            args = EngineArgs.apply(report: report.reportDir.path, yes: false, excludeFile: exclude, only: ["duplicate"])
         case (.movies, .cleanup):
-            args = EngineArgs.apply(report: report.reportDir.path, yes: false,
-                                    excludeFile: writeSelectionFile(selections.excludeList, name: "exclude"),
+            guard let exclude = selectionFileOrStop(selections.excludeList, name: "exclude") else { return }
+            args = EngineArgs.apply(report: report.reportDir.path, yes: false, excludeFile: exclude,
                                     only: ["junk", "sample", "leftover"])
         case (.movies, _):
-            args = EngineArgs.apply(report: report.reportDir.path, yes: false,
-                                    excludeFile: writeSelectionFile(selections.excludeList, name: "exclude"))
+            guard let exclude = selectionFileOrStop(selections.excludeList, name: "exclude") else { return }
+            args = EngineArgs.apply(report: report.reportDir.path, yes: false, excludeFile: exclude)
         }
         self.job = job
         Task {
@@ -397,11 +456,11 @@ final class AppModel {
     }
 
     private func performCleanUp(_ report: LoadedReport, only: [String], title: String, kind: FixKind) async {
+        guard let exclude = selectionFileOrStop(selections.excludeList, name: "exclude") else { return }
         let job = Job(kind: .cleanup, title: title,
                       steps: [kind == .duplicates ? "Move duplicate copies to the holding folder" : "Move junk, samples and leftovers to the holding folder"])
         start(job)
         job.begin(step: 0)
-        let exclude = writeSelectionFile(selections.excludeList, name: "exclude")
         let exit = await run(EngineArgs.apply(report: report.reportDir.path, yes: true, excludeFile: exclude, only: only),
                              label: kind == .duplicates ? "duplicates" : "clean-up", job: job)
         job.finish(step: 0, ok: exit.succeeded)
@@ -410,6 +469,7 @@ final class AppModel {
         let outcome = outcome(from: exit, kind: .cleanup)
         activeSheet = .outcome(summary(for: outcome, exit: exit,
                                        title: kind == .duplicates ? "Duplicates removed" : "Clean-up finished", offerRescan: true))
+        historyChanged()
         notify(kind == .duplicates ? "Duplicates removed" : "Clean-up finished", outcome.headline)
     }
 
@@ -437,7 +497,26 @@ final class AppModel {
         notify("Artwork download finished", lines[0])
     }
 
+    /// A multi-step job ended early (a scan did not finish, or Stop was pressed):
+    /// shows what was done so far, never "nothing was changed".
+    private func showUnfinished(title: String, lines: [String], runDir: String?, logURL: URL?) {
+        var all = lines.filter { !$0.isEmpty }
+        all.append("Nothing was deleted. Every change can be undone from History & Undo.")
+        let holding = runDir ?? report.flatMap { $0.holdingDir.isEmpty ? nil : $0.holdingDir }
+        activeSheet = .outcome(OutcomeSummary(title: title, symbol: "exclamationmark.triangle.fill", ok: false,
+                                              lines: all, runDir: holding, logURL: logURL, offerRescan: true))
+        historyChanged()
+    }
+
+    /// "The final check scan did not finish" plus why.
+    private func scanProblemLine(_ lead: String) -> String {
+        guard let p = lastScanProblem, !p.isEmpty else { return lead }
+        return "\(lead) \(p)"
+    }
+
     private func performTidy(_ report: LoadedReport) async {
+        // Save the choices before anything starts (they survive the rescans below).
+        guard let leave = selectionFileOrStop(selections.leaveAloneList, name: "leave alone") else { return }
         let stale = reportIsStale
         var steps = ["Rename and organize your movies", "Scan again to check the result"]
         if stale { steps.insert("Scan again (the library changed since this report)", at: 0) }
@@ -447,128 +526,203 @@ final class AppModel {
         var current = report
         if stale {
             job.begin(step: step)
-            guard await runScan(library: report.root, type: .movies, noProbe: false, job: job, standalone: false,
-                                keepSelections: true), let fresh = self.report else {
-                job.finish(step: step, ok: false); finishJob(); return
+            let scanned = await runScan(library: report.root, type: .movies, noProbe: false, job: job, standalone: false,
+                                        keepSelections: true)
+            guard scanned, let fresh = self.report, !job.cancelRequested else {
+                job.finish(step: step, ok: false)
+                finishJob()
+                showUnfinished(title: job.cancelRequested ? "Stopped" : "The scan did not finish",
+                               lines: [scanProblemLine("Media Fixer scans the library again before renaming, and that scan did not finish."),
+                                       "Nothing was renamed."],
+                               runDir: nil, logURL: job.logURL)
+                return
             }
             current = fresh
             job.finish(step: step, ok: true)
             step += 1
         }
         job.begin(step: step)
-        let leave = writeSelectionFile(selections.leaveAloneList, name: "leave alone")
         let exit = await run(EngineArgs.tidy(report: current.reportDir.path, yes: true, leaveAloneFile: leave),
                              label: "tidy", job: job)
         job.finish(step: step, ok: exit.succeeded)
         reportIsStale = true
         let outcome = outcome(from: exit, kind: .tidy)
-        if exit.succeeded || exit.done != nil {
+        var extra: [String] = []
+        if (exit.succeeded || exit.done != nil) && !job.cancelRequested {
             step += 1
             job.begin(step: step)
             let ok = await runScan(library: current.root, type: .movies, noProbe: false, job: job, standalone: false)
             job.finish(step: step, ok: ok)
+            if !ok { extra.append(scanProblemLine("The final check scan did not finish.")) }
         }
         finishJob()
-        activeSheet = .outcome(summary(for: outcome, exit: exit, title: "Rename & organize finished", offerRescan: reportIsStale))
+        activeSheet = .outcome(summary(for: outcome, exit: exit, title: "Rename & organize finished", offerRescan: reportIsStale,
+                                       extraLast: extra))
+        historyChanged()
         notify("Rename & organize finished", outcome.headline)
     }
 
     private func performFixEverything(_ report: LoadedReport) async {
-        let job = Job(kind: .fixAll, title: "Fixing everything", steps: [
+        // Save the choices before anything starts (they survive the rescans below).
+        guard let exclude = selectionFileOrStop(selections.excludeList, name: "exclude"),
+              let leave = selectionFileOrStop(selections.leaveAloneList, name: "leave alone") else { return }
+        let stale = reportIsStale
+        var titles = [
             "Clean up duplicates, junk and samples",
             "Scan again",
             "Rename and organize your movies",
             "Scan again to check the result",
-        ])
+        ]
+        if stale { titles.insert("Scan again (the library changed since this report)", at: 0) }
+        let job = Job(kind: .fixAll, title: "Fixing everything", steps: titles)
         start(job)
         var lines: [String] = []
+        var lastRunDir: String?
+        var step = 0
+        var current = report
+
+        // 0. The library changed since this report: scan first, then clean up from the fresh plan.
+        if stale {
+            job.begin(step: step)
+            let scanned = await runScan(library: report.root, type: .movies, noProbe: false, job: job, standalone: false,
+                                        keepSelections: true)
+            guard scanned, let fresh = self.report, !job.cancelRequested else {
+                job.finish(step: step, ok: false)
+                finishJob()
+                showUnfinished(title: job.cancelRequested ? "Stopped" : "The scan did not finish",
+                               lines: [scanProblemLine("Media Fixer scans the library again before fixing, and that scan did not finish."),
+                                       "Nothing was moved or renamed."],
+                               runDir: nil, logURL: job.logURL)
+                return
+            }
+            current = fresh
+            job.finish(step: step, ok: true)
+            step += 1
+        }
 
         // 1. Clean up
-        job.begin(step: 0)
-        let cleanupCount = report.movies.map { $0.automaticCleanupCount - excludedAutomaticCount($0) } ?? 0
-        if cleanupCount > 0 && !reportIsStale {
-            let exclude = writeSelectionFile(selections.excludeList, name: "exclude")
-            let exit = await run(EngineArgs.apply(report: report.reportDir.path, yes: true, excludeFile: exclude),
+        job.begin(step: step)
+        let cleanupCount = current.movies.map { $0.automaticCleanupCount - excludedAutomaticCount($0) } ?? 0
+        let cleanedUp = cleanupCount > 0
+        if cleanedUp {
+            let exit = await run(EngineArgs.apply(report: current.reportDir.path, yes: true, excludeFile: exclude),
                                  label: "clean-up", job: job)
             reportIsStale = true
             let o = outcome(from: exit, kind: .cleanup)
             lines.append(o.headline)
+            lastRunDir = o.runDir ?? exit.done?.runDir ?? lastRunDir
             guard exit.succeeded, !job.cancelRequested else {
-                job.finish(step: 0, ok: false)
+                job.finish(step: step, ok: false)
                 finishJob()
-                activeSheet = .outcome(summary(for: o, exit: exit, title: exit.interrupted ? "Stopped" : "The clean-up had problems",
+                activeSheet = .outcome(summary(for: o, exit: exit, title: exit.interrupted || job.cancelRequested ? "Stopped" : "The clean-up had problems",
                                                offerRescan: true, extraFirst: ["Media Fixer stopped before renaming anything."]))
+                historyChanged()
                 return
             }
         } else {
             lines.append("Nothing needed cleaning up.")
         }
-        job.finish(step: 0, ok: true)
+        job.finish(step: step, ok: true)
+        step += 1
 
-        // 2. Scan again
-        job.begin(step: 1)
-        guard await runScan(library: report.root, type: .movies, noProbe: false, job: job, standalone: false,
-                            keepSelections: true), let fresh = self.report, !job.cancelRequested else {
-            job.finish(step: 1, ok: false); finishJob(); return
+        // 2. Scan again (not needed when nothing moved since the scan in step 0)
+        job.begin(step: step)
+        if cleanedUp || !stale {
+            let scanned = await runScan(library: current.root, type: .movies, noProbe: false, job: job, standalone: false,
+                                        keepSelections: true)
+            guard scanned, let fresh = self.report, !job.cancelRequested else {
+                job.finish(step: step, ok: false)
+                finishJob()
+                showUnfinished(title: job.cancelRequested ? "Stopped" : "The scan did not finish",
+                               lines: lines + [scanProblemLine("The scan after the clean-up did not finish."),
+                                               "Nothing was renamed."],
+                               runDir: lastRunDir, logURL: job.logURL)
+                return
+            }
+            current = fresh
         }
-        job.finish(step: 1, ok: true)
+        job.finish(step: step, ok: true)
+        step += 1
 
         // 3. Rename & organize
-        job.begin(step: 2)
-        if fresh.movies?.layout.contains(where: { $0.willRename && !selections.leaveAlone.contains($0.id) }) == true {
-            let leave = writeSelectionFile(selections.leaveAloneList, name: "leave alone")
-            let exit = await run(EngineArgs.tidy(report: fresh.reportDir.path, yes: true, leaveAloneFile: leave),
+        job.begin(step: step)
+        if current.movies?.layout.contains(where: { $0.willRename && !selections.leaveAlone.contains($0.id) }) == true {
+            let exit = await run(EngineArgs.tidy(report: current.reportDir.path, yes: true, leaveAloneFile: leave),
                                  label: "tidy", job: job)
             reportIsStale = true
             let o = outcome(from: exit, kind: .tidy)
             lines.append(o.headline)
+            lastRunDir = o.runDir ?? exit.done?.runDir ?? lastRunDir
             guard exit.succeeded, !job.cancelRequested else {
-                job.finish(step: 2, ok: false)
+                job.finish(step: step, ok: false)
                 finishJob()
-                activeSheet = .outcome(summary(for: o, exit: exit, title: exit.interrupted ? "Stopped" : "Renaming had problems",
-                                               offerRescan: true, extraFirst: lines))
+                activeSheet = .outcome(summary(for: o, exit: exit, title: exit.interrupted || job.cancelRequested ? "Stopped" : "Renaming had problems",
+                                               offerRescan: true, extraFirst: Array(lines.dropLast())))
+                historyChanged()
                 return
             }
         } else {
             lines.append("No names needed changing.")
         }
-        job.finish(step: 2, ok: true)
+        job.finish(step: step, ok: true)
+        step += 1
 
         // 4. Scan again
-        job.begin(step: 3)
-        let ok = await runScan(library: fresh.root, type: .movies, noProbe: false, job: job, standalone: false)
-        job.finish(step: 3, ok: ok)
+        job.begin(step: step)
+        let ok = await runScan(library: current.root, type: .movies, noProbe: false, job: job, standalone: false)
+        job.finish(step: step, ok: ok)
         finishJob()
+        historyChanged()
         if ok {
             finalSummary = lines
             screen = .success
             notify("Your library is tidy", lines.joined(separator: " "))
+        } else {
+            showUnfinished(title: job.cancelRequested ? "Stopped" : "The final check scan did not finish",
+                           lines: lines + [scanProblemLine("The final check scan did not finish.")],
+                           runDir: lastRunDir, logURL: job.logURL)
         }
     }
 
     private func performTVApply(_ report: LoadedReport) async {
+        guard let exclude = selectionFileOrStop(selections.excludeList + selections.leaveAloneList, name: "tv exclude") else { return }
         let job = Job(kind: .fixAll, title: "Fixing your TV shows", steps: ["Rename episodes and move duplicates and junk", "Scan again to check the result"])
         start(job)
         job.begin(step: 0)
-        let exclude = writeSelectionFile(selections.excludeList + selections.leaveAloneList, name: "tv exclude")
         let exit = await run(EngineArgs.apply(type: .tv, report: report.reportDir.path, yes: true, excludeFile: exclude),
                              label: "tv apply", job: job)
         job.finish(step: 0, ok: exit.succeeded)
         reportIsStale = true
         let o = outcome(from: exit, kind: .tv)
-        if exit.succeeded {
+        var extra: [String] = []
+        if exit.succeeded && !job.cancelRequested {
             job.begin(step: 1)
             let ok = await runScan(library: report.root, type: .tv, noProbe: false, job: job, standalone: false)
             job.finish(step: 1, ok: ok)
+            if !ok { extra.append(scanProblemLine("The final check scan did not finish.")) }
         }
         finishJob()
-        activeSheet = .outcome(summary(for: o, exit: exit, title: "TV shows fixed", offerRescan: reportIsStale))
+        activeSheet = .outcome(summary(for: o, exit: exit, title: "TV shows fixed", offerRescan: reportIsStale, extraLast: extra))
+        historyChanged()
         notify("TV shows fixed", o.headline)
     }
 
     // MARK: - History & undo
 
+    /// After a run: the History list is out of date. Reload it now when it is on
+    /// screen, otherwise when History is next shown.
+    private func historyChanged() {
+        if screen == .results && section == .history {
+            loadHistory()
+        } else {
+            historyGeneration += 1
+            historyState = .idle
+        }
+    }
+
     func loadHistory() {
+        historyGeneration += 1
+        let generation = historyGeneration
         guard let report, let paths, !readOnly else {
             historyState = readOnly ? .failed("History is switched off in this test mode.") : .idle
             return
@@ -578,9 +732,13 @@ final class AppModel {
             return
         }
         historyState = .loading
-        let proc = makeProcess(EngineArgs.history(library: report.root), label: "history", paths: paths)
+        let reportID = report.id
+        let root = report.root
+        let proc = makeProcess(EngineArgs.history(library: root), label: "history", paths: paths)
         Task {
             let result = await Task.detached { proc.runCollecting(timeout: 60) }.value
+            // Drop an answer for an older request or for another library.
+            guard generation == self.historyGeneration, self.report?.id == reportID, self.report?.root == root else { return }
             guard let exit = result.exit else {
                 self.historyState = .failed("Media Fixer could not read the history.")
                 return
@@ -674,9 +832,21 @@ final class AppModel {
 
     func cancelJob() {
         guard let job else { return }
+        if !job.cancelRequested { job.cancelRequestedAt = Date() }
         job.cancelRequested = true
         // A scan changes nothing, so it may be stopped hard if it does not answer.
         job.process?.interrupt(escalateAfter: job.changesFiles ? nil : 8)
+    }
+
+    /// Seconds after Stop before "Stop Now" is offered.
+    static let forceStopDelay: TimeInterval = 10
+
+    /// "Stop Now": the engine did not answer Stop, so end it hard (SIGTERM).
+    /// The user was warned that the file being moved right now may be left half-way.
+    func forceStopJob() {
+        guard let job, job.cancelRequested else { return }
+        job.cancelRequestedAt = Date()
+        job.process?.terminate()
     }
 
     /// For quitting: stop a scan; refuse while files are being moved.
@@ -701,7 +871,7 @@ final class AppModel {
     }
 
     private func summary(for o: RunOutcome, exit: EngineExit, title: String, offerRescan: Bool,
-                         extraFirst: [String] = []) -> OutcomeSummary {
+                         extraFirst: [String] = [], extraLast: [String] = []) -> OutcomeSummary {
         var lines = extraFirst
         lines.append(o.headline)
         if o.interrupted { lines.append("It was stopped early. Everything done so far is on the undo list.") }
@@ -711,6 +881,7 @@ final class AppModel {
         if !exit.succeeded && !exit.interrupted {
             lines.append(exit.errorMessage ?? "The engine stopped with a problem (code \(exit.code)).")
         }
+        lines.append(contentsOf: extraLast)
         lines.append("Nothing was deleted. Every change can be undone from History & Undo.")
         return OutcomeSummary(title: title, symbol: exit.succeeded ? "checkmark.circle.fill" : "exclamationmark.triangle.fill",
                               ok: exit.succeeded, lines: lines, details: Array(o.failed.prefix(50)),
@@ -785,18 +956,52 @@ final class AppModel {
         NSPasteboard.general.setString(text, forType: .string)
     }
 
+    /// Why Move to Trash is not available right now (nil when it is).
+    var trashUnavailableReason: String? {
+        if !canTouchFiles { return "The library folder can't be found right now." }
+        if isBusy { return busyMessage }
+        // After a fix the report's paths may point at different files.
+        if reportIsStale { return "Scan again first: the library changed since this report." }
+        return nil
+    }
+
+    var canTrash: Bool { trashUnavailableReason == nil }
+
+    /// True once anything ran on this library after the loaded report's scan
+    /// (a fix in this session, or a run in History newer than the scan).
+    var hasRunsSinceScan: Bool {
+        if reportIsStale { return true }
+        guard let scanned = report?.createdAt else { return false }
+        return history.contains { ($0.date ?? .distantPast) > scanned }
+    }
+
     func requestTrash(_ relpaths: [String]) {
-        guard canTouchFiles, !isBusy else { toast = "Not available right now."; return }
-        let existing = relpaths.filter { rel in absoluteURL(rel).map { FileManager.default.fileExists(atPath: $0.path) } ?? false }
-        guard !existing.isEmpty else { toast = "That file is not there any more."; return }
-        pendingTrash = TrashRequest(relpaths: existing)
+        if let why = trashUnavailableReason { toast = why; return }
+        guard let root = report?.root, !root.isEmpty else { return }
+        // Resolve now, and only to items strictly inside the library folder.
+        var items: [(rel: String, url: URL)] = []
+        var refused = 0
+        for rel in relpaths {
+            guard let url = LibraryPath.resolveOnDisk(rel, root: root) else { refused += 1; continue }
+            if FileManager.default.fileExists(atPath: url.path) { items.append((rel, url)) }
+        }
+        guard !items.isEmpty else {
+            toast = refused > 0 ? "That item is not inside the library folder, so it was left alone." : "That file is not there any more."
+            return
+        }
+        pendingTrash = TrashRequest(root: root, items: items)
     }
 
     func performTrash(_ req: TrashRequest) {
         pendingTrash = nil
+        // Check again: the report or the library may have changed while the alert was up.
+        guard canTrash, report?.root == req.root else {
+            toast = trashUnavailableReason ?? "The library changed. Nothing was moved to the Trash."
+            return
+        }
         var done = 0, failed = 0
-        for rel in req.relpaths {
-            guard let url = absoluteURL(rel) else { continue }
+        for (rel, url) in req.items {
+            guard LibraryPath.resolveOnDisk(rel, root: req.root) == url else { failed += 1; continue }
             do {
                 try FileManager.default.trashItem(at: url, resultingItemURL: nil)
                 trashed.insert(rel); done += 1
@@ -824,6 +1029,23 @@ final class AppModel {
     func openLog(_ url: URL?) {
         guard let url else { return }
         NSWorkspace.shared.open(url)
+    }
+
+    /// Re-checks once (off the main thread, debounced) whether the library drive is connected.
+    @ObservationIgnored private var reachabilityTask: Task<Void, Never>?
+    @ObservationIgnored private var lastReachabilityCheck = Date.distantPast
+
+    func refreshReachabilitySoon() {
+        guard report != nil else { return }
+        reachabilityTask?.cancel()
+        reachabilityTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            guard !Task.isCancelled, let self, let report = self.report else { return }
+            // At most once every few seconds (switching apps quickly fires this often).
+            guard Date().timeIntervalSince(self.lastReachabilityCheck) > 3 else { return }
+            self.lastReachabilityCheck = Date()
+            await report.refreshReachabilityInBackground()
+        }
     }
 
     func goHome() {

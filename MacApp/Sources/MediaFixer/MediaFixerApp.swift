@@ -43,8 +43,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidBecomeActive(_ notification: Notification) {
-        // Re-check once whether the library drive is connected (never on every redraw).
-        Task { @MainActor in self.model?.report?.refreshReachability() }
+        // Re-check whether the library drive is connected: never on every redraw,
+        // never on the main thread (a sleeping network drive can take seconds), debounced.
+        Task { @MainActor in self.model?.refreshReachabilitySoon() }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
@@ -66,6 +67,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let url = urls.first else { return }
         Task { @MainActor in
             guard let model = self.model else { return }
+            // Never switch libraries under a running job.
+            guard !model.isBusy else { model.toast = model.busyMessage; return }
             var isDir: ObjCBool = false
             FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir)
             if url.lastPathComponent.hasSuffix(".json") || FileManager.default.fileExists(atPath: url.appendingPathComponent("plan.json").path)
@@ -154,7 +157,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             #endif
             switch env["PLEXFIXER_APP_SHOW"] {
-            case "settings": NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+            case "settings":
+                // sendAction(showSettingsWindow:) does nothing on macOS 14+: use SwiftUI's openSettings.
+                if let open = model.openSettingsAction { open() } else { NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil) }
             case "confirm-cleanup": model.activeSheet = .confirm(.cleanup)
             case "confirm-tidy": model.activeSheet = .confirm(.tidy)
             case "confirm-fixAll": model.activeSheet = .confirm(.fixAll)
@@ -255,7 +260,7 @@ struct AppCommands: Commands {
             Button("Clean Up…") { model.requestFix(.cleanup) }
                 .keyboardShortcut("k", modifiers: [.command, .shift])
                 .disabled(model.report?.type != .movies || model.readiness(for: .cleanup) != .ok)
-            Button("Rename Only…") { model.requestFix(.tidy) }
+            Button("Rename & Organize…") { model.requestFix(.tidy) }
                 .keyboardShortcut("t", modifiers: [.command, .shift])
                 .disabled(model.report?.type != .movies || model.readiness(for: .tidy) != .ok)
             Button("Fix Everything…") { model.requestFix(.fixAll) }

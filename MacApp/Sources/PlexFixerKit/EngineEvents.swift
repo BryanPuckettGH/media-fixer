@@ -116,16 +116,64 @@ public enum EventParser {
     }
 
     /// Splits a byte buffer into complete lines. Returns the lines and keeps
-    /// the unfinished tail in `buffer`.
+    /// the unfinished tail in `buffer`. One pass over the buffer (memchr) and
+    /// one removal at the end, so a very long line costs linear time.
     public static func takeLines(from buffer: inout Data) -> [Data] {
+        var scanned = 0
+        return takeLines(from: &buffer, scannedUpTo: &scanned)
+    }
+
+    /// Like `takeLines(from:)`, but skips the first `scanned` bytes, which an
+    /// earlier call already searched without finding a newline. On return
+    /// `scanned` is the length of the kept tail (all of it searched), so a
+    /// 6 MB line that arrives in small chunks is still searched only once.
+    public static func takeLines(from buffer: inout Data, scannedUpTo scanned: inout Int) -> [Data] {
         var lines: [Data] = []
-        while let nl = buffer.firstIndex(of: 0x0A) {
-            var line = buffer[buffer.startIndex..<nl]
-            if line.last == 0x0D { line = line.dropLast() }
-            lines.append(Data(line))
-            buffer.removeSubrange(buffer.startIndex...nl)
+        let count = buffer.count
+        guard count > 0 else { scanned = 0; return lines }
+        var consumed = 0
+        buffer.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
+            guard let base = raw.baseAddress else { return }
+            var lineStart = 0
+            var pos = min(max(scanned, 0), count)
+            while pos < count {
+                guard let hit = memchr(base + pos, 0x0A, count - pos) else { break }
+                let nl = base.distance(to: UnsafeRawPointer(hit))
+                var end = nl
+                if end > lineStart && raw[end - 1] == 0x0D { end -= 1 }
+                lines.append(Data(bytes: base + lineStart, count: end - lineStart))
+                lineStart = nl + 1
+                pos = lineStart
+            }
+            consumed = lineStart
         }
+        if consumed > 0 {
+            let start = buffer.startIndex
+            buffer.removeSubrange(start..<(start + consumed))
+        }
+        scanned = buffer.count
         return lines
+    }
+}
+
+/// Collects stdout chunks and hands back complete lines, remembering how far
+/// it has already looked for a newline.
+public struct LineSplitter {
+    public private(set) var buffer = Data()
+    private var scanned = 0
+
+    public init() {}
+
+    /// Adds a chunk and returns every line it completes (without the newline).
+    public mutating func append(_ chunk: Data) -> [Data] {
+        buffer.append(chunk)
+        return EventParser.takeLines(from: &buffer, scannedUpTo: &scanned)
+    }
+
+    /// The unfinished last line at EOF, if any.
+    public mutating func finish() -> Data? {
+        defer { buffer = Data(); scanned = 0 }
+        return buffer.isEmpty ? nil : buffer
     }
 }
 

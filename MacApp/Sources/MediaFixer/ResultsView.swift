@@ -15,8 +15,10 @@ struct ResultsView: View {
                     .navigationSplitViewColumnWidth(min: 220, ideal: 250, max: 320)
             } detail: {
                 VStack(spacing: 0) {
-                    banners(report)
-                    Divider()
+                    if hasBanners(report) {
+                        banners(report)
+                        Divider()
+                    }
                     detail(report)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
@@ -42,7 +44,17 @@ struct ResultsView: View {
     }
 
     private var searchPrompt: String {
-        model.report?.type == .tv ? "Search shows and episodes" : "Search movies (x men finds X-Men)"
+        model.report?.type == .tv ? "Search shows and episodes" : "Search movies"
+    }
+
+    /// The "Nothing changes until…" promise shows only on Overview, and only
+    /// while nothing has run on this library since the scan.
+    private var showsPromise: Bool {
+        !model.reportIsStale && model.section == .overview && !model.hasRunsSinceScan
+    }
+
+    private func hasBanners(_ report: LoadedReport) -> Bool {
+        model.reportIsStale || showsPromise || (!report.libraryReachable && !model.readOnly)
     }
 
     @ViewBuilder
@@ -52,11 +64,11 @@ struct ResultsView: View {
                 Banner(symbol: "arrow.clockwise.circle.fill",
                        text: "Your library changed since this report was made. Scan again to see it as it is now.",
                        tint: .orange, buttonTitle: model.readOnly ? nil : "Scan Again") { model.startScan() }
-            } else {
+            } else if showsPromise {
                 Banner(symbol: "eye",
                        text: report.type == .tv
                            ? "Nothing changes until you press Fix Everything. Everything can be undone."
-                           : "Nothing changes until you press a button like Remove Duplicates, Clean Up, Rename or Fix Everything. Everything can be undone.",
+                           : "Nothing changes until you press a button like Remove Duplicates, Clean Up, Rename & Organize or Fix Everything. Everything can be undone.",
                        tint: .blue)
             }
             if !report.libraryReachable && !model.readOnly {
@@ -129,10 +141,11 @@ private struct Sidebar: View {
                     .buttonStyle(.plain)
                     .foregroundStyle(Color.accentColor)
                     .disabled(model.isBusy)
-                Button { model.openFullReport() } label: { Label("Open Full Report", systemImage: "safari") }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(Color.accentColor)
-                    .disabled(report.reportHTML == nil)
+                if report.reportHTML != nil {
+                    Button { model.openFullReport() } label: { Label("Open Full Report", systemImage: "safari") }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(Color.accentColor)
+                }
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 12)
@@ -145,7 +158,7 @@ private struct Sidebar: View {
             case .duplicates: return m.duplicates.count
             case .rename: return m.layout.filter(\.willRename).count
             case .collections: return m.collections.count
-            case .cleanup: return m.cleanupGroups.reduce(0) { $0 + $1.rows.filter(\.engineWillMove).count }
+            case .cleanup: return model.cleanupRowsToMove(m).count
             case .quality: return m.quality.count
             case .attention: return m.needsLookup.count + m.skipped.count + m.partials.count + m.errors.count + m.leftAlone.count
             default: return 0
@@ -178,7 +191,7 @@ private struct ResultsToolbar: ToolbarContent {
                     .labelStyle(.titleAndIcon)
                     .help(help(.cleanup, "Move only junk files, samples and leftovers to the holding folder"))
                     .disabled(model.readiness(for: .cleanup) != .ok)
-                Button { model.requestFix(.tidy) } label: { Label("Rename", systemImage: "character.cursor.ibeam") }
+                Button { model.requestFix(.tidy) } label: { Label("Rename & Organize", systemImage: "character.cursor.ibeam") }
                     .labelStyle(.titleAndIcon)
                     .help(help(.tidy, "Only rename and organize. Nothing is moved to holding."))
                     .disabled(model.readiness(for: .tidy) != .ok)
@@ -194,7 +207,9 @@ private struct ResultsToolbar: ToolbarContent {
                 Button("Show Library in Finder") { model.showLibraryInFinder() }
                 Button("Show Selected in Finder") { model.revealSelected() }
                     .disabled(model.selectedPaths.isEmpty)
-                Button("Open Full Report") { model.openFullReport() }.disabled(report.reportHTML == nil)
+                if report.reportHTML != nil {
+                    Button("Open Full Report") { model.openFullReport() }
+                }
                 Button("Show Report Folder in Finder") { NSWorkspace.shared.activateFileViewerSelecting([report.reportDir]) }
                 Divider()
                 Button("History & Undo") { model.section = .history }

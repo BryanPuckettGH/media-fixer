@@ -4,6 +4,7 @@ import SwiftUI
 struct ContentView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         @Bindable var model = model
@@ -21,7 +22,10 @@ struct ContentView: View {
             }
         }
         .animation(.easeInOut(duration: 0.2), value: model.screen)
-        .onAppear { model.openWindowAction = { id in openWindow(id: id) } }
+        .onAppear {
+            model.openWindowAction = { id in openWindow(id: id) }
+            model.openSettingsAction = { openSettings() }
+        }
         .overlay(alignment: .bottom) { ToastView() }
         .sheet(item: $model.activeSheet, onDismiss: {
             Task { @MainActor in

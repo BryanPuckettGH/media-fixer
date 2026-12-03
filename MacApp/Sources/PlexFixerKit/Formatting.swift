@@ -66,3 +66,35 @@ public enum SearchKey {
         return q.isEmpty || key.contains(q)
     }
 }
+
+/// Safe paths inside the library folder (for Trash and other direct file actions).
+public enum LibraryPath {
+    /// The absolute URL of `rel` inside `root`, or nil when `rel` could point
+    /// anywhere else: empty, absolute, with a "." or ".." part, the library
+    /// folder itself, or (after tidying the path) outside the library folder.
+    public static func resolve(_ rel: String, root: String) -> URL? {
+        guard !rel.isEmpty, !rel.hasPrefix("/") else { return nil }
+        let parts = rel.split(separator: "/", omittingEmptySubsequences: false)
+        for part in parts where part == "." || part == ".." { return nil }
+        guard !parts.allSatisfy({ $0.isEmpty }) else { return nil }
+        let rootURL = URL(fileURLWithPath: root, isDirectory: true).standardizedFileURL
+        var rootPath = rootURL.path
+        guard !root.isEmpty, root.hasPrefix("/"), rootPath != "/" else { return nil }
+        while rootPath.count > 1 && rootPath.hasSuffix("/") { rootPath.removeLast() }
+        let url = rootURL.appendingPathComponent(rel).standardizedFileURL
+        var path = url.path
+        while path.count > 1 && path.hasSuffix("/") { path.removeLast() }
+        guard path != rootPath, path.hasPrefix(rootPath + "/") else { return nil }
+        return URL(fileURLWithPath: path)
+    }
+
+    /// `resolve`, plus a check on disk that the folder holding the item does
+    /// not lead outside the library through a symbolic link.
+    public static func resolveOnDisk(_ rel: String, root: String) -> URL? {
+        guard let url = resolve(rel, root: root) else { return nil }
+        let realRoot = URL(fileURLWithPath: root).resolvingSymlinksInPath().standardizedFileURL.path
+        let realParent = url.deletingLastPathComponent().resolvingSymlinksInPath().standardizedFileURL.path
+        guard realParent == realRoot || realParent.hasPrefix(realRoot + "/") else { return nil }
+        return url
+    }
+}
