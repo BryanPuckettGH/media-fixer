@@ -211,7 +211,7 @@ class ApplyAndUndoTests(ApplyTestBase):
                 os.kill(os.getpid(), signal.SIGINT)     # Ctrl-C arrives during this move
             return real_rename(src, dst)
 
-        with mock.patch("plexfixer.apply.os.rename", side_effect=flaky):
+        with mock.patch("plexfixer.tidy._EXCL", False), mock.patch("plexfixer.apply.os.rename", side_effect=flaky):
             code, _ = self.apply()
         self.assertEqual(code, apply_mod.EXIT_INTERRUPTED)
         run = self.run_dirs()[0]
@@ -809,7 +809,7 @@ class SubtitleCopyTests(unittest.TestCase):
                 raise OSError(13, "Permission denied")
             return real_rename(src, dst)
         lines, out = quiet()
-        with mock.patch.object(apply_mod.os, "rename", side_effect=no_folder_back):
+        with mock.patch("plexfixer.tidy._EXCL", False), mock.patch.object(apply_mod.os, "rename", side_effect=no_folder_back):
             code = apply_mod.undo_run(run, yes=True, out=out)
         text = "\n".join(lines)
         self.assertEqual(code, apply_mod.EXIT_ERROR)
@@ -925,7 +925,7 @@ class SubtitleCopyTests(unittest.TestCase):
                 raise OSError(13, "Permission denied")
             return real_rename(src, dst)
         lines, out = quiet()
-        with mock.patch.object(apply_mod.os, "rename", side_effect=no_video_back):
+        with mock.patch("plexfixer.tidy._EXCL", False), mock.patch.object(apply_mod.os, "rename", side_effect=no_video_back):
             apply_mod.undo_run(run, yes=True, out=out)
         self.assertTrue(os.path.isfile(copied), "\n".join(lines))
         lines, out = quiet()
@@ -1015,7 +1015,7 @@ class SubtitleCopyTests(unittest.TestCase):
             real_rename(src, dst)
             if src.endswith(apply_mod.PARTIAL_SUFFIX):
                 raise OSError(60, "Operation timed out")
-        with mock.patch.object(apply_mod.os, "rename", side_effect=lost_reply):
+        with mock.patch("plexfixer.tidy._EXCL", False), mock.patch.object(apply_mod.os, "rename", side_effect=lost_reply):
             code, text = self.apply()
         self.assertEqual(code, 0, text)
         run = self.run_dir()

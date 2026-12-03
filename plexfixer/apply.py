@@ -10,8 +10,9 @@ careful about it:
   A holding folder inside the movie folder is refused (check_locations). Should
   one ever be used, it first gets a .plexignore (write_plexignore), so Plex
   leaves it out of the library; an existing .plexignore is never replaced.
-- It only uses os.rename on the same drive (never copy + delete) and never
-  overwrites anything that already exists.
+- It only renames on the same drive (never copy + delete) and never
+  overwrites anything that already exists (renamex_np(RENAME_EXCL) on macOS,
+  so even a file that appears a moment before the rename is never replaced).
 - Before the run, and again just before each move, it checks the item is
   exactly as the scan saw it (same size and date; for a folder, no new or
   changed files). Anything that changed is skipped.
@@ -973,6 +974,16 @@ class _StopFlag:
             signal.signal(signal.SIGINT, self._old)
 
 
+def _rename_excl(src: str, dst: str) -> None:
+    """Rename that never replaces anything at dst (raises FileExistsError then).
+
+    Uses tidy's renamex_np(RENAME_EXCL) on macOS; on a drive that cannot do that
+    (an SMB share) or elsewhere it checks first and then renames.
+    """
+    from .tidy import _rename           # late: tidy imports this module
+    _rename(src, dst)
+
+
 def _park(path: str, run_dir: str, rel: str) -> Optional[str]:
     """Move a file Plex Fixer made in the movie folder into the run folder (never delete)."""
     try:
@@ -984,7 +995,7 @@ def _park(path: str, run_dir: str, rel: str) -> Optional[str]:
         target, n = "{} ({})".format(base, n), n + 1
     try:
         os.makedirs(os.path.dirname(target), exist_ok=True)
-        os.rename(path, target)
+        _rename_excl(path, target)
     except OSError:
         return None
     return target
@@ -1007,7 +1018,9 @@ def _copy_subtitle(src: str, dst: str, run_dir: str, rel: str) -> Optional[str]:
         if os.path.lexists(dst):
             raise FileExistsError(17, "a file with that name appeared")
         try:
-            os.rename(tmp, dst)
+            _rename_excl(tmp, dst)
+        except FileExistsError:
+            raise
         except OSError:
             # Did the rename happen anyway (e.g. a lost network reply)?
             if (not os.path.lexists(tmp) and os.path.isfile(dst) and not os.path.islink(dst)
@@ -1084,7 +1097,7 @@ def run_moves(moves: List[Move], run_dir: str, header: Dict[str, Any],
                 os.makedirs(os.path.dirname(move.dst), exist_ok=True)
                 if os.path.lexists(move.dst):
                     raise FileExistsError(17, "the holding folder already has it")
-                os.rename(move.src, move.dst)   # only ever into this run's own folder
+                _rename_excl(move.src, move.dst)   # only ever into this run's own folder
             except OSError as exc:
                 # Did the rename happen anyway (e.g. a lost network reply)? Never when
                 # something was already there: that is someone else's file.
@@ -1803,7 +1816,7 @@ def undo_run(path: str, yes: bool = False, library: Optional[str] = None,
                     if os.path.lexists(src):
                         failed.append((rec["rel"], "something with that name appeared"))
                         continue
-                    os.rename(dst, src)
+                    _rename_excl(dst, src)
                     restored += 1
                     restored_rels.add(rec["rel"].casefold())
                     noted.add(rec)

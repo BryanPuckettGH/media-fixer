@@ -174,6 +174,20 @@ class SharedHoldingRaceTests(unittest.TestCase):
         with open(os.path.join(wanted, apply_mod.JOURNAL_NAME), "rb") as fh:
             self.assertEqual(fh.read(), b"{}\n")          # the other list is untouched
 
+    def test_movie_renames_never_replace_a_file(self):
+        os.makedirs(self.holding, exist_ok=True)
+        src = os.path.join(self.holding, "a.mkv")
+        dst = os.path.join(self.holding, "b.mkv")
+        write(src, b"mine")
+        write(dst, b"someone else's")
+        for excl in (None, False):             # renamex_np, and check-then-rename
+            with self.subTest(excl=excl), mock.patch("plexfixer.tidy._EXCL", excl):
+                with self.assertRaises(FileExistsError):
+                    apply_mod._rename_excl(src, dst)
+                with open(dst, "rb") as fh:
+                    self.assertEqual(fh.read(), b"someone else's")
+                self.assertTrue(os.path.isfile(src))
+
     def test_tv_runs_claim_their_own_folder(self):
         a = tv_apply.claim_run_dir(self.holding, NOW)
         b = tv_apply.claim_run_dir(self.holding, NOW)

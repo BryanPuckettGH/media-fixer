@@ -663,7 +663,7 @@ class ApplyEventTests(ApplyBridgeBase):
             calls.append(src)
             if len(calls) == 1 and signal.getsignal(signal.SIGINT) is not signal.default_int_handler:
                 signal.raise_signal(signum)    # the moves' stop flag is listening
-        with mock.patch.object(apply_mod.os, "rename", side_effect=rename):
+        with mock.patch("plexfixer.tidy._EXCL", False), mock.patch.object(apply_mod.os, "rename", side_effect=rename):
             return self.run_json(["apply", self.report, "--yes"])
 
     @unittest.skipUnless(hasattr(signal, "raise_signal"), "needs Python 3.8+")
