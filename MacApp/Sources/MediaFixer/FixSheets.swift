@@ -8,7 +8,16 @@ struct ConfirmFixSheet: View {
     @Environment(\.dismiss) private var dismiss
     let kind: FixKind
 
+    /// What the sheet says: only what will happen, then what is left alone.
+    struct Content: Equatable {
+        var actions: [String] = []
+        var leftAlone: [String] = []
+        var footnote: String?
+        var movesToHolding = false
+    }
+
     var body: some View {
+        let c = content
         VStack(alignment: .leading, spacing: 18) {
             HStack(spacing: 14) {
                 Image(systemName: symbol)
@@ -22,13 +31,41 @@ struct ConfirmFixSheet: View {
                 }
             }
             VStack(alignment: .leading, spacing: 8) {
-                ForEach(lines, id: \.self) { line in
-                    Label(line, systemImage: line.hasPrefix("Won't") ? "minus.circle" : "checkmark.circle")
-                        .foregroundStyle(line.hasPrefix("Won't") ? .secondary : .primary)
+                ForEach(c.actions, id: \.self) { line in
+                    Label(line, systemImage: "checkmark.circle.fill")
+                        .symbolRenderingMode(.hierarchical)
+                        .foregroundStyle(.primary)
+                        .font(.callout.weight(.medium))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if c.actions.isEmpty {
+                    Label("Nothing to change right now.", systemImage: "checkmark.circle")
                         .font(.callout)
+                        .foregroundStyle(.secondary)
                 }
             }
+            if !c.leftAlone.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Left as they are").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    ForEach(c.leftAlone, id: \.self) { line in
+                        Label(line, systemImage: "minus.circle")
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .padding(.leading, 2)
+            }
             SafetyPromise()
+            if c.movesToHolding {
+                Text("The holding folder sits next to your library; moved items wait there until you put them back or empty it yourself.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let note = c.footnote {
+                Text(note).font(.caption).foregroundStyle(.secondary)
+            }
             if model.report?.type == .movies && (kind == .tidy || kind == .fixAll) && model.reportIsStale {
                 Banner(symbol: "arrow.clockwise", text: "The library changed since this report, so Media Fixer scans it again first.", tint: .orange)
             }
@@ -66,7 +103,7 @@ struct ConfirmFixSheet: View {
         switch kind {
         case .duplicates: return "Remove duplicate copies?"
         case .cleanup: return "Clean up junk files?"
-        case .tidy: return "Rename your movies?"
+        case .tidy: return "Rename & Organize your movies?"
         case .fixAll: return "Fix everything?"
         case .artwork: return "Download missing artwork?"
         }
@@ -76,71 +113,79 @@ struct ConfirmFixSheet: View {
         switch kind {
         case .duplicates: return "Remove Duplicates"
         case .cleanup: return "Clean Up"
-        case .tidy: return "Rename Only"
+        case .tidy: return "Rename & Organize"
         case .fixAll: return "Fix Everything"
         case .artwork: return "Download Artwork"
         }
     }
 
-    private var lines: [String] {
-        guard let report = model.report else { return [] }
+    static let rescanNote = "Media Fixer checks the library before and after."
+
+    private var content: Content {
+        guard let report = model.report else { return Content() }
+        let plural = { (n: Int, one: String, many: String) in n == 1 ? one : many }
+        var c = Content()
         if let t = report.tv {
-            return ["Rename \(t.renameCount.formatted()) episode file\(t.renameCount == 1 ? "" : "s") to clean TV naming (\(MediaTarget.current().title)).",
-                    "Move \(t.holdCount.formatted()) duplicate and junk item\(t.holdCount == 1 ? "" : "s") (\(Format.bytes(t.holdBytes))) to the holding folder.",
-                    "Then scan again to check the result."]
+            if t.renameCount > 0 {
+                c.actions.append("Rename \(t.renameCount.formatted()) episode file\(plural(t.renameCount, "", "s")) to clean TV naming (\(MediaTarget.current().title))")
+            }
+            if t.holdCount > 0 {
+                c.actions.append("Move \(t.holdCount.formatted()) duplicate and junk item\(plural(t.holdCount, "", "s")) (\(Format.bytes(t.holdBytes))) to the holding folder")
+                c.movesToHolding = true
+            }
+            c.footnote = Self.rescanNote
+            return c
         }
-        guard let m = report.movies else { return [] }
+        guard let m = report.movies else { return c }
         let sel = model.selections
         let dupCopies = m.duplicates.flatMap(\.copies).filter { $0.removable && !sel.keptCopies.contains($0.id) }
         let dupBytes = dupCopies.reduce(Int64(0)) { $0 + $1.sizeBytes }
-        let cleanRows = m.cleanupGroups.flatMap(\.rows).filter { $0.engineWillMove && !sel.skippedCleanup.contains($0.src) }
-        let cleanRowsOnly = cleanRows.filter { ["junk", "sample", "leftover"].contains($0.category) }
-        let cleanOnlyBytes = cleanRowsOnly.reduce(Int64(0)) { $0 + $1.sizeBytes }
+        let cleanRows = m.cleanupGroups.flatMap(\.rows).filter {
+            $0.engineWillMove && !sel.skippedCleanup.contains($0.src) && ["junk", "sample", "leftover"].contains($0.category)
+        }
+        let cleanBytes = cleanRows.reduce(Int64(0)) { $0 + $1.sizeBytes }
         let renames = m.layout.filter { $0.willRename && !sel.leaveAlone.contains($0.id) }
         let collections = Set(renames.compactMap(\.collection)).count
         let reviewGroups = m.duplicates.filter(\.needsLook).count
-        var out: [String] = []
-        let plural = { (n: Int, one: String, many: String) in n == 1 ? one : many }
-        let dupLine = "Move \(dupCopies.count.formatted()) duplicate cop\(plural(dupCopies.count, "y", "ies")) (\(Format.bytes(dupBytes))) to the holding folder."
-        let cleanLine = "Move \(cleanRowsOnly.count.formatted()) junk, sample and leftover item\(plural(cleanRowsOnly.count, "", "s")) (\(Format.bytes(cleanOnlyBytes))) to the holding folder."
-        let reviewLine = "Leave the \(reviewGroups.formatted()) duplicate\(plural(reviewGroups, "", "s")) that need a look as they are."
-        let renameLine = "Give \(renames.count.formatted()) movie\(plural(renames.count, "", "s")) a clean name" + (collections > 0 ? ", with \(collections.formatted()) collection folder\(plural(collections, "", "s"))." : ".")
-        let left = m.layout.filter { $0.willRename && sel.leaveAlone.contains($0.id) }.count + m.numbers.foldersKeptAsIs
-        let leftLine = "Keep the current names of \(left.formatted()) movie\(plural(left, "", "s")) (unticked by you, or not sure enough)."
+        let deselected = m.layout.filter { $0.willRename && sel.leaveAlone.contains($0.id) }.count
+        let kept = m.numbers.foldersKeptAsIs
+
+        let dupLine = "Move \(dupCopies.count.formatted()) duplicate cop\(plural(dupCopies.count, "y", "ies")) (\(Format.bytes(dupBytes)))"
+        let cleanLine = "Move \(cleanRows.count.formatted()) junk item\(plural(cleanRows.count, "", "s")) (\(Format.bytes(cleanBytes)))"
+        let renameLine = "Rename \(renames.count.formatted()) movie\(plural(renames.count, "", "s"))"
+            + (collections > 0 ? " into \(collections.formatted()) collection folder\(plural(collections, "", "s"))" : "")
+        let reviewLine = "\(reviewGroups.formatted()) duplicate\(plural(reviewGroups, "", "s")) that need\(plural(reviewGroups, "s", "")) a look"
+        var nameLines: [String] = []
+        if deselected > 0 { nameLines.append("\(deselected.formatted()) movie\(plural(deselected, "", "s")) you deselected keep\(plural(deselected, "s", "")) \(plural(deselected, "its", "their")) names") }
+        if kept > 0 { nameLines.append("\(kept.formatted()) rename\(plural(kept, "", "s")) held back (see Left alone in Needs Attention)") }
+
         switch kind {
         case .duplicates:
-            out.append(dupLine)
-            if reviewGroups > 0 { out.append(reviewLine) }
-            out.append("Won't touch junk, samples or leftovers, and won't rename anything.")
-            out.append("Nothing is deleted. You can undo it from History & Undo.")
+            if !dupCopies.isEmpty { c.actions.append(dupLine); c.movesToHolding = true }
+            if reviewGroups > 0 { c.leftAlone.append(reviewLine) }
+            c.leftAlone.append("Junk, samples and leftovers; no renaming")
         case .cleanup:
-            out.append(cleanLine)
-            out.append("Won't touch duplicate copies, and won't rename anything.")
-            out.append("Nothing is deleted. You can undo it from History & Undo.")
+            if !cleanRows.isEmpty { c.actions.append(cleanLine); c.movesToHolding = true }
+            c.leftAlone.append("Duplicate copies; no renaming")
         case .tidy:
-            out.append("Only renames. Nothing is moved to holding.")
-            out.append(renameLine)
-            if left > 0 { out.append(leftLine) }
-            out.append("Then scan again to check the result.")
-            out.append("Won't remove duplicates or junk, and won't download anything.")
+            if !renames.isEmpty { c.actions.append(renameLine) }
+            c.leftAlone += nameLines
+            c.leftAlone.append("Duplicates and junk stay where they are; nothing is downloaded")
+            c.footnote = Self.rescanNote
         case .artwork:
-            out.append("Download missing posters, backgrounds and logos for up to \(m.missingArt.count.formatted()) movie\(plural(m.missingArt.count, "", "s")), straight into their movie folders (needs internet).")
-            out.append("Only adds new picture files. Never overwrites a picture you already have.")
-            out.append("Won't move, rename or delete anything. You can undo it from History & Undo.")
+            c.actions.append("Download missing posters, backgrounds and logos for up to \(m.missingArt.count.formatted()) movie\(plural(m.missingArt.count, "", "s")) into their folders (needs internet)")
+            c.leftAlone.append("Pictures you already have are never overwritten")
+            c.leftAlone.append("Nothing is moved or renamed")
         case .fixAll:
-            var n = 1
-            func step(_ t: String) { out.append("Step \(n): " + t); n += 1 }
-            step(dupLine)
-            step(cleanLine)
-            if reviewGroups > 0 { out.append(reviewLine) }
-            step("Scan again, so the names are planned from the library as it is then.")
-            step(renameLine)
-            if left > 0 { out.append(leftLine) }
-            step("Scan again to check the result.")
-            out.append("Won't download artwork. Use Download Missing Artwork for that.")
-            out.append("Nothing is deleted. Each step can be undone from History & Undo.")
+            if !dupCopies.isEmpty { c.actions.append(dupLine); c.movesToHolding = true }
+            if !cleanRows.isEmpty { c.actions.append(cleanLine); c.movesToHolding = true }
+            if !renames.isEmpty { c.actions.append(renameLine) }
+            if reviewGroups > 0 { c.leftAlone.append(reviewLine) }
+            c.leftAlone += nameLines
+            c.leftAlone.append("Artwork is not downloaded (use Download Missing Artwork)")
+            c.footnote = Self.rescanNote
         }
-        return out
+        return c
     }
 }
 

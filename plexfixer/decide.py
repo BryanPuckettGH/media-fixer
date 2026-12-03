@@ -481,6 +481,26 @@ def _quality_phrase(copy: _Copy) -> str:
     return "copy of unknown quality" if copy.label == "unknown" else copy.label + " copy"
 
 
+def _lower_bitrate_text(copy: _Copy, keeper: _Copy) -> str:
+    """"same 1080p quality but lower bitrate (4.1 vs 9.8 Mb/s)".
+
+    When both bitrates round to the same number ("0.1 vs 0.1 Mb/s" reads like a
+    tie), say how much smaller the file is instead, or show more decimals.
+    """
+    low, high = _mbps(copy.bit_rate), _mbps(keeper.bit_rate)
+    if low == high:
+        if 0 < copy.video_bytes < keeper.video_bytes:
+            smaller = int(round((1.0 - copy.video_bytes / float(keeper.video_bytes)) * 100))
+            if smaller >= 1:
+                return "about {}% smaller file, same {} quality".format(smaller, copy.label)
+        for digits in (2, 3, 4):
+            low = "{:.{}f}".format(copy.bit_rate / 1_000_000.0, digits)
+            high = "{:.{}f}".format(keeper.bit_rate / 1_000_000.0, digits)
+            if low != high:
+                break
+    return "same {} quality but lower bitrate ({} vs {} Mb/s)".format(copy.label, low, high)
+
+
 def _removal_reason(copy: _Copy, keeper: _Copy, pct: float) -> str:
     """Plain-English reason for not keeping `copy` when `keeper` is kept."""
     if copy.state == "failed":
@@ -488,8 +508,7 @@ def _removal_reason(copy: _Copy, keeper: _Copy, pct: float) -> str:
     if copy.tier < keeper.tier:
         text = "{}; a {} copy is kept".format(_quality_phrase(copy), keeper.label)
     elif _beats_on_bitrate(keeper.bit_rate, copy.bit_rate, pct):
-        text = "same {} quality but lower bitrate ({} vs {} Mb/s)".format(
-            copy.label, _mbps(copy.bit_rate), _mbps(keeper.bit_rate))
+        text = _lower_bitrate_text(copy, keeper)
     else:
         similar = " and a similar bitrate" if copy.bit_rate and keeper.bit_rate else ""
         text = "same {} quality{}; {}".format(copy.label, similar, _tie_detail(copy, keeper))

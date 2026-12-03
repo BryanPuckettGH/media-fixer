@@ -160,6 +160,8 @@ public struct SimpleRow: Identifiable, Hashable, Sendable {
     public var sizeBytes: Int64 = 0
     public var extra: [String] = []
     public var searchKey: String
+    /// The movie's folder, shown under the title so repeated titles can be told apart.
+    public var folder: String = ""
 }
 
 public struct QualityBucket: Identifiable, Hashable, Sendable {
@@ -415,7 +417,8 @@ public final class LibraryIndex: @unchecked Sendable {
                 return p.ok ? p.tierLabel : "can't be read"
             }()
             return QualityRow(id: f.unitId + "|" + f.problem, unitId: f.unitId, title: Format.titleYear(t.0, t.1),
-                              problem: f.problem, problemTitle: Self.problemTitle(f.problem), detail: f.detail,
+                              problem: f.problem, problemTitle: Self.problemTitle(f.problem),
+                              detail: Self.plainQualityDetail(f.detail, problem: f.problem),
                               suggestedAction: f.suggestedAction, suggestedTitle: Self.suggestionTitle(f.suggestedAction),
                               sizeBytes: u?.videoBytes ?? 0, resolution: res, folder: u?.folderRelpath ?? "",
                               searchKey: SearchKey.make(t.0, f.unitId))
@@ -440,15 +443,16 @@ public final class LibraryIndex: @unchecked Sendable {
             return SimpleRow(id: id, title: Format.titleYear(t.0, t.1),
                              detail: u?.folderRelpath ?? id,
                              extra: plan.identities[id]?.notes ?? [],
-                             searchKey: SearchKey.make(t.0, id))
+                             searchKey: SearchKey.make(t.0, id),
+                             folder: u?.folderRelpath ?? (id as NSString).deletingLastPathComponent)
         }
         missingArt = rows.filter { !$0.missingArt.isEmpty }.map {
-            SimpleRow(id: $0.id, title: $0.displayTitle, detail: $0.currentFolder, extra: $0.missingArt,
-                      searchKey: $0.searchKey)
+            SimpleRow(id: $0.id, title: $0.displayTitle, detail: $0.currentFolder, extra: Self.artChips($0.missingArt),
+                      searchKey: $0.searchKey, folder: $0.currentFolder)
         }
         skipped = plan.scan.skippedDirs.map {
             SimpleRow(id: $0.relpath, title: $0.relpath, detail: Self.skipReason($0.reason), sizeBytes: $0.sizeBytes,
-                      extra: $0.fileCount > 0 ? ["\($0.fileCount.formatted()) files"] : [],
+                      extra: $0.fileCount > 0 ? ["\($0.fileCount.formatted()) file\($0.fileCount == 1 ? "" : "s")"] : [],
                       searchKey: SearchKey.make($0.relpath))
         }
         partials = plan.scan.partialDownloads.map {
@@ -456,10 +460,14 @@ public final class LibraryIndex: @unchecked Sendable {
                       sizeBytes: max($0.size, 0), searchKey: SearchKey.make($0.relpath))
         }
         errors = plan.scan.errors.enumerated().map { i, e in SimpleRow(id: "e\(i)", title: e, detail: "", searchKey: SearchKey.make(e)) }
-        leftAlone = leaveAloneReasons.sorted { $0.key < $1.key }.map { id, why in
+        // A movie that needs a look-up is listed there, not here too (the tidy
+        // still keeps its names: see tidySkips).
+        let lookupIds = Set(plan.needsLookup)
+        leftAlone = leaveAloneReasons.filter { !lookupIds.contains($0.key) }.sorted { $0.key < $1.key }.map { id, why in
             let t = title(id)
+            let folder = units[id]?.folderRelpath ?? (id as NSString).deletingLastPathComponent
             return SimpleRow(id: id, title: Format.titleYear(t.0, t.1), detail: "Keeps its names: " + why,
-                             extra: [units[id]?.folderRelpath ?? id], searchKey: SearchKey.make(t.0, id))
+                             extra: [folder], searchKey: SearchKey.make(t.0, id), folder: folder)
         }
 
         // --- numbers -----------------------------------------------------------
@@ -487,6 +495,42 @@ public final class LibraryIndex: @unchecked Sendable {
         n.probed = s["probed"]?.bool ?? true
         n.createdAt = DateParsing.parse(plan.createdAt)
         numbers = n
+    }
+
+    /// What to move to the Trash for a unit id: the movie folder when the movie has
+    /// a folder of its own, otherwise every video of the movie (all parts, cd1/cd2 ...).
+    /// An id that is not a movie (a skipped folder, a partial download) comes back as is.
+    public func filePaths(forUnit id: String) -> [String] {
+        guard let u = unitsById[id] else { return [id] }
+        if let folder = Self.ownFolder(u) { return [folder] }
+        let videos = u.videos.map(\.relpath).filter { !$0.isEmpty }
+        return videos.isEmpty ? [id] : videos
+    }
+
+    /// Paths for several unit ids, without repeats, in a stable order.
+    public func filePaths(forUnits ids: some Sequence<String>) -> [String] {
+        var seen = Set<String>()
+        var out: [String] = []
+        for id in ids.sorted() {
+            for p in filePaths(forUnit: id) where seen.insert(p).inserted { out.append(p) }
+        }
+        return out
+    }
+
+    /// True when filePaths(forUnit:) is the movie's own folder.
+    public func trashesFolder(forUnit id: String) -> Bool {
+        guard let u = unitsById[id] else { return false }
+        return Self.ownFolder(u) != nil
+    }
+
+    /// The movie's folder when nothing else lives in it (never the library itself).
+    private static func ownFolder(_ u: MovieUnit) -> String? {
+        let folder = u.folderRelpath
+        guard !u.sharedFolder, !folder.isEmpty, folder != ".", !folder.hasPrefix("/"),
+              !folder.split(separator: "/").contains("..") else { return nil }
+        // The videos must really be inside it.
+        guard !u.videos.isEmpty, u.videos.allSatisfy({ $0.relpath.hasPrefix(folder + "/") }) else { return nil }
+        return folder
     }
 
     public func displayTitle(unitId: String) -> String {
@@ -563,6 +607,39 @@ public final class LibraryIndex: @unchecked Sendable {
         case "suspected_sample": return "Looks like a sample clip"
         default: return p.replacingOccurrences(of: "_", with: " ").capitalized
         }
+    }
+
+    /// ffprobe's own words ("could not be read: Invalid data found when processing
+    /// input") in plain English.
+    public static let damagedFileText = "The file is damaged or incomplete. Try playing it; if it won't play, find another copy."
+
+    public static func plainQualityDetail(_ detail: String, problem: String) -> String {
+        guard problem == "unreadable" else { return detail }
+        let d = detail.trimmingCharacters(in: .whitespaces).lowercased()
+        if d.hasPrefix("could not be read") || d.contains("invalid data found") || d.contains("moov atom not found")
+            || d.contains("end of file") || d.contains("error opening input") || d.isEmpty {
+            return damagedFileText
+        }
+        return detail
+    }
+
+    /// Every kind of picture the scan looks for (mirror of plexfixer/models.py WANTED_ART).
+    public static let artTypes: [String] = ["poster", "fanart", "banner", "clearart", "clearlogo", "discart", "landscape"]
+
+    public static func artName(_ t: String) -> String {
+        switch t {
+        case "fanart": return "fan art"
+        case "clearart": return "clear art"
+        case "clearlogo": return "clear logo"
+        case "discart": return "disc art"
+        default: return t.replacingOccurrences(of: "_", with: " ").replacingOccurrences(of: "-", with: " ")
+        }
+    }
+
+    /// Chips for a movie's missing pictures: one "Missing all pictures" when none are there.
+    public static func artChips(_ missing: [String]) -> [String] {
+        if Set(artTypes).isSubset(of: Set(missing)) { return ["Missing all pictures"] }
+        return missing.map(artName)
     }
 
     public static func suggestionTitle(_ s: String) -> String {
