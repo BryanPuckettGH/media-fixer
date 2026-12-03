@@ -1,0 +1,85 @@
+{
+  "MediaContainer": {
+    "size": 3,
+    "allowSync": false,
+    "title1": "Plex Library",
+    "Directory": [
+      {
+        "allowSync": true,
+        "art": "/:/resources/movie-fanart.jpg",
+        "composite": "/library/sections/11/composite/1732611234",
+        "filters": true,
+        "refreshing": false,
+        "thumb": "/:/resources/movie.png",
+        "key": "11",
+        "type": "movie",
+        "title": "Movies",
+        "agent": "tv.plex.agents.movie",
+        "scanner": "Plex Movie",
+        "language": "en-US",
+        "uuid": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+        "updatedAt": 1731090000,
+        "createdAt": 1602000000,
+        "scannedAt": 1732611234,
+        "content": true,
+        "directory": true,
+        "contentChangedAt": 918273,
+        "hidden": 0,
+        "Location": [
+          {"id": 21, "path": "/mnt/media/Movies"},
+          {"id": 22, "path": "/mnt/usb2/4K Movies"}
+        ]
+      },
+      {
+        "allowSync": true,
+        "art": "/:/resources/show-fanart.jpg",
+        "composite": "/library/sections/12/composite/1732611300",
+        "filters": true,
+        "refreshing": false,
+        "thumb": "/:/resources/show.png",
+        "key": "12",
+        "type": "show",
+        "title": "TV",
+        "agent": "tv.plex.agents.series",
+        "scanner": "Plex TV Series",
+        "language": "en-US",
+        "uuid": "2b3c4d5e-6f7a-4b8c-9d0e-1f2a3b4c5d6e",
+        "updatedAt": 1731090100,
+        "createdAt": 1602000100,
+        "scannedAt": 1732611300,
+        "content": true,
+        "directory": true,
+        "contentChangedAt": 918300,
+        "hidden": 0,
+        "Location": [
+          {"id": 23, "path": "/share/Multimedia/Media Library/TV Shows"}
+        ]
+      },
+      {
+        "allowSync": false,
+        "art": "/:/resources/photo-fanart.jpg",
+        "composite": "/library/sections/13/composite/1732600000",
+        "filters": true,
+        "refreshing": false,
+        "thumb": "/:/resources/photo.png",
+        "key": "13",
+        "type": "photo",
+        "title": "Photos",
+        "agent": "com.plexapp.agents.none",
+        "scanner": "Plex Photo Scanner",
+        "language": "xn",
+        "uuid": "3c4d5e6f-7a8b-4c9d-0e1f-2a3b4c5d6e7f",
+        "updatedAt": 1731000000,
+        "createdAt": 1602000200,
+        "scannedAt": 1732600000,
+        "content": true,
+        "directory": true,
+        "contentChangedAt": 900000,
+        "hidden": 0,
+        "Location": [
+          {"id": 24, "path": "/share/Photos"}
+        ]
+      }
+    ]
+  }
+}

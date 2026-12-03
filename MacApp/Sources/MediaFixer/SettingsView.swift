@@ -4,13 +4,13 @@ import SwiftUI
 
 /// Settings window (⌘,). Every choice is saved with @AppStorage and turned into
 /// engine flags by ScanOptions / EngineArgs (PlexFixerKit). Changes apply to the next scan.
+/// Five tabs: online lookups live in Naming, the Python choice in Advanced.
 struct SettingsView: View {
     var body: some View {
         TabView {
             GeneralSettings().tabItem { Label("General", systemImage: "gearshape") }
             DuplicateSettings().tabItem { Label("Duplicates", systemImage: "square.on.square") }
             NamingSettings().tabItem { Label("Naming", systemImage: "character.cursor.ibeam") }
-            OnlineSettings().tabItem { Label("Online", systemImage: "globe") }
             CheckingSettings().tabItem { Label("Checking Files", systemImage: "film.stack") }
             AdvancedSettings().tabItem { Label("Advanced", systemImage: "gearshape.2") }
         }
@@ -19,7 +19,13 @@ struct SettingsView: View {
     }
 }
 
-private struct Footnote: View {
+/// Keys read by other parts of the app (updates, Missing Episodes).
+enum AppSettingsKey {
+    static let autoCheckUpdates = "updates.autoCheck"        // Bool, default true
+    static let includeSpecials = "tv.includeSpecials"        // Bool, default false
+}
+
+struct Footnote: View {
     let text: String
     var body: some View {
         Text(text).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -28,6 +34,7 @@ private struct Footnote: View {
 
 private struct GeneralSettings: View {
     @AppStorage(SettingsKey.target) private var target = MediaTarget.plex.rawValue
+    @AppStorage(AppSettingsKey.autoCheckUpdates) private var autoCheckUpdates = true
     @State private var changed = false
 
     var body: some View {
@@ -46,6 +53,10 @@ private struct GeneralSettings: View {
                       systemImage: changed ? "checkmark.circle.fill" : "info.circle")
                     .font(.callout)
                     .foregroundStyle(changed ? Color.green : Color.secondary)
+            }
+            MediaServerSettings()
+            Section("Updates") {
+                Toggle("Check for updates automatically — one small request to GitHub a day", isOn: $autoCheckUpdates)
             }
         }
         .formStyle(.grouped)
@@ -84,6 +95,13 @@ private struct DuplicateSettings: View {
 }
 
 private struct NamingSettings: View {
+    @Environment(AppModel.self) private var model
+    @AppStorage(SettingsKey.online) private var online = false
+    @AppStorage(SettingsKey.onlineSource) private var source = OnlineSource.auto.rawValue
+    @State private var tmdbKey = ""
+    @State private var fanartKey = ""
+    @State private var saved = false
+    @State private var errorText: String?
     @AppStorage(SettingsKey.qualityTags) private var qualityTags = true
     @AppStorage(SettingsKey.idTag) private var idTag = IdTag.none.rawValue
     @AppStorage(SettingsKey.useCollections) private var useCollections = true
@@ -114,23 +132,7 @@ private struct NamingSettings: View {
                 }
                 Footnote(text: "Adds the show's TVDB number to its folder, like Bluey (2018) {tvdb-353546}. Plex, Jellyfin, Emby and Kodi then match the show exactly. Used the next time you scan.")
             }
-        }
-        .formStyle(.grouped)
-    }
-}
-
-private struct OnlineSettings: View {
-    @Environment(AppModel.self) private var model
-    @AppStorage(SettingsKey.online) private var online = false
-    @AppStorage(SettingsKey.onlineSource) private var source = OnlineSource.auto.rawValue
-    @State private var tmdbKey = ""
-    @State private var fanartKey = ""
-    @State private var saved = false
-    @State private var errorText: String?
-
-    var body: some View {
-        Form {
-            Section {
+            Section("Online") {
                 Toggle("Look up movies that could not be identified", isOn: $online)
                 Picker("Where to look", selection: $source) {
                     ForEach(OnlineSource.allCases) { Text($0.title).tag($0.rawValue) }
@@ -179,7 +181,7 @@ private struct CheckingSettings: View {
     @AppStorage(SettingsKey.useProbe) private var useProbe = true
     @AppStorage(SettingsKey.ffprobePath) private var ffprobePath = ""
     @AppStorage(SettingsKey.workers) private var workers = 8
-    @AppStorage(SettingsKey.pythonPath) private var pythonPath = ""
+    @AppStorage(AppSettingsKey.includeSpecials) private var includeSpecials = false
 
     var body: some View {
         Form {
@@ -187,17 +189,52 @@ private struct CheckingSettings: View {
                 Toggle("Check every video file with ffprobe", isOn: $useProbe)
                 Footnote(text: "Recommended. Without it, picture quality is guessed from the file names, which often lie.")
                 HStack {
-                    TextField("ffprobe", text: $ffprobePath, prompt: Text(model.ffprobePath ?? "Not found: brew install ffmpeg"))
-                    Button("Choose…") { if let p = pick("Choose ffprobe") { ffprobePath = p } }
+                    TextField("ffprobe", text: $ffprobePath, prompt: Text(model.ffprobePath ?? "Not found"))
+                    Button("Choose…") { if let p = pickProgram("Choose ffprobe") { ffprobePath = p } }
                 }
                 .disabled(!useProbe)
+                if useProbe && model.ffprobePath == nil && !model.checkingSetup {
+                    Label("Media Fixer could not find ffprobe, the program that reads a video's real picture quality. Click Choose… and pick it, or turn checking off.",
+                          systemImage: "exclamationmark.triangle.fill")
+                        .font(.caption).foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Stepper("Check \(workers) file\(workers == 1 ? "" : "s") at the same time", value: $workers, in: 1...16)
                 Footnote(text: "Lower it if your network drive struggles. Normally 8.")
             }
+            Section("Missing episodes") {
+                Toggle("Include specials in Missing Episodes", isOn: $includeSpecials)
+                Footnote(text: "Specials (season 0) are often extras that nobody collects, so they are left out unless you turn this on.")
+            }
+        }
+        .formStyle(.grouped)
+        .onChange(of: ffprobePath) { _, _ in Task { await model.checkSetup() } }
+    }
+}
+
+/// Lets the user pick a program file (ffprobe, python3).
+@MainActor
+private func pickProgram(_ title: String) -> String? {
+    let panel = NSOpenPanel()
+    panel.title = title
+    panel.canChooseFiles = true
+    panel.canChooseDirectories = false
+    panel.directoryURL = URL(fileURLWithPath: "/opt/homebrew/bin")
+    return panel.runModal() == .OK ? panel.url?.path : nil
+}
+
+private struct AdvancedSettings: View {
+    @Environment(AppModel.self) private var model
+    @AppStorage(SettingsKey.showPreviewFirst) private var previewFirst = false
+    @AppStorage(SettingsKey.pythonPath) private var pythonPath = ""
+    @State private var cacheMessage: String?
+
+    var body: some View {
+        Form {
             Section("Python") {
                 HStack {
                     TextField("python3", text: $pythonPath, prompt: Text(model.paths?.python.path ?? "Not found"))
-                    Button("Choose…") { if let p = pick("Choose python3") { pythonPath = p } }
+                    Button("Choose…") { if let p = pickProgram("Choose python3") { pythonPath = p } }
                 }
                 if let p = model.paths {
                     Label("Using Python \(p.pythonVersion) at \(p.python.path)", systemImage: "checkmark.circle.fill")
@@ -209,29 +246,6 @@ private struct CheckingSettings: View {
                 }
                 Button("Check Again") { Task { await model.checkSetup() } }
             }
-        }
-        .formStyle(.grouped)
-        .onChange(of: ffprobePath) { _, _ in Task { await model.checkSetup() } }
-        .onChange(of: pythonPath) { _, _ in Task { await model.checkSetup() } }
-    }
-
-    private func pick(_ title: String) -> String? {
-        let panel = NSOpenPanel()
-        panel.title = title
-        panel.canChooseFiles = true
-        panel.canChooseDirectories = false
-        panel.directoryURL = URL(fileURLWithPath: "/opt/homebrew/bin")
-        return panel.runModal() == .OK ? panel.url?.path : nil
-    }
-}
-
-private struct AdvancedSettings: View {
-    @Environment(AppModel.self) private var model
-    @AppStorage(SettingsKey.showPreviewFirst) private var previewFirst = false
-    @State private var cacheMessage: String?
-
-    var body: some View {
-        Form {
             Section("Data folder") {
                 LabeledContent("Location") {
                     Text(model.home.path).font(.caption.monospaced()).textSelection(.enabled).lineLimit(2)
@@ -264,6 +278,7 @@ private struct AdvancedSettings: View {
             }
         }
         .formStyle(.grouped)
+        .onChange(of: pythonPath) { _, _ in Task { await model.checkSetup() } }
     }
 
     private func clearCache() {
