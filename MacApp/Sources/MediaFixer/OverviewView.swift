@@ -18,7 +18,7 @@ struct OverviewView: View {
                 LazyVGrid(columns: grid, spacing: 14) {
                     spaceCard(n)
                     StatCard(title: "Duplicate movies", value: n.duplicateGroups.formatted(),
-                             detail: n.duplicateGroups == 0 ? "No movie is there twice" : "\(n.duplicateAuto.formatted()) clear-cut, \(n.duplicateReview.formatted()) need a look",
+                             detail: n.duplicateGroups == 0 ? "No movie is there twice" : "\(n.duplicateAuto.formatted()) safe to remove, \(n.duplicateReview.formatted()) need a look",
                              symbol: "square.on.square", tint: .orange,
                              action: index.duplicates.isEmpty ? nil : { model.section = .duplicates })
                     StatCard(title: "Low quality", value: n.lowQuality.formatted(),
