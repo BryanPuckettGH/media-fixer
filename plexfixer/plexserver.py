@@ -16,7 +16,7 @@ XML answers from older servers are understood too):
 - ``PUT /library/sections/{key}/emptyTrash``: forget items whose files are gone.
 
 The server may see the library under a different path than this Mac does
-(``/Volumes/Plex HD/Plex Media Storage/Movies`` here,
+(``/Volumes/Media/Movies`` here,
 ``D:\\Plex Media Storage\\Movies`` on a Windows server, ``/mnt/media/Movies`` on
 a NAS), so ``section_for_folder`` matches folders by the folder names they end
 with and translates a local folder into the server's own path for partial scans.
@@ -1278,8 +1278,8 @@ def discover_local_kind(kind: str, http: Optional[HttpFunc] = None,
 _EPILOG = """examples:
   python3 -B -m plexfixer.plexserver check
   python3 -B -m plexfixer.plexserver sections --json
-  python3 -B -m plexfixer.plexserver refresh "/Volumes/Plex HD/Plex Media Storage/Movies"
-  python3 -B -m plexfixer.plexserver refresh "/Volumes/Plex HD/Plex Media Storage/Movies" \\
+  python3 -B -m plexfixer.plexserver refresh "/Volumes/Media/Movies"
+  python3 -B -m plexfixer.plexserver refresh "/Volumes/Media/Movies" \\
       --path "Alien (1979)" --empty-trash
 
 Plex: the token comes from the environment variable PLEXFIXER_PLEX_TOKEN, else
