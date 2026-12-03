@@ -11,7 +11,7 @@ final class MediaServerTests: XCTestCase {
         MediaServerKind.allCases.flatMap { kind -> [(MediaServerKind, [String])] in
             [(kind, EngineArgs.mediaServerCheck(kind: kind, url: url)),
              (kind, EngineArgs.mediaServerSections(kind: kind, url: url)),
-             (kind, EngineArgs.mediaServerRefresh(kind: kind, url: url, library: "/Volumes/Media/Movies", type: .movies,
+             (kind, EngineArgs.mediaServerRefresh(kind: kind, url: url, library: "/Media/Movies", type: .movies,
                                                   changedSubpaths: ["Alien (1979)"], emptyTrash: true))]
         }
     }
@@ -118,7 +118,7 @@ final class MediaServerTests: XCTestCase {
         for kind in MediaServerKind.allCases {
             let env = EngineArgs.mediaServerEnvironment(base: base, kind: kind, secret: secret, user: "kodi")
             // Port 9 (discard) on localhost: nothing answers, so nothing is ever sent anywhere.
-            let args = EngineArgs.mediaServerRefresh(kind: kind, url: "http://127.0.0.1:9", library: "/Volumes/Media/Movies",
+            let args = EngineArgs.mediaServerRefresh(kind: kind, url: "http://127.0.0.1:9", library: "/Media/Movies",
                                                      type: .movies)
             let out = QuickRun.run(python, args, environment: env, timeout: 60)
             XCTAssertFalse(out.stdout.contains(secret) || out.stderr.contains(secret), "\(kind) printed the secret")

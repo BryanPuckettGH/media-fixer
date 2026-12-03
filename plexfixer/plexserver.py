@@ -1569,6 +1569,10 @@ def main(argv: Optional[Sequence[str]] = None, http: Optional[HttpFunc] = None,
     except SystemExit as exc:  # --help
         return exc.code if isinstance(exc.code, int) else EXIT_OK
     token_hint = clean_token(args.token) if getattr(args, "token", None) else token_hint
+    # Secrets from the environment are hidden too, even when the server was never built.
+    env = os.environ if environ is None else environ
+    hints: List[Optional[str]] = [token_hint] + [
+        env.get(name) for name in (TOKEN_ENV, MEDIASERVER_KEY_ENV, KODI_PASSWORD_ENV)]
     server: Any = None
     try:
         server, discovered = _server_for(args, http, environ)
@@ -1578,18 +1582,19 @@ def main(argv: Optional[Sequence[str]] = None, http: Optional[HttpFunc] = None,
         return EXIT_OK
     except KeyboardInterrupt:
         return _fail(args, out, err, "Stopped.", "interrupted", EXIT_INTERRUPTED, {}, server,
-                     token_hint)
+                     hints)
     except PlexError as exc:
         return _fail(args, out, err, str(exc), exc.kind, exc.exit_code,
-                     getattr(exc, "extra", {}), server, token_hint)
+                     getattr(exc, "extra", {}), server, hints)
     except Exception as exc:  # last resort: still friendly, still no token
         return _fail(args, out, err, "Something unexpected went wrong: {}".format(exc),
-                     "unexpected", EXIT_UNEXPECTED, {}, server, token_hint)
+                     "unexpected", EXIT_UNEXPECTED, {}, server, hints)
 
 
 def _fail(args, out, err, message: str, kind: str, code: int, extra: Dict[str, Any],
-          server: Any, token_hint: Optional[str]) -> int:
-    message = redact(message, token_hint)
+          server: Any, hints: Sequence[Optional[str]]) -> int:
+    for hint in hints:
+        message = redact(message, hint)
     if server is not None:
         message = server.redact(message)
     if args.json:
