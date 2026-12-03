@@ -64,6 +64,10 @@ TIDY_VERSION = 1
 # A rename that only changes capitals ("HEAT (1995).MKV" -> "Heat (1995).mkv") goes in two
 # steps through "<name>.pf-tmp": a Mac drive treats both names as the same one.
 TMP_SUFFIX = ".pf-tmp"
+# The undo list calls the first step of such a file rename "move_tmp" (a "move" is one
+# whole rename, which the history counts), a folder's steps "dirmove". Both steps of a
+# pair carry "case_step" 1 and 2.
+MOVE_TMP = "move_tmp"
 SYSTEM_DIR = "_hidden system files"        # inside a run folder
 UNDO_SYSTEM_DIR = "_hidden system files from undo"
 BATCH = 40                                 # about this many renames per undo-list write
@@ -754,10 +758,10 @@ def _do_batch(journal: _Journal, entries: List[Dict[str, Any]], library: str, ru
                     outcome = _roll_back(e, entries, library, outcome)
                 if outcome == "done" and second:
                     result.dirs_renamed.append(e)
-            elif act in ("move", "park"):
+            elif act in ("move", "park", MOVE_TMP):
                 src = safe_join(library, e["rel"])
-                dst = safe_join(library if act == "move" else run_dir, e["dst"])
-                if act == "move" and any(p in broken for p in _parents(e["dst"])):
+                dst = safe_join(library if act != "park" else run_dir, e["dst"])
+                if act != "park" and any(p in broken for p in _parents(e["dst"])):
                     why = "its new folder could not be made"
                 else:
                     if act == "park":
@@ -778,7 +782,7 @@ def _do_batch(journal: _Journal, entries: List[Dict[str, Any]], library: str, ru
                         if outcome != "done" and second:
                             outcome = _roll_back(e, entries, library, outcome)
                 if outcome == "done":
-                    if act == "move" and e.get("case_step") == 1:
+                    if act == MOVE_TMP:
                         pass            # half of a two-step rename: counted at the second step
                     elif act == "move":
                         result.renamed += 1
@@ -899,7 +903,7 @@ def run_tidy(sel: Selection, checker: _Checker, library: str, run_dir: str,
                         entries.append({"i": journal.next_i(), "action": "mkdir", "rel": folder})
                     if _norm(rel) == _norm(step.dst):
                         tmp = rel + TMP_SUFFIX
-                        entries.append({"i": journal.next_i(), "action": "move", "rel": rel,
+                        entries.append({"i": journal.next_i(), "action": MOVE_TMP, "rel": rel,
                                         "dst": tmp, "size": step.size, "unit": uid,
                                         "case_step": 1})
                         entries.append({"i": journal.next_i(), "action": "move", "rel": tmp,
@@ -1274,14 +1278,14 @@ def read_tidy_journal(path: str) -> TidyJournal:
                     if i in entries:
                         raise ValueError("entry number used twice")
                     act = rec.get("action")
-                    if act not in ("mkdir", "move", "park", "rmdir", "dirmove"):
+                    if act not in ("mkdir", "move", "park", "rmdir", "dirmove", MOVE_TMP):
                         raise ValueError("unknown action")
                     if not isinstance(rec.get("rel"), str) or not rec["rel"]:
                         raise ValueError("bad path")
                     if act == "dirmove" and (not isinstance(rec.get("dst"), str)
                                              or not rec["dst"]):
                         raise ValueError("bad new path")
-                    if act in ("move", "park"):
+                    if act in ("move", "park", MOVE_TMP):
                         if not isinstance(rec.get("dst"), str) or not rec["dst"]:
                             raise ValueError("bad new path")
                         if not isinstance(rec.get("size"), int) or isinstance(rec["size"], bool):
@@ -1363,7 +1367,7 @@ def _undo_item(e: Dict[str, Any], what: str) -> Dict[str, Any]:
     """One step of a tidy-up undo as the Mac app's preview shows it."""
     act = e.get("action")
     if what == "back":
-        renamed = act in ("move", "dirmove")
+        renamed = act in ("move", "dirmove", MOVE_TMP)
         return {"src": e.get("dst", ""), "dst": e.get("rel", ""),
                 "reason": "the old name is put back" if renamed
                 else "a spare file comes back from the holding folder",
@@ -1376,6 +1380,19 @@ def _undo_item(e: Dict[str, Any], what: str) -> Dict[str, Any]:
     return {"src": e.get("rel", ""), "dst": "",
             "reason": "a folder the tidy-up made is removed once it is empty",
             "category": "folder", "size_bytes": 0, "action": "remove_folder_if_empty"}
+
+
+def _counts_as_file(e: Dict[str, Any]) -> bool:
+    """A file rename as the person counts them (not a temporary step, not a folder)."""
+    return e.get("action") in ("move", "park") and e.get("case_step") != 1
+
+
+def _whole_rename(e: Dict[str, Any], entries: Dict[int, Dict[str, Any]]) -> Dict[str, Any]:
+    """The second step of a two-step rename, shown as the whole rename (old name back)."""
+    first = entries.get(int(e["i"]) - 1) if e.get("case_step") == 2 else None
+    if first is None or first.get("case_step") != 1:
+        return e
+    return dict(e, rel=first.get("rel", e.get("rel")))
 
 
 def undo_tidy(run_dir: str, yes: bool = False, library: Optional[str] = None,
@@ -1432,7 +1449,7 @@ def undo_tidy(run_dir: str, yes: bool = False, library: Optional[str] = None,
         act = e["action"]
         try:
             here = safe_join(library, e["rel"])
-            if act in ("move", "dirmove"):
+            if act in ("move", "dirmove", MOVE_TMP):
                 there = safe_join(library, e["dst"])
             elif act == "park":
                 there = safe_join(run_dir, e["dst"])
@@ -1441,10 +1458,10 @@ def undo_tidy(run_dir: str, yes: bool = False, library: Optional[str] = None,
         except ValueError:
             problems.append((e, "the undo list has an unsafe path"))
             continue
-        if act in ("move", "park"):
+        if act in ("move", "park", MOVE_TMP):
             h_state, h_st = look(here)
             t_state, t_st = look(there)
-            if act == "move" and PRESENT in (h_state, t_state):
+            if act in ("move", MOVE_TMP) and PRESENT in (h_state, t_state):
                 moves_seen += 1
             size = int(e["size"])
             h_is_it = h_st is not None and stat.S_ISREG(h_st.st_mode) and int(h_st.st_size) == size
@@ -1461,7 +1478,7 @@ def undo_tidy(run_dir: str, yes: bool = False, library: Optional[str] = None,
                 plan_back.append((e, "back"))
                 after[_norm(there)] = (ABSENT, None)
                 after[_norm(here)] = (PRESENT, t_st)
-            elif t_state == ABSENT and e["i"] not in journal.done and act == "move" \
+            elif t_state == ABSENT and e["i"] not in journal.done and act != "park" \
                     and any(_norm(p) in unfinished_dirs for p in _parents(e["rel"])):
                 nothing.append(e)              # its folder never got its new name
             elif t_state == ABSENT and e["i"] not in journal.done:
@@ -1495,12 +1512,14 @@ def undo_tidy(run_dir: str, yes: bool = False, library: Optional[str] = None,
                 nothing.append(e)
         elif act == "mkdir":
             plan_back.append((e, "remove-if-empty"))
-    moves_left = [e for e in todo if e["action"] in ("move", "dirmove")]
+    moves_left = [e for e in todo if e["action"] in ("move", "dirmove", MOVE_TMP)]
     if moves_left and not moves_seen:
         raise ApplyError("None of the files this tidy-up renamed were found in {}. Nothing was "
                          "changed. Is the drive connected, and is this the right movie folder? "
                          "(Give it with --library.)".format(library))
-    n_files = sum(1 for e, w in plan_back if w == "back")
+    # A two-step rename is one rename to the person: count and show its second step only,
+    # from the new name straight back to the old one (never the temporary name).
+    n_files = sum(1 for e, w in plan_back if w == "back" and _counts_as_file(e))
     n_remake = sum(1 for e, w in plan_back if w == "remake")
     n_new = sum(1 for e, w in plan_back if w == "remove-if-empty")
     out("  {} files can get their old names back.".format(n_files))
@@ -1524,7 +1543,8 @@ def undo_tidy(run_dir: str, yes: bool = False, library: Optional[str] = None,
     if not yes:
         out("This was a dry run. Nothing was changed. Run again with --yes to put the old "
             "names back.")
-        items = [_undo_item(e, what) for e, what in plan_back]
+        items = [_undo_item(_whole_rename(e, journal.entries), what) for e, what in plan_back
+                 if e.get("case_step") != 1]
         details.update(preview_items=items[:PREVIEW_CAP], preview_total=len(items),
                        finished=True)
         return EXIT_OK
@@ -1547,11 +1567,11 @@ def undo_tidy(run_dir: str, yes: bool = False, library: Optional[str] = None,
                 try:
                     if what == "back":
                         there = (safe_join(library, e["dst"])
-                                 if e["action"] in ("move", "dirmove")
+                                 if e["action"] in ("move", "dirmove", MOVE_TMP)
                                  else safe_join(run_dir, e["dst"]))
                         _makedirs(os.path.dirname(here))
                         _rename(there, here)
-                        done += 1
+                        done += 1 if _counts_as_file(e) else 0
                     elif what == "remake":
                         _makedirs(here)
                         remade += 1

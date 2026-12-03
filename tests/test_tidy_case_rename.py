@@ -17,6 +17,7 @@ import tempfile
 import unittest
 from unittest import mock
 
+from plexfixer import cli
 from plexfixer import tidy as tidy_mod
 
 from tests.test_apply import KFP3_NFO, make_plan, quiet, write
@@ -119,15 +120,27 @@ class FileCaseRename(CaseRenameBase):
         self.assertEqual(self.names(HEAT_DIR), ["Heat (1995) [1080p].mkv"])
         steps = [e for e in self.journal() if e.get("type") == "intent"]
         self.assertEqual([(e["action"], e["rel"], e["dst"]) for e in steps],
-                         [("move", HEAT_OLD, HEAT_OLD + ".pf-tmp"),
+                         [("move_tmp", HEAT_OLD, HEAT_OLD + ".pf-tmp"),
                           ("move", HEAT_OLD + ".pf-tmp", HEAT_NEW)])
+        # the history counts one renamed file
+        info = cli._tidy_run(self.run_dir(), os.path.join(self.run_dir(), tidy_mod.TIDY_JOURNAL))
+        self.assertEqual((info["renamed"], info["movies"]), (1, 1))
         # a new scan plans nothing more
         plan = self.plan()
         self.assertEqual([o for o in plan["operations"] if o["op"] == "move"], [])
+        # the undo preview shows one rename, straight back to the old name
+        details = {}
+        code = tidy_mod.undo_tidy(self.run_dir(), yes=False, out=quiet()[1], details=details)
+        self.assertEqual(code, 0)
+        self.assertEqual(details["summary"]["files"], 1)
+        self.assertEqual([(i["src"], i["dst"]) for i in details["preview_items"]],
+                         [(HEAT_NEW, HEAT_OLD)])
         code, text = self.undo()
         self.assertEqual(code, 0, text)
         self.assertEqual(self.tree(), before)
         self.assertEqual(self.names(HEAT_DIR), ["HEAT (1995) [1080p].MKV"])
+        info = cli._tidy_run(self.run_dir(), os.path.join(self.run_dir(), tidy_mod.TIDY_JOURNAL))
+        self.assertTrue(info["undone"])
 
     def test_crash_between_the_two_steps_is_undone(self):
         self.build_heat()
@@ -195,6 +208,30 @@ class FolderCaseRename(CaseRenameBase):
                     if e.get("type") == "intent" and e["action"] == "dirmove"]
         self.assertEqual(dirsteps, [(KFP_OLD_DIR, KFP_OLD_DIR + ".pf-tmp"),
                                     (KFP_OLD_DIR + ".pf-tmp", KFP_NEW_DIR)])
+        plan = self.plan()
+        self.assertEqual([o for o in plan["operations"] if o["op"] in ("move", "mkdir")], [])
+        code, text = self.undo()
+        self.assertEqual(code, 0, text)
+        self.assertEqual(self.tree(), before)
+        self.assertEqual(self.names(), [KFP_OLD_DIR])
+
+    def test_only_the_folder_changes(self):
+        """The files already have the right names: only the folder is renamed."""
+        with open(KFP3_NFO, "rb") as fh:
+            nfo = fh.read()
+        folder = os.path.join(self.lib, KFP_OLD_DIR)
+        write(os.path.join(folder, KFP_NEW_DIR + ".mp4"), b"k" * 3000)
+        write(os.path.join(folder, KFP_NEW_DIR + ".nfo"), nfo)
+        plan = self.plan()
+        moves = [o for o in plan["operations"] if o["op"] == "move"]
+        self.assertEqual(len(moves), 2)
+        before = self.tree()
+        code, text = self.tidy()
+        self.assertEqual(code, 0, text)
+        self.assertEqual(self.names(), [KFP_NEW_DIR])
+        self.assertEqual(self.names(KFP_NEW_DIR), [KFP_NEW_DIR + ".mp4", KFP_NEW_DIR + ".nfo"])
+        acts = [e["action"] for e in self.journal() if e.get("type") == "intent"]
+        self.assertEqual(acts, ["dirmove", "dirmove"])
         plan = self.plan()
         self.assertEqual([o for o in plan["operations"] if o["op"] in ("move", "mkdir")], [])
         code, text = self.undo()

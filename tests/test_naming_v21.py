@@ -351,6 +351,16 @@ TIDY_TV = [
     "Breaking Bad (2008)/.DS_Store",
 ]
 
+# What 2.0.2 made of such shows (the dot dropped, then split): these stay as they are too.
+OLD_ENGINE_TV = [
+    "S.W.A.T (2017)/Season 01/S.W.A.T (2017) - s01e01 - Pilot [1080p].mkv",
+    "Agents of S.H.I.E.L. D (2013)/Season 01/Agents of S.H.I.E.L. D (2013) - s01e01 - Pilot.mkv",
+    "House M.D (2004)/Season 02/House M.D (2004) - s02e03 - Humpty Dumpty [720p].mkv",
+    "The Man from U.N.C.L.E (1964)/Season 01/The Man from U.N.C.L.E (1964) - s01e01 - "
+    "The Vulcan Affair.mkv",
+    "Black-Ish (2014)/Season 01/Black-Ish (2014) - s01e01 - Pilot [1080p].mkv",
+]
+
 MESSY_TV = [
     "S.W.A.T.2017.S01E01.720p.WEB.x264-GRP.mkv",
     "Agents of S.H.I.E.L.D. (2013)/Season 1/Agents.of.S.H.I.E.L.D.S01E02.0-8-4.720p.mkv",
@@ -391,6 +401,11 @@ class TidyTvLibraryPlansNothing(unittest.TestCase):
 
     def test_hand_made_tidy_library(self):
         self.build(TIDY_TV)
+        _out, plan = self.scan()
+        self.assertEqual(changes(plan), [])
+
+    def test_library_tidied_by_the_old_engine(self):
+        self.build(OLD_ENGINE_TV)
         _out, plan = self.scan()
         self.assertEqual(changes(plan), [])
 
