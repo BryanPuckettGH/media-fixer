@@ -4,6 +4,8 @@ import SwiftUI
 
 struct OverviewView: View {
     @Environment(AppModel.self) private var model
+    /// Library Stats (insights). Optional: the cards that use it are left out without it.
+    @Environment(LibraryToolsStore.self) private var tools: LibraryToolsStore?
     let index: LibraryIndex
 
     private let grid = [GridItem(.adaptive(minimum: 200, maximum: 320), spacing: 14)]
@@ -20,7 +22,7 @@ struct OverviewView: View {
                              symbol: "square.on.square", tint: .orange,
                              action: index.duplicates.isEmpty ? nil : { model.section = .duplicates })
                     StatCard(title: "Low quality", value: n.lowQuality.formatted(),
-                             detail: "Very low resolution or can't be played", symbol: "eye.trianglebadge.exclamationmark",
+                             detail: "Very low resolution or can't be played", symbol: "exclamationmark.triangle",
                              tint: .red, action: index.quality.isEmpty ? nil : { model.section = .quality })
                     StatCard(title: "Junk & samples", value: n.junkAndSamples.formatted(),
                              detail: n.junkLeftAlone > 0 ? "\(n.junkLeftAlone.formatted()) more are left alone (hidden system files and such)" : "Download leftovers and sample clips",
@@ -39,26 +41,83 @@ struct OverviewView: View {
                     StatCard(title: "Need a look-up", value: n.needsLookup.formatted(),
                              detail: "Movies that could not be identified for sure", symbol: "magnifyingglass",
                              tint: .indigo, action: index.needsLookup.isEmpty ? nil : { model.section = .attention })
+                    if let ins = currentInsights { spaceHogsCard(ins) }
                 }
+                if let ins = currentInsights, !ins.highlights.isEmpty { highlightsCard(ins) }
                 QualityChart(buckets: index.buckets, total: n.totalBytes, movies: n.movies, probed: n.probed)
                 previewNote
             }
             .padding(22)
         }
+        .task(id: model.report?.reportDir) {
+            if let tools, let dir = model.report?.reportDir, model.report?.type == .movies { tools.ensureInsights(reportDir: dir) }
+        }
     }
 
-    /// The card opens the section the space really comes from, never an empty list.
+    /// Insights for the report on screen (nil while they are worked out, or without the store).
+    private var currentInsights: LibraryInsights? {
+        guard let tools, let dir = model.report?.reportDir, tools.insightsReportDir == dir else { return nil }
+        return tools.insights
+    }
+
+    /// Library Stats is a section the window may not have yet; the cards stay put either way.
+    private var statsAction: (() -> Void)? {
+        guard let stats = ResultSection(rawValue: "stats") else { return nil }
+        return { model.section = stats }
+    }
+
+    private func spaceHogsCard(_ ins: LibraryInsights) -> StatCard {
+        let t = ins.totals
+        return StatCard(title: "Space hogs", value: t.spaceHogs.formatted(),
+                        detail: t.spaceHogs == 0
+                            ? "No file is much bigger than others of its quality"
+                            : "About \(Format.bytes(t.spaceHogsExtraBytes)) more than usual: could be re-encoded or replaced",
+                        symbol: "scalemass", tint: .brown, action: statsAction)
+    }
+
+    private func highlightsCard(_ ins: LibraryInsights) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Highlights").font(.title3.weight(.semibold))
+                Spacer()
+                if let statsAction {
+                    Button("All Library Stats", action: statsAction).controlSize(.small)
+                }
+            }
+            ForEach(Array(ins.highlights.prefix(5).enumerated()), id: \.offset) { _, line in
+                Label { Text(line).fixedSize(horizontal: false, vertical: true) } icon: {
+                    Image(systemName: "sparkle").foregroundStyle(.yellow)
+                }
+                .font(.callout)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardBackground()
+    }
+
+    /// Headline: what one click frees now (clear-cut duplicates + junk the engine moves).
+    /// The duplicates that need a look come in the detail line. The card opens the section
+    /// the space really comes from, never an empty list.
     private func spaceCard(_ n: OverviewNumbers) -> StatCard {
-        let dupBytes = index.duplicates.reduce(Int64(0)) { $0 + $1.reclaimBytes }
+        let autoDupBytes = index.duplicates.filter { !$0.needsLook }.reduce(Int64(0)) { $0 + $1.reclaimBytes }
+        let reviewGroups = index.duplicates.filter { $0.needsLook && $0.reclaimBytes > 0 }
+        let reviewBytes = reviewGroups.reduce(Int64(0)) { $0 + $1.reclaimBytes }
         let junkBytes = index.cleanupGroups.flatMap(\.rows).filter(\.engineWillMove).reduce(Int64(0)) { $0 + $1.sizeBytes }
-        let total = max(n.freeBytes, dupBytes + junkBytes)
-        var parts: [String] = []
-        if dupBytes > 0 { parts.append("\(Format.bytes(dupBytes)) of duplicate copies") }
-        if junkBytes > 0 { parts.append("\(Format.bytes(junkBytes)) of junk files") }
-        let detail = parts.isEmpty ? "Nothing to free up" : parts.joined(separator: ", ")
+        let now = autoDupBytes + junkBytes
+        let detail: String
+        if !reviewGroups.isEmpty {
+            let later = "up to \(Format.bytes(now + reviewBytes)) after you check \(reviewGroups.count.formatted())"
+            detail = now > 0 ? "\(Format.bytes(now)) now · \(later)" : "Nothing in one click · \(later)"
+        } else {
+            var parts: [String] = []
+            if autoDupBytes > 0 { parts.append("\(Format.bytes(autoDupBytes)) of duplicate copies") }
+            if junkBytes > 0 { parts.append("\(Format.bytes(junkBytes)) of junk files") }
+            detail = parts.isEmpty ? "Nothing to free up" : parts.joined(separator: ", ")
+        }
+        let dupBytes = autoDupBytes + reviewBytes
         let target: ResultSection? = (!index.duplicates.isEmpty && dupBytes > 0) ? .duplicates
             : (junkBytes > 0 && !index.cleanupGroups.isEmpty ? .cleanup : nil)
-        return StatCard(title: "Space you can free", value: Format.bytes(total), detail: detail,
+        return StatCard(title: "Space you can free in one click", value: Format.bytes(now), detail: detail,
                  symbol: "externaldrive.badge.minus", tint: .green,
                  action: target.map { t in { model.section = t } })
     }
@@ -68,10 +127,13 @@ struct OverviewView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("\(n.movies.formatted()) movies · \(Format.bytes(n.totalBytes))")
                     .font(.title.weight(.bold))
-                Text(model.report.map { $0.root } ?? "")
+                Text(((model.report?.root ?? "") as NSString).abbreviatingWithTildeInPath)
                     .font(.callout)
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
                     .textSelection(.enabled)
+                    .help(model.report?.root ?? "")
             }
             Spacer()
         }
@@ -89,7 +151,7 @@ struct OverviewView: View {
     }
 }
 
-/// Donut of the library by picture quality, with a size bar next to it.
+/// Donut of the library by picture quality, with its legend next to it.
 struct QualityChart: View {
     let buckets: [QualityBucket]
     let total: Int64
@@ -167,29 +229,9 @@ struct QualityChart: View {
                 }
             }
             Divider()
-            Chart(buckets) { b in
-                BarMark(x: .value("Size", Double(b.bytes) / unit.divisor))
-                    .foregroundStyle(b.quality.color.gradient)
-            }
-            .chartXAxis {
-                AxisMarks { v in
-                    AxisValueLabel { if let d = v.as(Double.self) { Text(Format.bytes(Int64(d * unit.divisor))) } }
-                }
-            }
-            .chartLegend(.hidden)
-            .frame(maxWidth: .infinity)
-            .frame(height: 44)
             Text("Total size: \(Format.bytes(total))").font(.caption).foregroundStyle(.secondary)
         }
         .frame(minWidth: 320, maxWidth: .infinity)
-    }
-
-    /// TB for big libraries, GB or MB for small ones.
-    private var unit: (divisor: Double, name: String) {
-        let t = Double(buckets.reduce(Int64(0)) { $0 + $1.bytes })
-        if t >= 2e12 { return (1e12, "TB") }
-        if t >= 2e9 { return (1e9, "GB") }
-        return (1e6, "MB")
     }
 
     private func percent(_ c: Int) -> String {

@@ -368,6 +368,9 @@ FILMS = {
     "lk3": ("The Lion King 1½", 2004, "tt0318403", 11430, 77, "The Lion King Collection", 94032),
     "martian": ("The Martian", 2015, "tt3659388", 286217, 144, None, None),
     "gethard": ("Get Hard", 2015, "tt2561572", 257091, 100, None, None),
+    # decoys for the TV split (a number in the title is not an episode marker): see build_mixed
+    "se7en": ("Se7en", 1995, "tt0114369", 807, 127, None, None),
+    "y2001": ("2001: A Space Odyssey", 1968, "tt0062622", 62, 149, None, None),
 }
 
 
@@ -869,6 +872,52 @@ def build_tv(g):
 
 
 # ---------------------------------------------------------------------------
+# Mixed content: TV shows that ended up in the Movies folder (plexfixer.split)
+# ---------------------------------------------------------------------------
+
+def build_mixed(g):
+    """TV in the Movies folder, plus movies whose names only LOOK like TV.
+
+    The movie scan leaves the TV items alone ("looks like a TV episode") and
+    plexfixer.split moves them to the TV folder. Built after the rest, so the
+    other items keep their exact sizes. Only with --mixed (MIXED=1 for the shell script)."""
+    M = "Movies/"
+
+    def tv(rel, res, season, episode, minutes=24, note=None):
+        return g.video(M + rel, res, minutes=minutes, kind="episode", season=season,
+                       episodes=[episode], expect="leave", split="tv", note=note)
+
+    # a whole show folder with two season folders
+    d = "Fargo (2014)/"
+    tv(d + "Season 1/Fargo.S01E01.The.Crocodiles.Dilemma.720p.mkv", "720", 1, 1, minutes=68,
+       note="show folder in the Movies folder: plexfixer.split moves the whole folder")
+    tv(d + "Season 1/Fargo.S01E02.The.Rooster.Prince.720p.mkv", "720", 1, 2, minutes=52)
+    tv(d + "Season 2/Fargo.S02E01.Waiting.for.Dutch.720p.mkv", "720", 2, 1, minutes=60)
+    # a season folder
+    d = "Ted Lasso Season 1 1080p/"
+    tv(d + "Ted.Lasso.S01E01.Pilot.1080p.ATVP.WEB-DL.mkv", "1080s", 1, 1, minutes=30,
+       note="a 'Season 1' folder in the Movies folder")
+    tv(d + "Ted.Lasso.S01E02.Biscuits.1080p.ATVP.WEB-DL.mkv", "1080s", 1, 2, minutes=31)
+    # a loose episode file in the root, with its subtitle
+    s = "The.Bear.S01E02.Hands.1080p.HULU.WEB-DL"
+    tv(s + ".mkv", "1080s", 1, 2, minutes=29, note="loose S01E02 file in the Movies root")
+    g.srt(M + s + ".en.srt", "The Bear S01E02 en", lang="en", expect="leave", split="tv",
+          note="moves with the loose episode")
+    # a weak marker on a single loose file: split marks it "check" (moves only when included)
+    tv("Cosmos.1x03.Sisters.of.the.Sun.mkv", "720", 1, 3, minutes=58,
+       note="'1x03' on one file only: split asks first (review)")
+    # decoys: real movies with numbers in their names (never TV)
+    g.video(M + "Se7en (1995)/Se7en.1995.1080p.BluRay.x264.mkv", "1080s",
+            minutes=FILMS["se7en"][4], film="se7en", copy="1080s", expect="keep",
+            expect_folder=expect_folder("se7en"), split="movie",
+            note="decoy: a number in the title is not a TV episode")
+    g.video(M + "2001 A Space Odyssey (1968)/2001.A.Space.Odyssey.1968.1080p.BluRay.mkv", "1080",
+            minutes=FILMS["y2001"][4], film="y2001", copy="1080", expect="keep",
+            expect_folder=expect_folder("y2001"), split="movie",
+            note="decoy: a title that starts with a number")
+
+
+# ---------------------------------------------------------------------------
 # EXPECTED.md
 # ---------------------------------------------------------------------------
 
@@ -949,6 +998,9 @@ def main(argv=None):
     grp = ap.add_mutually_exclusive_group()
     grp.add_argument("--movies-only", action="store_true")
     grp.add_argument("--tv-only", action="store_true")
+    ap.add_argument("--mixed", action="store_true",
+                    help="also put TV shows (and decoy movies) into Movies/, for plexfixer.split"
+                         " (off by default: the movie round trip's findings would list the TV)")
     args = ap.parse_args(argv)
 
     dest = os.path.abspath(args.dest)
@@ -981,6 +1033,8 @@ def main(argv=None):
     if not args.movies_only:
         os.makedirs(os.path.join(dest, "TV Shows"), exist_ok=True)
         build_tv(g)
+    if args.mixed and not args.tv_only:
+        build_mixed(g)
     g.measure()
     by_film = {}
     for e in g.entries:
