@@ -599,6 +599,12 @@ def _split_title_and_tail(text: str) -> Tuple[str, str, Optional[int], bool, boo
     return text[:cut], text[cut:], None, False, True
 
 
+# A year in parentheses right after a word: "Title (Year)". Scene releases never write the
+# year that way; a person (or Plex Fixer) does.
+_PERSON_YEAR_RE = re.compile(r"[^\s(\[{] \((?:1[89]|2[01])\d{2}\)")
+_BRACKET_GROUP_RE = re.compile(r"\[[^\[\]]*\]|\([^()]*\)")
+
+
 def parse_name(name: str, is_file: bool = False) -> ParsedName:
     """Parse a movie folder or file name into title, year, edition, quality, part.
 
@@ -618,7 +624,17 @@ def parse_name(name: str, is_file: bool = False) -> ParsedName:
     text = unicodedata.normalize("NFC", text)
     imdb_id, tmdb_id, id_tags, text = _take_id_tags(text)
     explicit, brace_tags, text = _take_braces(text)
+    plain = _collapse_spaces(text)
     text = _collapse_spaces(_scene_to_spaces(text.replace("_", " ")))
+    # Only scene-style names get new capitals. A name with "(Year)" and no scene dots or
+    # underscores ("black-ish (2014)", "black-ish (2014) [1080p]") was named by a person or
+    # by Plex Fixer: its letter case is kept.
+    # Several release tags outside brackets after the year ("the matrix (1999) 1080p
+    # bluray x264") mark a download name: that one still gets capitals.
+    person_year = _PERSON_YEAR_RE.search(plain)
+    keep_case = (text == plain and "_" not in plain and person_year is not None
+                 and len(_STRONG_RE.findall(_BRACKET_GROUP_RE.sub(
+                     " ", plain[person_year.end():]))) < 2)
     title_text, tail, year, in_brackets, followed = _split_title_and_tail(text)
     title, groups = _clean_title(title_text)
     title, title_editions, part = _strip_title_suffixes(title, followed)
@@ -628,7 +644,8 @@ def parse_name(name: str, is_file: bool = False) -> ParsedName:
     edition = edition or _edition_in_tags(" | ".join(groups + [tail]))
     if part is None:
         part = _part_in(tail)
-    title = display_title(title)
+    if not keep_case:
+        title = display_title(title)
     if year is not None and title:
         confidence = "high" if in_brackets else "medium"
     else:
@@ -1150,6 +1167,23 @@ def _lang_code(token: str) -> Optional[str]:
     if m and m.group(1) in _LANG_LOOKUP:
         return _LANG_LOOKUP[m.group(1)]
     return None
+
+
+def subtitle_is_default(name: str) -> bool:
+    """True when the language/flag words at the end of a subtitle name include "default"
+    ("Movie.default.en.srt", "Movie.en.default.forced.srt"): Jellyfin and Emby play that
+    subtitle by default. A title word ("Default (2014).en.srt") does not count."""
+    base = (name or "").replace("\\", "/").rsplit("/", 1)[-1]
+    stem = os.path.splitext(base)[0] if os.path.splitext(base)[1] else base
+    tokens = stem.split(".")
+    for idx in range(len(tokens) - 1, 0, -1):
+        word = tokens[idx].strip().lower()
+        if word == "default":
+            return True
+        if word in _SUB_FLAGS or word in _SUB_SKIP or _lang_code(word):
+            continue
+        break
+    return False
 
 
 def subtitle_info(name: str) -> Tuple[Optional[str], List[str]]:

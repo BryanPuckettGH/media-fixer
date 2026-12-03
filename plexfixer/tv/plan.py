@@ -375,15 +375,23 @@ def _parent(rel: str) -> str:
 
 
 def _effective(src: str, dst: str) -> Optional[str]:
-    """dst, or None when src is already there. Only the file name's case may change."""
-    if dst == src:
+    """dst, or None when src is already there. Only the file name's case may change.
+
+    Names are compared in NFC: "é" written as one character or as "e" plus an accent
+    (NFD, how a Mac lists names) is the same name to the drive and is never renamed.
+    """
+    if _nfc(dst) == _nfc(src):
         return None
     if fold(dst) == fold(src):
         new_name = dst.rsplit("/", 1)[-1]
-        if new_name == src.rsplit("/", 1)[-1]:
+        if _nfc(new_name) == _nfc(src.rsplit("/", 1)[-1]):
             return None             # only a folder's case differs: leave it
         return _join(_parent(src), new_name)
     return dst
+
+
+def _nfc(text: str) -> str:
+    return unicodedata.normalize("NFC", text or "")
 
 
 def _real_case(path: str, dir_map: Dict[str, str]) -> str:
@@ -617,7 +625,7 @@ def build_plan(result: TvScan, settings: Settings, opts: TvOptions, holding_dir:
         dst = final[ep.id]
         status = "review" if ep.unsure else "auto"
         reason = "; ".join(ep.unsure) if ep.unsure else "Plex naming"
-        if dst != ep.id:
+        if _nfc(dst) != _nfc(ep.id):
             add_op("move", ep.id, dst, "rename/move to Plex's layout ({})".format(reason)
                    if ep.unsure else "rename/move to Plex's layout", ep.id, ep.file, status,
                    "organize")
@@ -644,7 +652,7 @@ def build_plan(result: TvScan, settings: Settings, opts: TvOptions, holding_dir:
                 if f.kind == Kind.SUBTITLE:
                     lang, flags = _sub_suffix(f, in_subs)
                     name = _sub_name(new_stem, lang, flags, ext, n)
-                elif f.name[: len(old_stem)].casefold() == old_stem.casefold():
+                elif fold(f.name[: len(old_stem)]) == fold(old_stem):
                     rest = f.name[len(old_stem):]
                     name = new_stem + (rest if n == 1 else _numbered(rest or ext, n))
                 else:
@@ -772,7 +780,7 @@ def build_plan(result: TvScan, settings: Settings, opts: TvOptions, holding_dir:
         real_parent = _parent(_real_case(w + "/x", dir_map)[:-2]) if "/" in w else ""
         real_now = _real_case(w + "/x", dir_map)[:-2]
         want_name = w.rsplit("/", 1)[-1]
-        if real_now.rsplit("/", 1)[-1] != want_name:
+        if _nfc(real_now.rsplit("/", 1)[-1]) != _nfc(want_name):
             case_ops[real_now] = {
                 "op": "move", "src": real_now, "dst": _join(real_parent, want_name),
                 "reason": "fix the letter case of the folder name", "unit_id": None,

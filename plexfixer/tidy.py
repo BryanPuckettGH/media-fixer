@@ -61,6 +61,13 @@ from .apply import (EXIT_ERROR, EXIT_INTERRUPTED, EXIT_OK, MTIME_TOLERANCE_S, SY
 TIDY_JOURNAL = "plex-fixer-tidy-undo.jsonl"
 TIDY_RESULT = "tidy-result.json"
 TIDY_VERSION = 1
+# A rename that only changes capitals ("HEAT (1995).MKV" -> "Heat (1995).mkv") goes in two
+# steps through "<name>.pf-tmp": a Mac drive treats both names as the same one.
+TMP_SUFFIX = ".pf-tmp"
+# The undo list calls the first step of such a file rename "move_tmp" (a "move" is one
+# whole rename, which the history counts), a folder's steps "dirmove". Both steps of a
+# pair carry "case_step" 1 and 2.
+MOVE_TMP = "move_tmp"
 SYSTEM_DIR = "_hidden system files"        # inside a run folder
 UNDO_SYSTEM_DIR = "_hidden system files from undo"
 BATCH = 40                                 # about this many renames per undo-list write
@@ -175,6 +182,30 @@ def _kind(path: str, probe: Optional[Callable[[str], Tuple[str, Any]]] = None) -
 def _norm(rel: str) -> str:
     """Compare names like the server does: ignore case and accent spelling."""
     return unicodedata.normalize("NFC", rel).casefold()
+
+
+def _nfc(rel: str) -> str:
+    return unicodedata.normalize("NFC", rel or "")
+
+
+def _same_object(a: Optional[os.stat_result], b: Optional[os.stat_result]) -> bool:
+    """True when two looks at the drive found the very same file or folder (like
+    os.path.samefile): on a Mac drive that ignores case, "HEAT.MKV" finds "Heat.mkv"."""
+    return (a is not None and b is not None and bool(a.st_ino)
+            and (a.st_dev, a.st_ino) == (b.st_dev, b.st_ino))
+
+
+def _case_only(a: str, b: str) -> bool:
+    """True when a and b differ, but only in letter case (and perhaps accent spelling)."""
+    return _norm(a) == _norm(b) and _nfc(a) != _nfc(b)
+
+
+def _moved_along(rel: str, old: str, new: str) -> str:
+    """rel with its folder old (or a folder above) spelled as new ("a/x" -> "A/x")."""
+    if not old or not (_norm(rel) == _norm(old) or _norm(rel).startswith(_norm(old) + "/")):
+        return rel
+    depth = len(old.split("/"))
+    return "/".join(new.split("/") + rel.split("/")[depth:])
 
 
 def _system_file(name: str) -> bool:
@@ -395,6 +426,9 @@ class _Checker:
         self.bad_folders: Set[str] = set() # folders this run could not make
         self.blocked: Set[str] = set()     # _norm of folders of movies that keep their names
         self.holds_seen: Dict[str, bool] = {}
+        # unit -> (old folder, new folder) when the movie's own folder only changes capitals
+        # and the drive sees both names as the same folder.
+        self.dir_renames: Dict[Optional[str], Tuple[str, str]] = {}
 
     def block_units_not_moving(self, moving: Set[Optional[str]]) -> None:
         self.blocked = {_norm(f) for uid, f in self.sel.unit_folders.items()
@@ -410,10 +444,47 @@ class _Checker:
     def _path(self, rel: str) -> str:
         return safe_join(self.library, rel)
 
+    def _folder_case_problem(self, uid: Optional[str]) -> Optional[str]:
+        """Notes in dir_renames a movie folder whose name only changes capitals."""
+        self.dir_renames.pop(uid, None)
+        old = self.sel.unit_folders.get(uid or "") or ""
+        new = self.sel.targets.get(uid or "") or ""
+        if not old or not new or not _case_only(old, new):
+            return None
+        if old.count("/") != new.count("/") or _nfc(_parent_of(old)) != _nfc(_parent_of(new)):
+            return None             # a folder above changes too: the renames handle it
+        try:
+            old_path, new_path = self._path(old), self._path(new)
+            tmp_path = self._path(old + TMP_SUFFIX)
+        except ValueError:
+            return "a path is not safe to use"
+        o_state, o_st = self.probe(old_path)
+        n_state, n_st = self.probe(new_path)
+        if UNKNOWN in (o_state, n_state):
+            return NO_ANSWER
+        if n_state == ABSENT or o_st is None or not stat.S_ISDIR(o_st.st_mode):
+            return None             # a drive that sees capitals: the new folder is new
+        if not _same_object(o_st, n_st):
+            return "something is already at the new name {}".format(new)
+        t_state, _ = self.probe(tmp_path)
+        if t_state != ABSENT:
+            return NO_ANSWER if t_state == UNKNOWN else \
+                "something is at the temporary name {}".format(old + TMP_SUFFIX)
+        self.dir_renames[uid] = (old, new)
+        return None
+
+    def now_at(self, uid: Optional[str], rel: str) -> str:
+        """Where a file of this movie is once its folder got its new capitals."""
+        ren = self.dir_renames.get(uid)
+        return _moved_along(rel, ren[0], ren[1]) if ren else rel
+
     def unit_problem(self, steps: Sequence[Step]) -> Optional[str]:
         """Why this movie must keep its names (None when every rename is safe now)."""
         dsts = set()
         uid = steps[0].unit if steps else None
+        why = self._folder_case_problem(uid)
+        if why:
+            return why
         making_way = {_norm(p.rel): p for p in self.sel.make_way.get(uid, [])}
         for park in making_way.values():
             try:
@@ -437,11 +508,22 @@ class _Checker:
                 return "{} is no longer there".format(step.rel)
             if not _same_as_scanned(self.index.get(step.rel), st):
                 return "{} changed since the scan".format(step.rel)
-            state, _ = self.probe(dst)
-            if state == UNKNOWN:
+            d_state, d_st = self.probe(dst)
+            if d_state == UNKNOWN:
                 return NO_ANSWER
-            if state == PRESENT and _norm(step.dst) not in making_way:
-                return "something is already at the new name {}".format(step.dst)
+            if d_state == PRESENT and _norm(step.dst) not in making_way:
+                now = self.now_at(uid, step.rel)
+                if not _same_object(st, d_st) or _norm(now) != _norm(step.dst):
+                    return "something is already at the new name {}".format(step.dst)
+                # The drive finds the file itself at its new name: only capitals change.
+                if _nfc(_parent_of(now)) != _nfc(_parent_of(step.dst)):
+                    return "only capital letters change in a folder above {}".format(step.dst)
+                if _nfc(now) != _nfc(step.dst):
+                    t_state, _ = self.probe(self._path(step.rel + TMP_SUFFIX))
+                    if t_state != ABSENT:
+                        return NO_ANSWER if t_state == UNKNOWN else \
+                            "something is at the temporary name {}".format(
+                                step.rel + TMP_SUFFIX)
             for parent in _parents(step.dst):
                 if parent in self.bad_folders:
                     return "its new folder {} could not be made".format(parent)
@@ -464,10 +546,15 @@ class _Checker:
                     return NO_ANSWER
                 if kind != "dir":
                     return "a file is in the way of the new folder {}".format(parent)
-                if _norm(parent) in self.sel.plan_mkdirs:
+                if _norm(parent) in self.sel.plan_mkdirs and not self._own_folder(uid, parent):
                     return "a folder named {} is already there".format(parent)
                 break
         return None
+
+    def _own_folder(self, uid: Optional[str], parent: str) -> bool:
+        """True when parent is this movie's own folder, spelled with other capitals."""
+        ren = self.dir_renames.get(uid)
+        return bool(ren) and _norm(parent) == _norm(ren[1])
 
     def missing_parents(self, rel: str) -> List[str]:
         """Folders of rel that do not exist yet (and this run has not made), top-most first."""
@@ -556,6 +643,20 @@ class _Journal:
             pass
 
 
+def _parent_of(rel: str) -> str:
+    return rel.rsplit("/", 1)[0] if "/" in rel else ""
+
+
+def _after_failed_dir_rename(src: str, dst: str) -> str:
+    """Like _after_failed_rename, for a folder."""
+    s_kind, d_kind = _kind(src, _probe_retry), _kind(dst, _probe_retry)
+    if s_kind == ABSENT and d_kind == "dir":
+        return "done"
+    if s_kind == "dir" and d_kind == ABSENT:
+        return "abandoned"
+    return "open"
+
+
 def _after_failed_rename(src: str, dst: str, size: int) -> str:
     """After rename raised: "done" (it happened), "abandoned" (it did not) or "open"."""
     s_state, s_st = _probe_retry(src)
@@ -582,6 +683,7 @@ class _Result:
     unsure: List[str] = field(default_factory=list)              # undo will check these
     folders_kept: List[str] = field(default_factory=list)        # old folders not empty
     done_moves: List[Dict[str, Any]] = field(default_factory=list)
+    dirs_renamed: List[Dict[str, Any]] = field(default_factory=list)  # folder case changes
     interrupted: bool = False
     gave_up: bool = False
     fails_in_a_row: int = 0
@@ -600,11 +702,18 @@ def _do_batch(journal: _Journal, entries: List[Dict[str, Any]], library: str, ru
         return broken
     journal.write([dict(e, type="intent") for e in entries])
     closing = []
+    outcomes: Dict[int, str] = {}
     for e in entries:
         act = e["action"]
         outcome = "abandoned"
         why = ""
         drive = False             # trouble with the drive itself
+        second = e.get("case_step") == 2
+        if second and outcomes.get(e["i"] - 1) != "done":
+            # The first step (to the temporary name) did not happen: neither does this one.
+            outcomes[e["i"]] = "abandoned"
+            closing.append({"type": "abandoned", "i": e["i"]})
+            continue
         try:
             if act == "mkdir":
                 path = safe_join(library, e["rel"])
@@ -635,10 +744,24 @@ def _do_batch(journal: _Journal, entries: List[Dict[str, Any]], library: str, ru
                         drive = True
                 if outcome != "done" and why:
                     broken.add(e["rel"])
-            elif act in ("move", "park"):
+            elif act == "dirmove":
+                src, dst = safe_join(library, e["rel"]), safe_join(library, e["dst"])
+                try:
+                    _rename(src, dst)
+                    outcome = "done"
+                except OSError as exc:
+                    outcome = _after_failed_dir_rename(src, dst)
+                    if outcome != "done":
+                        why = exc.strerror or str(exc)
+                        drive = outcome == "open" or exc.errno in DRIVE_ERRNOS
+                if outcome != "done" and second:
+                    outcome = _roll_back(e, entries, library, outcome)
+                if outcome == "done" and second:
+                    result.dirs_renamed.append(e)
+            elif act in ("move", "park", MOVE_TMP):
                 src = safe_join(library, e["rel"])
-                dst = safe_join(library if act == "move" else run_dir, e["dst"])
-                if act == "move" and any(p in broken for p in _parents(e["dst"])):
+                dst = safe_join(library if act != "park" else run_dir, e["dst"])
+                if act != "park" and any(p in broken for p in _parents(e["dst"])):
                     why = "its new folder could not be made"
                 else:
                     if act == "park":
@@ -656,8 +779,12 @@ def _do_batch(journal: _Journal, entries: List[Dict[str, Any]], library: str, ru
                         if outcome != "done":
                             why = exc.strerror or str(exc)
                             drive = outcome == "open" or exc.errno in DRIVE_ERRNOS
+                        if outcome != "done" and second:
+                            outcome = _roll_back(e, entries, library, outcome)
                 if outcome == "done":
-                    if act == "move":
+                    if act == MOVE_TMP:
+                        pass            # half of a two-step rename: counted at the second step
+                    elif act == "move":
                         result.renamed += 1
                         result.done_moves.append(e)
                     else:
@@ -679,6 +806,7 @@ def _do_batch(journal: _Journal, entries: List[Dict[str, Any]], library: str, ru
         except (OSError, ValueError) as exc:
             outcome, why = "open", str(exc)
             drive = True
+        outcomes[e["i"]] = outcome
         if outcome in ("done", "abandoned"):
             closing.append({"type": outcome, "i": e["i"]})
         if outcome == "open":
@@ -692,6 +820,23 @@ def _do_batch(journal: _Journal, entries: List[Dict[str, Any]], library: str, ru
             result.fails_in_a_row = 0
     journal.write(closing)
     return broken
+
+
+def _roll_back(e: Dict[str, Any], entries: List[Dict[str, Any]], library: str,
+               outcome: str) -> str:
+    """The second step of a two-step rename failed: give the item its old name back
+    (from the temporary name), so nothing is left with a ".pf-tmp" name. The first step
+    stays "done" in the undo list; undo then finds the item at its old name already."""
+    if outcome != "abandoned":
+        return outcome          # unclear where it is: undo checks the drive
+    first = next((x for x in entries if x["i"] == e["i"] - 1), None)
+    if first is None:
+        return outcome
+    try:
+        _rename(safe_join(library, e["rel"]), safe_join(library, first["rel"]))
+    except (OSError, ValueError):
+        pass                    # it stays at the temporary name; undo puts it back
+    return outcome
 
 
 def _resolve_kept(step: Step, result_moves: Dict[Optional[str], List[Dict[str, Any]]],
@@ -741,19 +886,39 @@ def run_tidy(sel: Selection, checker: _Checker, library: str, run_dir: str,
                 for park in sel.make_way.get(uid, []):
                     entries.append({"i": journal.next_i(), "action": "park", "rel": park.rel,
                                     "dst": park.dst, "size": park.size, "unit": uid})
+                ren = checker.dir_renames.get(uid)
+                if ren:
+                    # The movie folder only changes capitals: rename it in two steps.
+                    tmp = ren[0] + TMP_SUFFIX
+                    entries.append({"i": journal.next_i(), "action": "dirmove", "rel": ren[0],
+                                    "dst": tmp, "size": 0, "unit": uid, "case_step": 1})
+                    entries.append({"i": journal.next_i(), "action": "dirmove", "rel": tmp,
+                                    "dst": ren[1], "size": 0, "unit": uid, "case_step": 2})
                 for step in steps:
+                    rel = checker.now_at(uid, step.rel)
+                    if _nfc(rel) == _nfc(step.dst):
+                        continue        # its folder's new capitals were all that changed
                     for folder in checker.missing_parents(step.dst):
                         checker.made.add(folder)
                         entries.append({"i": journal.next_i(), "action": "mkdir", "rel": folder})
-                    entries.append({"i": journal.next_i(), "action": "move", "rel": step.rel,
-                                    "dst": step.dst, "size": step.size, "unit": uid})
+                    if _norm(rel) == _norm(step.dst):
+                        tmp = rel + TMP_SUFFIX
+                        entries.append({"i": journal.next_i(), "action": MOVE_TMP, "rel": rel,
+                                        "dst": tmp, "size": step.size, "unit": uid,
+                                        "case_step": 1})
+                        entries.append({"i": journal.next_i(), "action": "move", "rel": tmp,
+                                        "dst": step.dst, "size": step.size, "unit": uid,
+                                        "case_step": 2})
+                    else:
+                        entries.append({"i": journal.next_i(), "action": "move", "rel": rel,
+                                        "dst": step.dst, "size": step.size, "unit": uid})
                 moved_units.add(uid)
                 if len(entries) >= BATCH:
                     flush()
                     if progress:
                         progress(n, total)
             flush()
-            result.movies = len({e["unit"] for e in result.done_moves})
+            result.movies = len({e["unit"] for e in result.done_moves + result.dirs_renamed})
             if stop.requested:
                 result.interrupted = True
             if result.fails_in_a_row >= MAX_FAILS_IN_A_ROW:
@@ -1113,11 +1278,14 @@ def read_tidy_journal(path: str) -> TidyJournal:
                     if i in entries:
                         raise ValueError("entry number used twice")
                     act = rec.get("action")
-                    if act not in ("mkdir", "move", "park", "rmdir"):
+                    if act not in ("mkdir", "move", "park", "rmdir", "dirmove", MOVE_TMP):
                         raise ValueError("unknown action")
                     if not isinstance(rec.get("rel"), str) or not rec["rel"]:
                         raise ValueError("bad path")
-                    if act in ("move", "park"):
+                    if act == "dirmove" and (not isinstance(rec.get("dst"), str)
+                                             or not rec["dst"]):
+                        raise ValueError("bad new path")
+                    if act in ("move", "park", MOVE_TMP):
                         if not isinstance(rec.get("dst"), str) or not rec["dst"]:
                             raise ValueError("bad new path")
                         if not isinstance(rec.get("size"), int) or isinstance(rec["size"], bool):
@@ -1199,18 +1367,32 @@ def _undo_item(e: Dict[str, Any], what: str) -> Dict[str, Any]:
     """One step of a tidy-up undo as the Mac app's preview shows it."""
     act = e.get("action")
     if what == "back":
+        renamed = act in ("move", "dirmove", MOVE_TMP)
         return {"src": e.get("dst", ""), "dst": e.get("rel", ""),
-                "reason": "the old name is put back" if act == "move"
+                "reason": "the old name is put back" if renamed
                 else "a spare file comes back from the holding folder",
-                "category": "organize" if act == "move" else "cleanup",
+                "category": "organize" if renamed else "cleanup",
                 "size_bytes": int(e.get("size") or 0),
-                "action": "rename_back" if act == "move" else "put_back"}
+                "action": "rename_back" if renamed else "put_back"}
     if what == "remake":
         return {"src": "", "dst": e.get("rel", ""), "reason": "an old folder is made again",
                 "category": "folder", "size_bytes": 0, "action": "make_folder"}
     return {"src": e.get("rel", ""), "dst": "",
             "reason": "a folder the tidy-up made is removed once it is empty",
             "category": "folder", "size_bytes": 0, "action": "remove_folder_if_empty"}
+
+
+def _counts_as_file(e: Dict[str, Any]) -> bool:
+    """A file rename as the person counts them (not a temporary step, not a folder)."""
+    return e.get("action") in ("move", "park") and e.get("case_step") != 1
+
+
+def _whole_rename(e: Dict[str, Any], entries: Dict[int, Dict[str, Any]]) -> Dict[str, Any]:
+    """The second step of a two-step rename, shown as the whole rename (old name back)."""
+    first = entries.get(int(e["i"]) - 1) if e.get("case_step") == 2 else None
+    if first is None or first.get("case_step") != 1:
+        return e
+    return dict(e, rel=first.get("rel", e.get("rel")))
 
 
 def undo_tidy(run_dir: str, yes: bool = False, library: Optional[str] = None,
@@ -1253,11 +1435,21 @@ def undo_tidy(run_dir: str, yes: bool = False, library: Optional[str] = None,
         return after[key] if key in after else _probe_retry(path)
     dir_mark = types.SimpleNamespace(st_mode=stat.S_IFDIR, st_size=0)
     moves_seen = 0          # renamed files found at their old or new name
+    # Movie folders whose new capitals never arrived (the run stopped between the two steps
+    # of the folder rename): the renames of the files inside them never happened either.
+    unfinished_dirs: Set[str] = set()
+    for e in todo:
+        if e["action"] == "dirmove" and e.get("case_step") == 2:
+            try:
+                if _kind(safe_join(library, e["dst"]), _probe_retry) == ABSENT:
+                    unfinished_dirs.add(_norm(e["dst"]))
+            except ValueError:
+                pass
     for e in todo:
         act = e["action"]
         try:
             here = safe_join(library, e["rel"])
-            if act == "move":
+            if act in ("move", "dirmove", MOVE_TMP):
                 there = safe_join(library, e["dst"])
             elif act == "park":
                 there = safe_join(run_dir, e["dst"])
@@ -1266,10 +1458,10 @@ def undo_tidy(run_dir: str, yes: bool = False, library: Optional[str] = None,
         except ValueError:
             problems.append((e, "the undo list has an unsafe path"))
             continue
-        if act in ("move", "park"):
+        if act in ("move", "park", MOVE_TMP):
             h_state, h_st = look(here)
             t_state, t_st = look(there)
-            if act == "move" and PRESENT in (h_state, t_state):
+            if act in ("move", MOVE_TMP) and PRESENT in (h_state, t_state):
                 moves_seen += 1
             size = int(e["size"])
             h_is_it = h_st is not None and stat.S_ISREG(h_st.st_mode) and int(h_st.st_size) == size
@@ -1286,10 +1478,29 @@ def undo_tidy(run_dir: str, yes: bool = False, library: Optional[str] = None,
                 plan_back.append((e, "back"))
                 after[_norm(there)] = (ABSENT, None)
                 after[_norm(here)] = (PRESENT, t_st)
+            elif t_state == ABSENT and e["i"] not in journal.done and act != "park" \
+                    and any(_norm(p) in unfinished_dirs for p in _parents(e["rel"])):
+                nothing.append(e)              # its folder never got its new name
             elif t_state == ABSENT and e["i"] not in journal.done:
                 problems.append((e, "it is at neither the old nor the new name"))
             else:
                 problems.append((e, "it is no longer at its new name with the same size"))
+        elif act == "dirmove":
+            h_kind, t_kind = _kind(here, look), _kind(there, look)
+            if "dir" in (h_kind, t_kind):
+                moves_seen += 1
+            if UNKNOWN in (h_kind, t_kind):
+                problems.append((e, NO_ANSWER))
+            elif t_kind == "dir" and h_kind == ABSENT:
+                plan_back.append((e, "back"))
+                after[_norm(there)] = (ABSENT, None)
+                after[_norm(here)] = (PRESENT, dir_mark)
+            elif h_kind == "dir" and t_kind == ABSENT:
+                nothing.append(e)          # never renamed (or already back)
+            elif t_kind == "dir" and h_kind == "dir" and _norm(here) == _norm(there):
+                nothing.append(e)
+            else:
+                problems.append((e, "the folder is at neither the old nor the new name"))
         elif act == "rmdir":
             state = _kind(here, look)
             if state == UNKNOWN:
@@ -1301,12 +1512,14 @@ def undo_tidy(run_dir: str, yes: bool = False, library: Optional[str] = None,
                 nothing.append(e)
         elif act == "mkdir":
             plan_back.append((e, "remove-if-empty"))
-    moves_left = [e for e in todo if e["action"] == "move"]
+    moves_left = [e for e in todo if e["action"] in ("move", "dirmove", MOVE_TMP)]
     if moves_left and not moves_seen:
         raise ApplyError("None of the files this tidy-up renamed were found in {}. Nothing was "
                          "changed. Is the drive connected, and is this the right movie folder? "
                          "(Give it with --library.)".format(library))
-    n_files = sum(1 for e, w in plan_back if w == "back")
+    # A two-step rename is one rename to the person: count and show its second step only,
+    # from the new name straight back to the old one (never the temporary name).
+    n_files = sum(1 for e, w in plan_back if w == "back" and _counts_as_file(e))
     n_remake = sum(1 for e, w in plan_back if w == "remake")
     n_new = sum(1 for e, w in plan_back if w == "remove-if-empty")
     out("  {} files can get their old names back.".format(n_files))
@@ -1330,7 +1543,8 @@ def undo_tidy(run_dir: str, yes: bool = False, library: Optional[str] = None,
     if not yes:
         out("This was a dry run. Nothing was changed. Run again with --yes to put the old "
             "names back.")
-        items = [_undo_item(e, what) for e, what in plan_back]
+        items = [_undo_item(_whole_rename(e, journal.entries), what) for e, what in plan_back
+                 if e.get("case_step") != 1]
         details.update(preview_items=items[:PREVIEW_CAP], preview_total=len(items),
                        finished=True)
         return EXIT_OK
@@ -1352,11 +1566,12 @@ def undo_tidy(run_dir: str, yes: bool = False, library: Optional[str] = None,
                 here = safe_join(library, e["rel"])
                 try:
                     if what == "back":
-                        there = (safe_join(library, e["dst"]) if e["action"] == "move"
+                        there = (safe_join(library, e["dst"])
+                                 if e["action"] in ("move", "dirmove", MOVE_TMP)
                                  else safe_join(run_dir, e["dst"]))
                         _makedirs(os.path.dirname(here))
                         _rename(there, here)
-                        done += 1
+                        done += 1 if _counts_as_file(e) else 0
                     elif what == "remake":
                         _makedirs(here)
                         remade += 1
