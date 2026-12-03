@@ -1,0 +1,358 @@
+{
+ "kind": "intake-plan",
+ "version": 1,
+ "created_at": "2026-11-30T20:15:00",
+ "inbox": "/Media/Downloads",
+ "library": "/Media/Movies",
+ "holding_dir": "/Media/_Plex Fixer Holding",
+ "inbox_holding_dir": null,
+ "different_drives": false,
+ "probed": false,
+ "ffprobe": null,
+ "settings": {
+  "target": "plex",
+  "quality_tags": true,
+  "id_tag": "none",
+  "use_collections": true,
+  "collection_min": 2,
+  "holding_dirname": "_Plex Fixer Holding"
+ },
+ "items": [
+  {
+   "id": "Alien.1979.2160p.UHD.BluRay.x265-GRP/Alien.1979.2160p.UHD.BluRay.x265-GRP.mkv",
+   "title": "Alien",
+   "year": 1979,
+   "edition": null,
+   "quality": "4K",
+   "status": "review",
+   "can_move": true,
+   "reason": "Already in your library as \"Alien (1979) [1080p]\" (1080p). This download is 4K. Nothing is moved; decide which copy you want.",
+   "reasons": [
+    "Already in your library as \"Alien (1979) [1080p]\" (1080p). This download is 4K. Nothing is moved; decide which copy you want."
+   ],
+   "notes": [],
+   "src": "Alien.1979.2160p.UHD.BluRay.x265-GRP",
+   "src_folder": "Alien.1979.2160p.UHD.BluRay.x265-GRP",
+   "src_abs": "/Media/Downloads/Alien.1979.2160p.UHD.BluRay.x265-GRP",
+   "dst": "Alien (1979) [4K]",
+   "dst_abs": "/Media/Movies/Alien (1979) [4K]",
+   "files": [
+    {
+     "src": "Alien.1979.2160p.UHD.BluRay.x265-GRP/Alien.1979.2160p.UHD.BluRay.x265-GRP.mkv",
+     "dst": "Alien (1979) [4K]/Alien (1979) [4K].mkv",
+     "kind": "video",
+     "size": 62914560,
+     "mtime": 1796080271.472446
+    }
+   ],
+   "left_behind": [],
+   "size_bytes": 62914560,
+   "existing": [
+    {
+     "folder": "Alien (1979) [1080p]",
+     "unit_id": "Alien (1979) [1080p]/Alien (1979) [1080p].mkv",
+     "title": "Alien",
+     "year": 1979,
+     "edition": null,
+     "quality": "1080p",
+     "size_bytes": 62914560
+    }
+   ],
+   "collection": null,
+   "identity": {
+    "key": "name:alien|1979",
+    "source": "name-folder",
+    "confidence": "medium",
+    "imdb_id": null,
+    "tmdb_id": null
+   }
+  },
+  {
+   "id": "Some.Show.S01E02.1080p.WEB.mkv",
+   "title": "Some Show",
+   "year": null,
+   "edition": null,
+   "quality": "1080p",
+   "status": "review",
+   "can_move": false,
+   "reason": "This looks like a TV episode, not a movie. Plex Fixer only adds movies here; add TV shows to your TV library.",
+   "reasons": [
+    "This looks like a TV episode, not a movie. Plex Fixer only adds movies here; add TV shows to your TV library.",
+    "Plex Fixer is not sure which movie this is (no year in its name). Check the name before adding it."
+   ],
+   "notes": [
+    "looks like a TV episode - put TV shows in a separate TV library"
+   ],
+   "src": "Some.Show.S01E02.1080p.WEB.mkv",
+   "src_folder": "",
+   "src_abs": "/Media/Downloads/Some.Show.S01E02.1080p.WEB.mkv",
+   "dst": "",
+   "dst_abs": "",
+   "files": [],
+   "left_behind": [],
+   "size_bytes": 0,
+   "existing": [],
+   "collection": null,
+   "identity": {
+    "key": "unit:Some.Show.S01E02.1080p.WEB.mkv",
+    "source": "name-file",
+    "confidence": "low",
+    "imdb_id": null,
+    "tmdb_id": null
+   }
+  },
+  {
+   "id": "Tenet.2020.2160p.WEB.mkv",
+   "title": "Tenet",
+   "year": 2020,
+   "edition": null,
+   "quality": "4K",
+   "status": "review",
+   "can_move": false,
+   "reason": "Still downloading (an unfinished file is in its folder). Scan again when the download has finished.",
+   "reasons": [
+    "Still downloading (an unfinished file is in its folder). Scan again when the download has finished."
+   ],
+   "notes": [],
+   "src": "Tenet.2020.2160p.WEB.mkv",
+   "src_folder": "",
+   "src_abs": "/Media/Downloads/Tenet.2020.2160p.WEB.mkv",
+   "dst": "Tenet (2020) [4K]",
+   "dst_abs": "/Media/Movies/Tenet (2020) [4K]",
+   "files": [
+    {
+     "src": "Tenet.2020.2160p.WEB.mkv",
+     "dst": "Tenet (2020) [4K]/Tenet (2020) [4K].mkv",
+     "kind": "video",
+     "size": 62914560,
+     "mtime": 1796080271.472446
+    }
+   ],
+   "left_behind": [],
+   "size_bytes": 62914560,
+   "existing": [],
+   "collection": null,
+   "identity": {
+    "key": "name:tenet|2020",
+    "source": "name-file",
+    "confidence": "medium",
+    "imdb_id": null,
+    "tmdb_id": null
+   }
+  },
+  {
+   "id": "The.Matrix.1999.1080p.BluRay.x264-GROUP/The.Matrix.1999.1080p.BluRay.x264-GROUP.mkv",
+   "title": "The Matrix",
+   "year": 1999,
+   "edition": null,
+   "quality": "1080p",
+   "status": "auto",
+   "can_move": true,
+   "reason": "New movie: it goes into your library as \"The Matrix (1999) [1080p]\".",
+   "reasons": [],
+   "notes": [],
+   "src": "The.Matrix.1999.1080p.BluRay.x264-GROUP",
+   "src_folder": "The.Matrix.1999.1080p.BluRay.x264-GROUP",
+   "src_abs": "/Media/Downloads/The.Matrix.1999.1080p.BluRay.x264-GROUP",
+   "dst": "The Matrix (1999) [1080p]",
+   "dst_abs": "/Media/Movies/The Matrix (1999) [1080p]",
+   "files": [
+    {
+     "src": "The.Matrix.1999.1080p.BluRay.x264-GROUP/The.Matrix.1999.1080p.BluRay.x264-GROUP.mkv",
+     "dst": "The Matrix (1999) [1080p]/The Matrix (1999) [1080p].mkv",
+     "kind": "video",
+     "size": 62914560,
+     "mtime": 1796080271.472446
+    },
+    {
+     "src": "The.Matrix.1999.1080p.BluRay.x264-GROUP/The.Matrix.1999.1080p.BluRay.x264-GROUP.en.srt",
+     "dst": "The Matrix (1999) [1080p]/The Matrix (1999) [1080p].en.srt",
+     "kind": "subtitle",
+     "size": 35,
+     "mtime": 1796080271.472446
+    },
+    {
+     "src": "The.Matrix.1999.1080p.BluRay.x264-GROUP/folder.jpg",
+     "dst": "The Matrix (1999) [1080p]/poster.jpg",
+     "kind": "artwork",
+     "size": 9,
+     "mtime": 1796080271.472446
+    }
+   ],
+   "left_behind": [
+    {
+     "src": "The.Matrix.1999.1080p.BluRay.x264-GROUP/RARBG.txt",
+     "size_bytes": 4,
+     "reason": "Sample clip or download junk; it stays in the downloads folder."
+    }
+   ],
+   "size_bytes": 62914604,
+   "existing": [],
+   "collection": null,
+   "identity": {
+    "key": "name:the matrix|1999",
+    "source": "name-folder",
+    "confidence": "medium",
+    "imdb_id": null,
+    "tmdb_id": null
+   }
+  },
+  {
+   "id": "Up.2009.1080p.BluRay/Up.2009.1080p.BluRay.mkv",
+   "title": "Up",
+   "year": 2009,
+   "edition": null,
+   "quality": "1080p",
+   "status": "review",
+   "can_move": true,
+   "reason": "2 downloads of this movie are here. Pick the one you want (both would share one folder as Plex versions).",
+   "reasons": [
+    "2 downloads of this movie are here. Pick the one you want (both would share one folder as Plex versions)."
+   ],
+   "notes": [],
+   "src": "Up.2009.1080p.BluRay",
+   "src_folder": "Up.2009.1080p.BluRay",
+   "src_abs": "/Media/Downloads/Up.2009.1080p.BluRay",
+   "dst": "Up (2009) [1080p]",
+   "dst_abs": "/Media/Movies/Up (2009) [1080p]",
+   "files": [
+    {
+     "src": "Up.2009.1080p.BluRay/Up.2009.1080p.BluRay.mkv",
+     "dst": "Up (2009) [1080p]/Up (2009) [1080p].mkv",
+     "kind": "video",
+     "size": 62914560,
+     "mtime": 1796080271.472446
+    }
+   ],
+   "left_behind": [],
+   "size_bytes": 62914560,
+   "existing": [],
+   "collection": null,
+   "identity": {
+    "key": "name:up|2009",
+    "source": "name-folder",
+    "confidence": "medium",
+    "imdb_id": null,
+    "tmdb_id": null
+   },
+   "versions": {
+    "dst": "Up (2009) [4K]",
+    "files": [
+     {
+      "src": "Up.2009.1080p.BluRay/Up.2009.1080p.BluRay.mkv",
+      "dst": "Up (2009) [4K]/Up (2009) - 1080p.mkv",
+      "kind": "video",
+      "size": 62914560,
+      "mtime": 1796080271.472446
+     }
+    ],
+    "with": [
+     "Up.2009.2160p.UHD/Up.2009.2160p.UHD.mkv"
+    ],
+    "copies": [
+     {
+      "id": "Up.2009.1080p.BluRay/Up.2009.1080p.BluRay.mkv",
+      "src": "Up.2009.1080p.BluRay",
+      "quality": "1080p",
+      "size_bytes": 62914560
+     },
+     {
+      "id": "Up.2009.2160p.UHD/Up.2009.2160p.UHD.mkv",
+      "src": "Up.2009.2160p.UHD",
+      "quality": "4K",
+      "size_bytes": 62914560
+     }
+    ],
+    "usable": true
+   }
+  },
+  {
+   "id": "Up.2009.2160p.UHD/Up.2009.2160p.UHD.mkv",
+   "title": "Up",
+   "year": 2009,
+   "edition": null,
+   "quality": "4K",
+   "status": "review",
+   "can_move": true,
+   "reason": "2 downloads of this movie are here. Pick the one you want (both would share one folder as Plex versions).",
+   "reasons": [
+    "2 downloads of this movie are here. Pick the one you want (both would share one folder as Plex versions)."
+   ],
+   "notes": [],
+   "src": "Up.2009.2160p.UHD",
+   "src_folder": "Up.2009.2160p.UHD",
+   "src_abs": "/Media/Downloads/Up.2009.2160p.UHD",
+   "dst": "Up (2009) [4K]",
+   "dst_abs": "/Media/Movies/Up (2009) [4K]",
+   "files": [
+    {
+     "src": "Up.2009.2160p.UHD/Up.2009.2160p.UHD.mkv",
+     "dst": "Up (2009) [4K]/Up (2009) [4K].mkv",
+     "kind": "video",
+     "size": 62914560,
+     "mtime": 1796080271.472446
+    }
+   ],
+   "left_behind": [],
+   "size_bytes": 62914560,
+   "existing": [],
+   "collection": null,
+   "identity": {
+    "key": "name:up|2009",
+    "source": "name-folder",
+    "confidence": "medium",
+    "imdb_id": null,
+    "tmdb_id": null
+   },
+   "versions": {
+    "dst": "Up (2009) [4K]",
+    "files": [
+     {
+      "src": "Up.2009.2160p.UHD/Up.2009.2160p.UHD.mkv",
+      "dst": "Up (2009) [4K]/Up (2009) - 4K.mkv",
+      "kind": "video",
+      "size": 62914560,
+      "mtime": 1796080271.472446
+     }
+    ],
+    "with": [
+     "Up.2009.1080p.BluRay/Up.2009.1080p.BluRay.mkv"
+    ],
+    "copies": [
+     {
+      "id": "Up.2009.1080p.BluRay/Up.2009.1080p.BluRay.mkv",
+      "src": "Up.2009.1080p.BluRay",
+      "quality": "1080p",
+      "size_bytes": 62914560
+     },
+     {
+      "id": "Up.2009.2160p.UHD/Up.2009.2160p.UHD.mkv",
+      "src": "Up.2009.2160p.UHD",
+      "quality": "4K",
+      "size_bytes": 62914560
+     }
+    ],
+    "usable": true
+   }
+  }
+ ],
+ "left_in_inbox": [
+  {
+   "path": "Tenet.2020.2160p.WEB.mkv.aria2",
+   "reason": "Unfinished download.",
+   "size_bytes": 10
+  }
+ ],
+ "summary": {
+  "downloads": 6,
+  "auto": 1,
+  "review": 3,
+  "blocked": 2,
+  "already_in_library": 1,
+  "auto_bytes": 62914604,
+  "left_in_inbox": 1,
+  "library_movies": 1,
+  "probed": false,
+  "different_drives": false
+ }
+}
