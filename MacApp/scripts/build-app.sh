@@ -8,7 +8,7 @@
 #   --dmg             also make the disk images to share, each with the app, an Applications shortcut,
 #                     "Read Me First.txt" and a background picture:
 #                       dist/Media-Fixer.dmg         universal (Apple silicon and Intel; existing links use it)
-#                       dist/Media-Fixer-arm64.dmg   Apple silicon only (about a third of the size)
+#                       dist/Media-Fixer-arm64.dmg   Apple silicon only (about half the size)
 #                       dist/Media-Fixer-x86_64.dmg  Intel only
 #                     The per-chip images are made when both chip types are built; a one-chip build
 #                     (PLEXFIXER_ARCHS=arm64) makes only Media-Fixer-arm64.dmg. Before the images
@@ -393,7 +393,7 @@ done
 DMG_BASE="Media-Fixer"   # the release asset names: Media-Fixer.dmg, Media-Fixer-arm64.dmg, ...
 [ "$DO_PERSONAL" = 1 ] && DMG_BASE="$APP_NAME (personal)"
 # Size budgets, so a fatter runtime or a worse compression cannot slip into a release unnoticed.
-# Today: runtime about 210 MB universal (ffprobe alone is 154 MB), universal disk image about 81 MB.
+# Today: runtime about 210 MB universal (ffprobe alone is 154 MB), universal disk image about 66 MB.
 RUNTIME_BUDGET_MB="${PLEXFIXER_RUNTIME_BUDGET_MB:-240}"
 DMG_BUDGET_MB="${PLEXFIXER_DMG_BUDGET_MB:-120}"
 for budget in "$RUNTIME_BUDGET_MB" "$DMG_BUDGET_MB"; do
