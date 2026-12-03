@@ -195,6 +195,12 @@ _OWN_ID_RE = re.compile(r"[\{\[](?:imdb(?:id)?[-=](tt\d{5,10})|tmdb(?:id)?[-=]([
 _ID_STYLE = {"plex": "braces", "infuse": "braces", "jellyfin": "brackets", "emby": "brackets",
              "kodi": None, "generic": None}
 _EDITION_IN_FOLDER = ("plex", "infuse")
+# Servers that want every edition and version of a movie in ONE folder whose name each file
+# name starts with ("Blade Runner (1982)/Blade Runner (1982) - Final Cut [4K].mkv"): the
+# shared folder gets no quality tag, the files keep theirs.
+_ONE_FOLDER_TARGETS = ("jellyfin", "emby", "kodi")
+# Servers that read ".default" in a subtitle name (the subtitle that plays by default).
+_DEFAULT_SUB_TARGETS = ("jellyfin", "emby")
 # A folder with no movie in it may go to holding only when everything in it is one of these.
 _LEFTOVER_KINDS = {Kind.SAMPLE: "a sample clip", Kind.SUBTITLE: "subtitles",
                    Kind.ARTWORK: "pictures", Kind.NFO: "an info file", Kind.JUNK: "download junk",
@@ -685,6 +691,7 @@ class _Target:
     copy_number: int = 1                    # " (2)" when the plain name was taken
     id_tag: Optional[str] = None            # "imdb-tt0123456" / "tmdb-123" for the folder name
     edition_text: Optional[str] = None      # the user's own spelling of the edition (from a name)
+    shared: bool = False                    # one folder for several editions/versions (Jellyfin)
 
 
 # ---------------------------------------------------------------------------
@@ -719,6 +726,7 @@ class _Planner:
         self.held: Dict[str, Operation] = {}                  # src -> to_holding op
         self.held_whole: List[str] = []                       # folders held as one op
         self.held_files: Set[str] = set()
+        self.system_files: List[Tuple[str, Optional[str], int]] = []   # (src, unit, size)
         self.occupied: Dict[str, str] = {}                    # cf path -> src of a file still there
         self.claimed_files: Set[str] = set()
         self.claimed_dirs: Set[str] = set()
@@ -761,6 +769,7 @@ class _Planner:
         self._note_case_changes()
         mkdirs = self._mkdir_ops()
         rmdirs = self._rmdir_ops(mkdirs)
+        self._hold_system_files(rmdirs)
         layout = self._layout_items()
         ops = self._sorted_ops(mkdirs, rmdirs)
         collections = {name: sorted(ids) for name, ids in sorted(self.collection_members.items())}
@@ -901,6 +910,40 @@ class _Planner:
                                    status, category)
         self.held_files.add(src)
         self.occupied.pop(_cf(src), None)
+
+    def _drop_system(self, src: str, unit_id: Optional[str], size: int) -> None:
+        """A hidden system file (.DS_Store, Thumbs.db) never keeps a folder from counting as
+        empty. It gets an operation only when something else changes in its folder (see
+        _hold_system_files): in a tidy folder it stays, so a tidy library plans nothing."""
+        if src in self.held or self._in_skipped(src):
+            return
+        self.held_files.add(src)
+        self.occupied.pop(_cf(src), None)
+        self.system_files.append((src, unit_id, size))
+
+    def _hold_system_files(self, rmdirs: List[Operation]) -> None:
+        """to_holding for the system files in folders where something else changes without
+        asking (a move or clean-up marked "auto"), or that are to be removed once empty.
+        Changes of a movie that waits for a person (a move to check, a repeat copy to decide
+        on) do not count: they may never happen, and the tidy-up leaves that movie alone."""
+        changes = list(self.held.values()) + self.moves
+        waiting = {m.unit_id for g in self.groups if g.status != "auto" for m in g.members}
+        waiting |= {op.unit_id for op in changes if op.status != "auto" and op.unit_id}
+        touched: Set[str] = set()
+        for op in changes:
+            if op.status != "auto" or op.unit_id in waiting:
+                continue
+            touched.add(_cf(_parent(op.src or "")))
+            if op.op == "move":
+                touched.add(_cf(_parent(op.dst or "")))
+        for op in rmdirs:
+            if op.unit_id is None or op.unit_id not in waiting:
+                touched.update((_cf(op.src or ""), _cf(_parent(op.src or ""))))
+        for src, unit_id, size in self.system_files:
+            if src in self.held or self._gone(src) or _cf(_parent(src)) not in touched:
+                continue
+            self.held[src] = Operation("to_holding", src, src, R_SYSTEM, unit_id, max(size, 0),
+                                       "auto", "junk")
 
     def _hold_removed_units(self) -> None:
         for unit_id in sorted(self.removed):
@@ -1144,7 +1187,7 @@ class _Planner:
             for entry in unit.junk:
                 self._hold(entry.relpath, R_JUNK, unit.id, entry.size, "auto", "junk")
             for entry in unit.system:
-                self._hold(entry.relpath, R_SYSTEM, unit.id, entry.size, "auto", "junk")
+                self._drop_system(entry.relpath, unit.id, entry.size)
             for entry in unit.samples:
                 self._hold(entry.relpath, R_SAMPLE, unit.id, entry.size, "auto", "sample")
 
@@ -1156,7 +1199,7 @@ class _Planner:
             if entry.kind == Kind.JUNK:
                 self._hold(entry.relpath, R_JUNK, None, entry.size, "auto", "junk")
             elif entry.kind == Kind.SYSTEM:
-                self._hold(entry.relpath, R_SYSTEM, None, entry.size, "auto", "junk")
+                self._drop_system(entry.relpath, None, entry.size)
 
     def _fill_occupied(self) -> None:
         """Paths of files that are still there after the holding step."""
@@ -1202,6 +1245,12 @@ class _Planner:
             for movie in movies:
                 movie.target = target
             self.targets.append(target)
+        if self._target in _ONE_FOLDER_TARGETS:
+            per_movie: Dict[str, int] = {}
+            for target in self.targets:
+                per_movie[target.key[0]] = per_movie.get(target.key[0], 0) + 1
+            for target in self.targets:
+                target.shared = per_movie[target.key[0]] > 1 or len(target.movies) > 1
         self._assign_collections()
 
     def _edition_as_written(self, target: _Target) -> Optional[str]:
@@ -1313,7 +1362,7 @@ class _Planner:
         """
         first = target.movies[0]
         return movie_folder_name(first.title, first.year, first.edition, copy_number,
-                                 quality=target.quality,
+                                 quality=None if target.shared else target.quality,
                                  id_tag=target.id_tag if with_id else file_id,
                                  edition_text=target.edition_text, target=self._target)
 
@@ -1443,6 +1492,10 @@ class _Planner:
         # Jellyfin, Emby, Kodi, generic: the edition ends the file name, not the folder name.
         edition_end = edition_file_suffix(target.title, target.edition, target.edition_text,
                                           self._target)
+        if target.shared and not versions and target.quality:
+            # The folder is shared with other editions and has no quality tag: the file has it.
+            edition_end += " [" + names.sanitize_component(
+                re.sub(r"[\[\]{}]", "", target.quality).strip()) + "]"
         for movie in target.movies:
             movie.base = names.sanitize_component(
                 ("{} - {}".format(plain, labels[movie.unit.id]) if versions else folder_name)
@@ -1662,9 +1715,14 @@ class _Planner:
         new_base = stems_map[matched] if matched else movie.base
         lang, flags = _subtitle_language(entries, matched, rest)
         if lang:
-            suffix = "." + lang + "".join("." + f for f in _order_flags(flags))
+            default = (self._target in _DEFAULT_SUB_TARGETS
+                       and names.subtitle_is_default(first.name))
+            suffix = ("." + lang + (".default" if default else "")
+                      + "".join("." + f for f in _order_flags(flags)))
             preferred = [new_base + suffix]
             desc = _sub_descriptor(old_stem, list(stems_map))
+            if default:
+                desc = " ".join(w for w in desc.split(" ") if w.lower() != "default")
             if desc and len(desc) <= SUB_DESCRIPTOR_MAX:
                 preferred.append("{}.{}{}".format(new_base, desc, suffix))
             return preferred, new_base, suffix

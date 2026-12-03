@@ -55,6 +55,12 @@ _YEAR_BRACKET_RE = re.compile(r"^\[\s*(?:19|20)\d{2}\s*\]$")
 OWN_TAGS = ("4K HDR", "4K", "1080p HDR", "1080p", "720p", "SD")
 _OWN_TAG_RE = re.compile(r"\[(" + "|".join(re.escape(t) for t in OWN_TAGS) + r")\]", re.IGNORECASE)
 _DASHES = " \t.-_–—,"
+# The text after an episode marker in the tidy form: " - Title".
+_TIDY_TITLE_START_RE = re.compile(r"^ - [^\s_]")
+# "S.W.A.T." / "M.D." at the end of a name: its last dot belongs to the name.
+_INITIALISM_END_RE = re.compile(r"(?<![A-Za-z0-9])(?:[A-Za-z]\.){2,}$")
+# "S.W.A.T" (an initialism without its last dot) as a word of its own.
+_OPEN_INITIALISM_RE = re.compile(r"(?<![A-Za-z0-9.])(?:[A-Za-z]\.){2,}[A-Za-z](?![A-Za-z0-9.])")
 
 _SEASON_WORDS = r"(?:season|series|saison|staffel|temporada|stagione|seizoen|sezon|sezona)"
 _SEASON_DIR_RE = re.compile(r"^" + _SEASON_WORDS + r"[\s._\-]*(\d{1,4})(?![0-9])(?:[^A-Za-z0-9].*)?$",
@@ -139,12 +145,28 @@ def _collapse(text: str) -> str:
 
 
 def despace(text: str) -> str:
-    """Scene style "Breaking.Bad" / "breaking_bad" -> "Breaking Bad" (initialisms kept)."""
+    """Scene style "Breaking.Bad" / "breaking_bad" -> "Breaking Bad" (initialisms kept).
+
+    An initialism whose last dot is missing ("S.W.A.T (2017)", written by older
+    versions) is kept as it is, never split into "S.W.A. T".
+    """
     t = _collapse((text or "").replace("_", " "))
     if "." in t and t.count(" ") < t.count("."):
+        t = _OPEN_INITIALISM_RE.sub(
+            lambda m: m.group(0).replace(".", names._KEEP_DOT), t)  # noqa: SLF001
         protected = names._protect_dots(t)   # noqa: SLF001 - shared, frozen helper
         t = protected.replace(".", " ").replace(names._KEEP_DOT, ".")  # noqa: SLF001
     return _collapse(t)
+
+
+def _strip_ends(text: str) -> str:
+    """text without separators at either end, but a dot that ends an initialism stays
+    ("S.W.A.T. - " -> "S.W.A.T.", "House M.D." -> "House M.D.")."""
+    lead = text.lstrip(_DASHES)
+    out = lead.rstrip(_DASHES)
+    if out and lead[len(out): len(out) + 1] == "." and _INITIALISM_END_RE.search(out + "."):
+        out += "."
+    return out
 
 
 def _valid_date(y: int, m: int, d: int) -> Optional[str]:
@@ -180,14 +202,23 @@ def _drop_brackets(text: str) -> str:
     return _BRACKETS_RE.sub(lambda m: m.group(0) if _YEAR_BRACKET_RE.match(m.group(0)) else " ", text)
 
 
-def clean_show_text(text: str) -> Tuple[str, Optional[int], Dict[str, str]]:
-    """(title, year, ids) from the text that names a show ("Doctor.Who.2005", "Bluey (2018)")."""
+def clean_show_text(text: str, before_marker: bool = False
+                    ) -> Tuple[str, Optional[int], Dict[str, str]]:
+    """(title, year, ids) from the text that names a show ("Doctor.Who.2005", "Bluey (2018)").
+
+    before_marker: text cut from a file name just before its episode marker. A dot that
+    touches the marker there ("Agents.of.S.H.I.E.L.D.S01E01") separates the words; a
+    dot that ends an initialism anywhere else is part of the name ("S.W.A.T. (2017)").
+    """
     ids, t = take_ids(unicodedata.normalize("NFC", text or ""))
-    t = despace(_drop_brackets(t)).strip(_DASHES)
+    touching = before_marker and t.endswith(".") and not t.endswith("..")
+    t = _strip_ends(despace(_drop_brackets(t)))
     if not t:
         return "", None, ids
     parsed = names.parse_name(t)
-    title = _collapse(parsed.title).strip(_DASHES)
+    title = _strip_ends(_collapse(parsed.title))
+    if touching and parsed.year is None:
+        title = title.rstrip(".")
     if not title or not any(c.isalnum() for c in title):
         return "", None, ids
     return title, parsed.year, ids
@@ -305,11 +336,13 @@ def clean_episode_title(text: str) -> Tuple[Optional[str], Optional[int], Option
     if tag_m:
         own = next(x for x in OWN_TAGS if x.casefold() == tag_m.group(1).casefold())
     t = _BRACKETS_RE.sub(" ", _BRACES_RE.sub(" ", t))
+    # " - pilot [1080p]" (the tidy " - title" form, no scene dots): the case stays as written.
+    keep_case = bool(_TIDY_TITLE_START_RE.match(t)) and despace(t) == _collapse(t)
     t = despace(t)
     pos = names._first_tag_pos(t, weak=True)   # noqa: SLF001 - shared, frozen helper
     if pos is not None:
         t = t[:pos]
-    t = _collapse(t).strip(_DASHES)
+    t = _strip_ends(_collapse(t))
     part = None
     m = _PART_ONLY_RE.match(t)
     if m:
@@ -317,13 +350,13 @@ def clean_episode_title(text: str) -> Tuple[Optional[str], Optional[int], Option
     else:
         m = _PART_TAIL_RE.search(t)
         if m:
-            part, t = int(m.group(1)), t[: m.start()].strip(_DASHES)
+            part, t = int(m.group(1)), _strip_ends(t[: m.start()])
     m = _COLLISION_ONLY_RE.match(t)
     if m:
         t = ""
     if not any(c.isalnum() for c in t):
         return None, part, own
-    return names.display_title(t), part, own
+    return (t if keep_case else names.display_title(t)), part, own
 
 
 _LEAD_NUM_RE = re.compile(r"^\s*(\d{1,4})(?:\s*-\s+|\s*[.)]\s+)(?=\S)")
@@ -374,9 +407,9 @@ def parse_episode_name(name: str, season_known: bool = False, is_file: bool = Tr
     raw_left = stem[: marker.start]
     left = _drop_leading_number(raw_left, marker)
     right = stem[marker.end:]
-    title, year, ids = clean_show_text(left)
+    title, year, ids = clean_show_text(left, before_marker=True)
     if left != raw_left:
-        out.alt_show_title = clean_show_text(raw_left)[0] or None
+        out.alt_show_title = clean_show_text(raw_left, before_marker=True)[0] or None
     out.show_title = title or None
     out.show_year = year
     out.show_ids = ids
@@ -413,7 +446,7 @@ def parse_show_folder(name: str) -> ShowFolder:
             season = int(m.group(1))
         elif m.group(3) is not None and m.group(4) is None:
             season = int(m.group(3))
-    title, year, more_ids = clean_show_text(cut)
+    title, year, more_ids = clean_show_text(cut, before_marker=is_pack)
     for k, v in more_ids.items():
         ids.setdefault(k, v)
     if is_pack and year is None:
