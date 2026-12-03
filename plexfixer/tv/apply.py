@@ -12,7 +12,14 @@ Same safety rules as the movie engine (plexfixer/apply.py):
   a crash; folders made and removed are on the list too;
 - 20 failures in a row stop the run; Ctrl-C stops between two moves;
 - undo walks the list backwards, never overwrites, notes what it put back
-  ("undone"), so running it twice is safe.
+  ("undone"), so running it twice is safe;
+- each run claims its own run folder with os.mkdir and opens its undo list with
+  "x", so two runs sharing one holding folder never mix; renames use
+  renamex_np(RENAME_EXCL) on macOS so nothing is ever replaced;
+- the undo list stores paths relative to the TV folder / run folder next to the
+  absolute ones, so undo still works after the share comes back under another
+  path (older lists are rebased from their absolute paths);
+- undo checks each file's size against the list before putting it back.
 """
 from __future__ import annotations
 
@@ -26,6 +33,7 @@ import unicodedata
 from typing import Any, Callable, Dict, List, Optional, Sequence, Set, Tuple
 
 from .. import names
+from ..fsview import safe_join_new, safe_join_src
 from ..models import Kind
 
 JOURNAL_NAME = "plex-fixer-tv-undo.jsonl"
@@ -130,11 +138,53 @@ def _stamp(now: Optional[datetime.datetime] = None) -> str:
 
 
 def make_run_dir(holding: str, now: Optional[datetime.datetime] = None) -> str:
+    """The run folder name a run would get (a guess; claim_run_dir makes it for real)."""
     base = os.path.join(holding, _stamp(now) + " tv")
     path, n = base, 2
     while os.path.exists(path):
         path, n = "{} ({})".format(base, n), n + 1
     return path
+
+
+def claim_run_dir(holding: str, now: Optional[datetime.datetime] = None) -> str:
+    """Create a new dated run folder that belongs to this run alone (os.mkdir is atomic:
+    a second run in the same second gets " (2)", never the same folder)."""
+    base = os.path.join(holding, _stamp(now) + " tv")
+    path = base
+    os.makedirs(holding, exist_ok=True)
+    for n in range(2, 1002):
+        try:
+            os.mkdir(path)
+            return path
+        except FileExistsError:
+            path = "{} ({})".format(base, n)
+    raise TvApplyError("No free run folder name was found in {}. Nothing was changed."
+                       .format(holding))
+
+
+def _rename_excl(src: str, dst: str) -> None:
+    """Rename that never replaces anything at dst (raises FileExistsError then).
+
+    A change of letter case only (dst is src itself on a case-insensitive disk)
+    is a plain rename: nothing else can be replaced by it.
+    """
+    if os.path.lexists(dst) and _same_file(src, dst) and \
+            unicodedata.normalize("NFC", src).casefold() == \
+            unicodedata.normalize("NFC", dst).casefold():
+        os.rename(src, dst)
+        return
+    from ..tidy import _rename        # renamex_np(RENAME_EXCL) on macOS, else check + rename
+    _rename(src, dst)
+
+
+def _rebase(path: str, old_base: str, new_base: str) -> str:
+    """path moved from under old_base to under new_base (unchanged when not under it)."""
+    if not path or not old_base or not new_base or old_base == new_base:
+        return path
+    rel = os.path.relpath(path, old_base)
+    if rel == os.pardir or rel.startswith(os.pardir + os.sep) or os.path.isabs(rel):
+        return path
+    return os.path.normpath(os.path.join(new_base, rel))
 
 
 def _holding_readme(holding: str) -> None:
@@ -326,7 +376,7 @@ def apply_plan(report: str, yes: bool = False, exclude: Optional[Set[str]] = Non
             ready.append(op)
             continue
         try:
-            src = safe_join(library, op["src"])
+            src = safe_join_src(library, op["src"])
         except (ValueError, TypeError):
             skipped.append({"src": op.get("src"), "reason": "not a safe path"})
             continue
@@ -356,14 +406,15 @@ def apply_plan(report: str, yes: bool = False, exclude: Optional[Set[str]] = Non
         details["summary"] = {"moves": len(moved), "to_holding": len(held),
                               "left_out": len(left), "skipped": len(skipped)}
         return details
-    run_dir = make_run_dir(holding, now)
-    os.makedirs(run_dir)
+    os.makedirs(holding, exist_ok=True)
+    run_dir = claim_run_dir(holding, now)
     _holding_readme(holding)
     if is_inside(holding, library):
         _plexignore(holding)
     journal = os.path.join(run_dir, JOURNAL_NAME)
     header = {"type": "header", "version": JOURNAL_VERSION, "kind": "tv", "library": library,
               "holding": holding, "run_dir": run_dir, "plan": plan_path,
+              "paths": "relative",      # entries carry src_rel / dst_rel + dst_root
               "created_at": (now or datetime.datetime.now()).isoformat(timespec="seconds")}
     done: List[Dict[str, Any]] = []
     failed: List[Dict[str, Any]] = []
@@ -372,7 +423,12 @@ def apply_plan(report: str, yes: bool = False, exclude: Optional[Set[str]] = Non
     counter = [0]
     moved_to: Dict[str, str] = {}
 
-    with open(journal, "w", encoding="utf-8") as fh, _StopFlag() as stop:
+    try:
+        jfh = open(journal, "x", encoding="utf-8")     # never take over another run's list
+    except OSError as exc:
+        raise TvApplyError("The undo list could not be made: {} ({}). Nothing was changed."
+                           .format(journal, exc.strerror or exc))
+    with jfh as fh, _StopFlag() as stop:
         _write_line(fh, header)
 
         def record(rec: Dict[str, Any]) -> Dict[str, Any]:
@@ -394,6 +450,7 @@ def apply_plan(report: str, yes: bool = False, exclude: Optional[Set[str]] = Non
                     continue
                 rel = os.path.relpath(d, library).replace(os.sep, "/")
                 rec = record({"action": "mkdir", "kind": "dir", "rel": rel, "dst": d, "size": 0,
+                              "src_rel": rel, "dst_rel": rel, "dst_root": "library",
                               "category": "organize"})
                 os.mkdir(d)
                 _write_line(fh, dict(rec, type="move"))
@@ -412,9 +469,9 @@ def apply_plan(report: str, yes: bool = False, exclude: Optional[Set[str]] = Non
                 if kind == "rmdir_if_empty":
                     _remove_if_empty(library, run_dir, op, record, fh)
                     continue
-                src = safe_join(library, op["src"])
+                src = safe_join_src(library, op["src"])
                 if op.get("kind") == "dir":
-                    dst = safe_join(library, op["dst"])
+                    dst = safe_join_src(library, op["dst"])     # the same folder, other case
                     problem = _check_dir(src, op)
                     if problem is None and os.path.lexists(dst) and not _same_file(src, dst):
                         problem = "another folder with that name is already there"
@@ -425,15 +482,17 @@ def apply_plan(report: str, yes: bool = False, exclude: Optional[Set[str]] = Non
                     tmp = _temp_name(src)
                     rec = record({"action": "rename_dir", "kind": "dir", "rel": op["src"],
                                   "src": src, "dst": dst, "tmp": tmp, "dst_rel": op["dst"],
+                                  "src_rel": op["src"], "dst_root": "library",
+                                  "tmp_rel": os.path.relpath(tmp, library).replace(os.sep, "/"),
                                   "size": 0, "category": op.get("category"),
                                   "reason": op.get("reason", "")})
                     try:
-                        os.rename(src, tmp)
-                        os.rename(tmp, dst)
+                        _rename_excl(src, tmp)
+                        _rename_excl(tmp, dst)
                     except OSError as exc:
                         if os.path.lexists(tmp) and not os.path.lexists(dst):
                             try:
-                                os.rename(tmp, src)
+                                _rename_excl(tmp, src)
                             except OSError:
                                 pass
                         if os.path.isdir(dst) and not os.path.lexists(tmp) and \
@@ -455,11 +514,11 @@ def apply_plan(report: str, yes: bool = False, exclude: Optional[Set[str]] = Non
                 if problem is None and kind == "to_holding" and op.get("category") == "duplicate":
                     problem = _keeper_problem(library, op, keepers, moved_to, plan)
                 if kind == "to_holding":
-                    dst = safe_join(run_dir, op["dst"])
+                    dst = safe_join_src(run_dir, op["dst"])
                     if problem is None and os.path.lexists(dst):
                         problem = "the holding folder already has it"
                 else:
-                    dst = safe_join(library, op["dst"])
+                    dst = safe_join_new(library, op["dst"])
                     if problem is None and os.path.lexists(dst) and not _same_file(src, dst):
                         problem = "something with the new name is already there"
                 if problem is not None:
@@ -473,13 +532,16 @@ def apply_plan(report: str, yes: bool = False, exclude: Optional[Set[str]] = Non
                 rec = record({"action": "hold" if kind == "to_holding" else "move", "kind": "file",
                               "rel": op["src"], "src": src, "dst": dst,
                               "dst_rel": op["dst"], "hold_rel": op["dst"] if kind == "to_holding" else "",
+                              "src_rel": op["src"],
+                              "dst_root": "run" if kind == "to_holding" else "library",
                               "size": int(op.get("size_bytes") or 0),
                               "category": op.get("category"), "reason": op.get("reason", ""),
                               "unit_id": op.get("unit_id")})
                 try:
-                    os.rename(src, dst)
+                    _rename_excl(src, dst)
                 except OSError as exc:
-                    if os.path.lexists(dst) and not os.path.lexists(src):
+                    if (not isinstance(exc, FileExistsError) and os.path.lexists(dst)
+                            and not os.path.lexists(src)):
                         _write_line(fh, dict(rec, type="move", note="confirmed after an error"))
                     else:
                         _write_line(fh, {"type": "abandoned", "i": rec["i"]})
@@ -565,7 +627,7 @@ def _keeper_problem(library: str, op: Dict[str, Any], keepers, moved_to, plan) -
         if not rel:
             continue
         try:
-            path = safe_join(library, rel)
+            path = safe_join_src(library, rel)
         except ValueError:
             continue
         if os.path.isfile(path) and (not size or os.path.getsize(path) == size):
@@ -574,7 +636,7 @@ def _keeper_problem(library: str, op: Dict[str, Any], keepers, moved_to, plan) -
 
 
 def _remove_if_empty(library: str, run_dir: str, op: Dict[str, Any], record, fh) -> None:
-    path = safe_join(library, op["src"])
+    path = safe_join_src(library, op["src"])
     if not os.path.isdir(path) or os.path.islink(path):
         return
     try:
@@ -586,17 +648,23 @@ def _remove_if_empty(library: str, run_dir: str, op: Dict[str, Any], record, fh)
     for e in sorted(entries):
         src = os.path.join(path, e)
         rel = op["src"] + "/" + e
-        dst = safe_join(os.path.join(run_dir, CLUTTER_DIR), rel)
+        dst = safe_join_src(os.path.join(run_dir, CLUTTER_DIR), rel)
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         if os.path.lexists(dst):
             return
         size = os.path.getsize(src)
         rec = record({"action": "hold", "kind": "file", "rel": rel, "src": src, "dst": dst,
                       "dst_rel": CLUTTER_DIR + "/" + rel, "hold_rel": CLUTTER_DIR + "/" + rel,
+                      "src_rel": rel, "dst_root": "run",
                       "size": size, "category": "cleanup", "reason": "system file in an emptied folder"})
-        os.rename(src, dst)
+        try:
+            _rename_excl(src, dst)
+        except OSError:
+            _write_line(fh, {"type": "abandoned", "i": rec["i"]})
+            return
         _write_line(fh, dict(rec, type="move"))
     rec = record({"action": "rmdir", "kind": "dir", "rel": op["src"], "src": path, "size": 0,
+                  "src_rel": op["src"],
                   "category": "cleanup", "reason": op.get("reason", "")})
     try:
         os.rmdir(path)
@@ -651,15 +719,93 @@ def read_journal(path: str) -> Tuple[Dict[str, Any], List[Dict[str, Any]], Set[i
     return header, changes, undone
 
 
+def _library_now(header: Dict[str, Any], run_dir: str, given: Optional[str]) -> str:
+    """Where the TV folder is now: --library, else where it was, else (after a share came
+    back under another path) next to the holding folder that holds this run."""
+    if given:
+        return os.path.abspath(given)
+    old = str(header.get("library") or "")
+    if old and os.path.isdir(old):
+        return old
+    holding_now = os.path.dirname(run_dir)
+    old_holding = str(header.get("holding") or "")
+    if old and old_holding and is_inside(old_holding, old) and _fold(old_holding) != _fold(old):
+        guess = os.path.dirname(holding_now)                    # drive top: holding inside
+    else:
+        guess = os.path.join(os.path.dirname(holding_now), os.path.basename(old.rstrip(os.sep)))
+    if old and os.path.isdir(guess):
+        return guess
+    return old
+
+
+class _Paths:
+    """Absolute paths for undo-list entries, where things are NOW.
+
+    New lists carry src_rel / dst_rel (+ dst_root "library" or "run") / tmp_rel;
+    older ones only absolute paths, which are moved from the old TV and run
+    folders to the current ones.
+    """
+
+    def __init__(self, header: Dict[str, Any], run_dir: str, library: str) -> None:
+        self.old_lib = str(header.get("library") or "")
+        self.old_run = str(header.get("run_dir") or "") or run_dir
+        self.lib = library
+        self.run = run_dir
+
+    def _abs(self, path: Any) -> str:
+        path = str(path or "")
+        if not path:
+            return path
+        if _under(path, self.old_run):                          # in the holding folder
+            return _rebase(path, self.old_run, self.run)
+        return _rebase(path, self.old_lib, self.lib)
+
+    def _join(self, root: str, rel: Any) -> Optional[str]:
+        if not isinstance(rel, str) or not rel:
+            return None
+        try:
+            return safe_join_src(root, rel)
+        except ValueError:
+            return None
+
+    def src(self, c: Dict[str, Any]) -> str:
+        return self._join(self.lib, c.get("src_rel")) or self._abs(c.get("src"))
+
+    def dst(self, c: Dict[str, Any]) -> str:
+        root = {"library": self.lib, "run": self.run}.get(str(c.get("dst_root") or ""))
+        got = self._join(root, c.get("dst_rel")) if root else None
+        return got or self._abs(c.get("dst"))
+
+    def tmp(self, c: Dict[str, Any]) -> str:
+        return self._join(self.lib, c.get("tmp_rel")) or self._abs(c.get("tmp"))
+
+
+def _under(path: str, base: str) -> bool:
+    if not base:
+        return False
+    rel = os.path.relpath(path, base)
+    return not (rel == os.pardir or rel.startswith(os.pardir + os.sep) or os.path.isabs(rel))
+
+
+def _size_now(path: str) -> Optional[int]:
+    try:
+        return int(os.lstat(path).st_size)
+    except OSError:
+        return None
+
+
 def undo_run(run: str, yes: bool = False, emit: Emit = _noop,
-             say: Callable[[str], None] = print) -> Dict[str, Any]:
+             say: Callable[[str], None] = print, library: Optional[str] = None) -> Dict[str, Any]:
+    """Put back what a TV run changed. library: where the TV folder is now, when the
+    share came back under another path (found on its own in the usual layout)."""
     journal = find_journal(run)
     run_dir = os.path.dirname(os.path.abspath(journal))
     header, changes, undone = read_journal(journal)
-    library = str(header.get("library") or "")
+    library = _library_now(header, run_dir, library)
     if not os.path.isdir(library):
         raise TvApplyError("The TV folder is not available: {}\nIs the drive connected?"
                            .format(library))
+    paths = _Paths(header, run_dir, library)
     todo = [c for c in reversed(changes) if int(c["i"]) not in undone]
     items = []
     for c in todo:
@@ -669,6 +815,8 @@ def undo_run(run: str, yes: bool = False, emit: Emit = _noop,
                           "size_bytes": int(c.get("size") or 0)})
     details: Dict[str, Any] = {"run_dir": run_dir, "journal": journal, "preview": not yes,
                                "library": library}
+    if library != str(header.get("library") or ""):
+        say("The TV folder is now at {} (it was at {}).".format(library, header.get("library")))
     say("Undo of {}: {} files to put back.".format(run_dir, len(items)))
     if not yes:
         say("This was a preview. Nothing was changed. Run again with --yes to do it.")
@@ -685,7 +833,7 @@ def undo_run(run: str, yes: bool = False, emit: Emit = _noop,
             i = int(c["i"])
             try:
                 if action in ("move", "hold"):
-                    src, dst = c.get("src"), c.get("dst")
+                    src, dst = paths.src(c), paths.dst(c)
                     here = os.path.lexists(dst)
                     there = os.path.lexists(src)
                     if here and there and not _same_file(src, dst):
@@ -700,14 +848,22 @@ def undo_run(run: str, yes: bool = False, emit: Emit = _noop,
                             problems.append({"src": c.get("rel"), "reason": "it is in neither "
                                              "place any more"})
                         continue
+                    want = c.get("size")
+                    if c.get("kind", "file") == "file" and want is not None:
+                        have = _size_now(dst)
+                        if have is not None and have != int(want or 0):
+                            problems.append({"src": c.get("rel"), "reason": "it is not the same "
+                                             "size as when it was moved ({} now, {} then); left "
+                                             "alone".format(have, int(want or 0))})
+                            continue
                     os.makedirs(os.path.dirname(src), exist_ok=True)
-                    os.rename(dst, src)
+                    _rename_excl(dst, src)
                     restored += 1
                     _write_line(fh, {"type": "undone", "i": i})
                 elif action == "rename_dir":
-                    src, dst, tmp = c.get("src"), c.get("dst"), c.get("tmp")
+                    src, dst, tmp = paths.src(c), paths.dst(c), paths.tmp(c)
                     if tmp and os.path.isdir(tmp) and not os.path.lexists(src):
-                        os.rename(tmp, src)          # the run stopped between the two renames
+                        _rename_excl(tmp, src)       # the run stopped between the two renames
                     elif os.path.isdir(dst):
                         if os.path.basename(_real_name(dst)) == os.path.basename(src):
                             already += 1             # already spelled the old way
@@ -717,8 +873,8 @@ def undo_run(run: str, yes: bool = False, emit: Emit = _noop,
                                                  "has the old name now; left both alone"})
                                 continue
                             tmp2 = _temp_name(dst)
-                            os.rename(dst, tmp2)
-                            os.rename(tmp2, src)
+                            _rename_excl(dst, tmp2)
+                            _rename_excl(tmp2, src)
                             restored += 1
                     else:
                         problems.append({"src": c.get("rel"), "reason": "the folder is not there "
@@ -726,7 +882,7 @@ def undo_run(run: str, yes: bool = False, emit: Emit = _noop,
                         continue
                     _write_line(fh, {"type": "undone", "i": i})
                 elif action == "mkdir":
-                    d = c.get("dst")
+                    d = paths.dst(c)
                     if os.path.isdir(d):
                         entries = os.listdir(d)
                         if entries and all(_is_system(e) for e in entries):
@@ -735,7 +891,7 @@ def undo_run(run: str, yes: bool = False, emit: Emit = _noop,
                                                    c.get("rel", ""), e)
                                 os.makedirs(os.path.dirname(tgt), exist_ok=True)
                                 if not os.path.lexists(tgt):
-                                    os.rename(os.path.join(d, e), tgt)
+                                    _rename_excl(os.path.join(d, e), tgt)
                         try:
                             os.rmdir(d)
                         except OSError:
@@ -744,7 +900,7 @@ def undo_run(run: str, yes: bool = False, emit: Emit = _noop,
                             continue
                     _write_line(fh, {"type": "undone", "i": i})
                 elif action == "rmdir":
-                    d = c.get("src")
+                    d = paths.src(c)
                     os.makedirs(d, exist_ok=True)
                     _write_line(fh, {"type": "undone", "i": i})
             except OSError as exc:

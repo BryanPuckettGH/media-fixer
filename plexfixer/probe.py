@@ -31,9 +31,10 @@ import shutil
 import subprocess
 import tempfile
 import threading
-from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
+from concurrent.futures import Future, ThreadPoolExecutor
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
+from .jobs import iter_finished
 from .models import ProbeInfo
 
 __all__ = [
@@ -562,25 +563,21 @@ def probe_many(jobs: List[Tuple[str, int, float]], ffprobe: str, workers: int = 
     try:
         futures = {executor.submit(probe_file, p, ffprobe, timeout_s, unique[p][0]): p
                    for p in pending_paths}
-        index = {p: i for i, p in enumerate(order)}
-        waiting = set(futures)
         since_save = 0
-        while waiting:
-            # A short wait keeps Ctrl-C responsive on Windows too.
-            finished, waiting = wait(waiting, timeout=0.5, return_when=FIRST_COMPLETED)
-            for fut in sorted(finished, key=lambda f: index[futures[f]]):
-                path = futures[fut]
-                info = _safe_result(fut)
-                results[path] = info
-                if cache is not None and _is_cacheable(info):
-                    cache.put(cache_key(path, *unique[path]), info)
-                    since_save += 1
-                    if since_save >= _CACHE_SAVE_EVERY:
-                        cache.save()
-                        since_save = 0
-                done += 1
-                if progress:
-                    progress(done, total)
+        # Each future reports itself once; short timed waits keep Ctrl-C responsive.
+        for fut in iter_finished(futures):
+            path = futures[fut]
+            info = _safe_result(fut)
+            results[path] = info
+            if cache is not None and _is_cacheable(info):
+                cache.put(cache_key(path, *unique[path]), info)
+                since_save += 1
+                if since_save >= _CACHE_SAVE_EVERY:
+                    cache.save()
+                    since_save = 0
+            done += 1
+            if progress:
+                progress(done, total)
         finished_cleanly = True
     finally:
         executor.shutdown(wait=finished_cleanly, cancel_futures=not finished_cleanly)

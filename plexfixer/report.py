@@ -196,18 +196,22 @@ def write_report(plan: Plan, out_dir: str) -> Dict[str, str]:
 
 
 def render_json(plan: Plan) -> str:
-    """plan.json: models.to_jsonable(plan), pretty-printed.
+    """plan.json: models.to_jsonable(plan), written compactly (no indent).
+
+    Compact separators keep a 10,000-movie plan near a third of its
+    pretty-printed size; JSON readers (the Mac app's JSONDecoder, json.load)
+    do not care about the whitespace.
 
     Non-ASCII titles are written as-is; if some name cannot be encoded as
     UTF-8 (odd bytes from a network share), everything is written ASCII-escaped
     instead so the names still round-trip exactly.
     """
     data = to_jsonable(plan)
-    text = json.dumps(data, indent=2, ensure_ascii=False)
+    text = json.dumps(data, separators=(",", ":"), ensure_ascii=False)
     try:
         text.encode("utf-8")
     except UnicodeEncodeError:
-        text = json.dumps(data, indent=2, ensure_ascii=True)
+        text = json.dumps(data, separators=(",", ":"), ensure_ascii=True)
     return text + "\n"
 
 

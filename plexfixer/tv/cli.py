@@ -139,6 +139,7 @@ def build_parser() -> argparse.ArgumentParser:
     u = sub.add_parser("undo", help="put back everything a TV run moved (preview without --yes)")
     u.add_argument("run")
     u.add_argument("--yes", action="store_true")
+    u.add_argument("--library", help="where the TV folder is now (if its drive came back under another path)")
     u.add_argument("--json-progress", action="store_true")
     return p
 
@@ -236,7 +237,8 @@ def run_apply(args: argparse.Namespace, ev: Events) -> int:
 
 
 def run_undo(args: argparse.Namespace, ev: Events) -> int:
-    details = apply_mod.undo_run(args.run, yes=bool(args.yes), emit=ev, say=ev.say)
+    details = apply_mod.undo_run(args.run, yes=bool(args.yes), emit=ev, say=ev.say,
+                                 library=getattr(args, "library", None))
     ev.done(EXIT_OK, **details)
     return EXIT_OK
 

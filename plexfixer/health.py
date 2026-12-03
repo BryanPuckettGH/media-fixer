@@ -70,11 +70,12 @@ import sys
 import tempfile
 import threading
 import time
-from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
+from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Sequence, TextIO, Tuple
 
 from . import probe as probe_mod
+from .jobs import iter_finished
 from .models import VIDEO_EXTS, ProbeInfo
 
 __all__ = [
@@ -849,18 +850,13 @@ def check_many(jobs: Sequence[Job], ffmpeg: str, ffprobe: Optional[str] = None,
         futures = {executor.submit(check_video, job.abs_path, job.relpath, ffmpeg, ffprobe,
                                    window_s, timeout_s, children): i
                    for i, job in enumerate(jobs)}
-        waiting = set(futures)
-        done = 0
-        while waiting:
-            # A short wait keeps Ctrl-C responsive.
-            finished, waiting = wait(waiting, timeout=0.5, return_when=FIRST_COMPLETED)
-            for fut in sorted(finished, key=lambda f: futures[f]):
-                index = futures[fut]
-                result = _safe_result(fut, jobs[index])
-                results[index] = result
-                done += 1
-                if on_result:
-                    on_result(done, total, result)
+        # Each future reports itself once; short timed waits keep Ctrl-C responsive.
+        for done, fut in enumerate(iter_finished(futures), 1):
+            index = futures[fut]
+            result = _safe_result(fut, jobs[index])
+            results[index] = result
+            if on_result:
+                on_result(done, total, result)
         finished_cleanly = True
     finally:
         if not finished_cleanly:
