@@ -7,9 +7,14 @@ struct HistoryView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
-                Image(systemName: "exclamationmark.arrow.circlepath").foregroundStyle(.orange)
-                Text("Every clean-up and tidy-up can be put back. After several, undo the newest one first.")
-                    .font(.callout)
+                Image(systemName: "info.circle").foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Every fix can be put back. After several, undo the newest one first.")
+                        .font(.callout)
+                    if let line = oldRunsLine {
+                        Text(line).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
                 Spacer()
                 Button { model.loadHistory() } label: { Label("Refresh", systemImage: "arrow.clockwise") }
                     .disabled(model.historyState == .loading || model.readOnly)
@@ -22,6 +27,14 @@ struct HistoryView: View {
         .onAppear {
             if model.historyState == .idle { model.loadHistory() }
         }
+    }
+
+    /// "Holding folder: 84 GB from fixes older than 30 days" (only when there are some).
+    private var oldRunsLine: String? {
+        guard model.historyState == .loaded else { return nil }
+        let old = HoldingTrash.oldRuns(model.history, olderThanDays: 30)
+        guard old.count > 0, old.bytes > 0 else { return nil }
+        return "Holding folder: \(Format.bytes(old.bytes)) from fixes older than 30 days"
     }
 
     @ViewBuilder
@@ -51,26 +64,40 @@ private struct HistoryRow: View {
     @Environment(AppModel.self) private var model
     let run: HistoryRun
     let newest: Bool
+    @State private var confirmTrash = false
 
     var body: some View {
         HStack(spacing: 14) {
-            Image(systemName: run.kind == "tidy" ? "character.cursor.ibeam" : (run.isTV ? "tv" : "sparkles"))
+            Image(systemName: symbol)
                 .font(.title2)
                 .foregroundStyle(run.undone ? Color.secondary : Color.accentColor)
                 .frame(width: 40, height: 40)
                 .background((run.undone ? Color.secondary : Color.accentColor).opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 8) {
-                    Text(run.kindTitle).font(.headline)
+                    Text(run.friendlyTitle).font(.headline)
                     if run.undone { Pill(text: "undone", color: .secondary) }
                     if newest && !run.undone { Pill(text: "newest", color: .blue) }
                 }
                 Text(dateText).font(.callout).foregroundStyle(.secondary)
                 Text(detailText).font(.caption).foregroundStyle(.secondary)
+                if let problem = run.problem {
+                    Text(problem).font(.caption).foregroundStyle(.secondary)
+                }
             }
+            .help(run.folderName)
             Spacer()
-            Button("Show in Finder") { model.revealHolding(run.runDir) }
-                .controlSize(.small)
+            Menu {
+                Button("Show in Finder") { model.revealHolding(run.runDir) }
+                Divider()
+                Button("Move to Trash…", role: .destructive) { confirmTrash = true }
+                    .disabled(model.isBusy || model.readOnly || !canTrash)
+            } label: {
+                Image(systemName: "ellipsis.circle")
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            .help("Show this fix's folder in the holding folder, or move it to the Trash")
             Button {
                 model.requestUndo(run)
             } label: {
@@ -82,18 +109,52 @@ private struct HistoryRow: View {
             .help(run.undone ? "Already undone. Running it again is harmless." : "Put back everything this run changed")
         }
         .padding(.vertical, 6)
+        .confirmationDialog("Move this fix's folder to the Trash?", isPresented: $confirmTrash) {
+            Button("Move to Trash", role: .destructive) { moveToTrash() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("You won't be able to undo this fix any more. The folder \"\(run.folderName)\" goes to the Finder Trash, where you can still get it back until you empty the Trash.")
+        }
+    }
+
+    private var symbol: String {
+        switch run.kind {
+        case "tidy": return "character.cursor.ibeam"
+        case "split": return "rectangle.split.2x1"
+        case "intake": return "tray.and.arrow.down"
+        case "nfo": return "doc.text"
+        case "artwork": return "photo"
+        default: return run.isTV ? "tv" : "sparkles"
+        }
+    }
+
+    private var canTrash: Bool {
+        HoldingTrash.isRunFolder(run.runDir, holdingDir: model.report?.holdingDir ?? "")
+    }
+
+    private func moveToTrash() {
+        guard !model.isBusy, !model.readOnly else { return }
+        do {
+            try HoldingTrash.trash(runDir: run.runDir, holdingDir: model.report?.holdingDir ?? "")
+            model.toast = "Moved \"\(run.folderName)\" to the Trash."
+        } catch {
+            model.alert = AlertInfo(title: "Could not move it to the Trash",
+                                    message: error.localizedDescription)
+        }
+        model.historyState = .idle
+        model.loadHistory()
     }
 
     private var dateText: String {
-        guard let d = run.date else { return (run.runDir as NSString).lastPathComponent }
-        return d.formatted(date: .complete, time: .shortened)
+        guard let d = run.date else { return run.folderName }
+        let age = run.ageText()
+        let when = d.formatted(date: .complete, time: .shortened)
+        return age.isEmpty ? when : "\(when) · \(age)"
     }
 
     private var detailText: String {
-        var parts: [String] = []
-        if run.items > 0 { parts.append("\(run.items.formatted()) item\(run.items == 1 ? "" : "s")") }
-        if run.bytes > 0 { parts.append(Format.bytes(run.bytes)) }
-        parts.append((run.runDir as NSString).lastPathComponent)
+        var parts: [String] = [run.kindTitle]
+        if run.showsSize { parts.append(Format.bytes(run.bytes)) }
         return parts.joined(separator: " · ")
     }
 }
