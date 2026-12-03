@@ -1492,9 +1492,12 @@ def _copy_file(f: Dict[str, Any], item: Dict[str, Any], where: _Where, journal: 
                     tick(copied)
             out.flush()
             _full_fsync(out.fileno())
+        # Best effort: some network and FAT drives refuse to set these.
         try:
-            # Best effort: some network and FAT drives refuse to set these.
             os.chmod(tmp, stat.S_IMODE(before.st_mode))
+        except OSError:
+            pass
+        try:
             os.utime(tmp, ns=(before.st_atime_ns, before.st_mtime_ns))
         except OSError:
             pass
@@ -1669,6 +1672,38 @@ def _check_inbox_holding(holding: str, inbox: str, library: str) -> None:
                           "downloads folder: {}".format(holding))
 
 
+def _drop_broken_versions(chosen: List[Dict[str, Any]], plan: Dict[str, Any], inbox: str,
+                          library: str) -> List[Dict[str, Any]]:
+    """Shared "versions" names only when every partner can still be added.
+
+    When one download of a pair changed or went away after the scan, the other
+    gets the names of a movie on its own, so a later tidy never renames it.
+    """
+    if not any(i.get("shared_folder") for i in chosen):
+        return chosen
+    own = {i.get("id"): i for i in plan.get("items") or []}
+    bad: Set[str] = set()
+    for item in chosen:
+        if not item.get("shared_folder"):
+            continue
+        try:
+            problem = _precheck(item, inbox, library, set())
+        except OSError as exc:
+            problem = str(exc)
+        if problem is not None:
+            bad.add(item.get("id") or "")
+    if not bad:
+        return chosen
+    out = []
+    for item in chosen:
+        partners = (item.get("versions") or {}).get("with") or []
+        if (item.get("shared_folder") and item.get("id") in own
+                and any(p in bad for p in partners)):
+            item = own[item.get("id")]
+        out.append(item)
+    return out
+
+
 def _preview_item(item: Dict[str, Any]) -> Dict[str, Any]:
     return {"id": item.get("id"), "src": item.get("src_abs"), "dst": item.get("dst_abs"),
             "reason": item.get("reason"), "category": "intake",
@@ -1693,6 +1728,7 @@ def apply_intake(report: str, yes: bool = False, exclude: Iterable[str] = (),
         inbox_holding = plan.get("inbox_holding_dir") or holding_dir_for(inbox)
         _check_inbox_holding(inbox_holding, inbox, library)
     chosen, left = select_items(plan, exclude, include)
+    chosen = _drop_broken_versions(chosen, plan, inbox, library)
     result: Dict[str, Any] = {
         "kind": "intake-result", "version": PLAN_VERSION, "plan": plan_path,
         "report_dir": report_dir, "inbox": inbox, "library": library, "preview": not yes,

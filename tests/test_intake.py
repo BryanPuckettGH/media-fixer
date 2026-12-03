@@ -760,6 +760,21 @@ class VersionsTest(IntakeCase):
         self.assertTrue(os.path.isfile(os.path.join(self.inbox, "Up.2009.2160p.UHD",
                                                     "Up.2009.2160p.UHD.mkv")))
 
+    def test_both_picked_but_one_changed_after_the_scan(self):
+        self.down("Up.2009.1080p.BluRay/Up.2009.1080p.BluRay.mkv")
+        self.down("Up.2009.2160p.UHD/Up.2009.2160p.UHD.mkv")
+        self.scan()
+        with open(os.path.join(self.inbox, "Up.2009.2160p.UHD", "Up.2009.2160p.UHD.mkv"),
+                  "ab") as fh:
+            fh.write(b"more")
+        include = self.write_list("include.json", ["Up.2009.1080p.BluRay", "Up.2009.2160p.UHD"])
+        code, _out, err = self.apply("--include", include)
+        self.assertEqual(code, 0, err)
+        # The 4K one is skipped, so the 1080p one gets the names of a movie on its own
+        # (not "Up (2009) [4K]/Up (2009) - 1080p.mkv", which a later tidy would rename).
+        self.assertEqual(sorted(listing(self.library)),
+                         ["Up (2009) [1080p]/", "Up (2009) [1080p]/Up (2009) [1080p].mkv"])
+
 
 def _tidy_plan(library, *flags):
     """What `plexfixer scan <library> <flags> --no-probe` plans (as tidy would apply it)."""
