@@ -356,7 +356,8 @@ def build_parser() -> argparse.ArgumentParser:
     history_p = commands.add_parser(
         "history", help="list the earlier clean-up and tidy-up runs of a movie folder "
                         "(nothing is changed)",
-        description=("List the clean-up, tidy-up and TV runs in the holding folder next to a "
+        description=("List the clean-up, tidy-up, TV, artwork, TV split, intake and info-file "
+                     "runs in the holding folder next to a "
                      "movie folder, newest first, and whether each one was undone. Nothing is "
                      "changed."))
     history_p.add_argument("library", metavar="MOVIE_FOLDER",
@@ -1484,16 +1485,120 @@ def _artwork_run(run_dir: str, journal_path: str) -> Dict[str, Any]:
             "undone": bool(items) and put_back == len(items), "undone_items": put_back}
 
 
+def _split_run(run_dir: str, journal_path: str) -> Dict[str, Any]:
+    """A plexfixer.split run (TV shows moved out of a movie folder): header, then
+    mkdir / intent / move / abandoned / undo-intent / undone / rmdir lines.
+
+    Like split's own undo, every intent that was not abandoned counts (a move whose
+    "move" line is missing may still have happened, undo checks the drive)."""
+    from . import split as split_mod
+    header, records = split_mod.read_journal(journal_path)
+    intents: Dict[int, Dict[str, Any]] = {}
+    moved: Dict[int, Dict[str, Any]] = {}
+    abandoned, undone, rolled_back = set(), set(), set()
+    for rec in records:
+        i = rec.get("i")
+        if not isinstance(i, int) or isinstance(i, bool):
+            continue
+        kind = rec.get("type")
+        if kind == "intent":
+            intents.setdefault(i, rec)
+        elif kind == "move":
+            moved.setdefault(i, rec)
+        elif kind == "abandoned":
+            abandoned.add(i)
+        elif kind == "undo-intent" and rec.get("note") == "rollback":
+            rolled_back.add(i)
+        elif kind == "undone":
+            undone.add(i)
+    # A move put straight back during the run (its item could not move whole) is
+    # not part of what the run changed, so it neither counts nor makes it "partly undone".
+    skip = abandoned | (rolled_back & undone)
+    items = {i: dict(intents.get(i, {}), **moved.get(i, {}))
+             for i in set(intents) | set(moved) if i not in skip}
+    put_back = len(set(items) & undone)
+    return {"created_at": header.get("created_at") or "",
+            "library": header.get("root") or "",
+            "plan": header.get("plan") or "",
+            "tv_dest": header.get("tv_dest") or "",
+            "items": len(items),
+            "shows": len({r.get("item") or r.get("src") for r in items.values()}),
+            "bytes": sum(_int(r.get("size")) for r in items.values()),
+            "undone": bool(items) and put_back == len(items), "undone_items": put_back}
+
+
+def _intake_run(run_dir: str, journal_path: str) -> Dict[str, Any]:
+    """A plexfixer.intake run (new downloads added to the library), read by format only:
+    a header line ("kind": "intake", "inbox", "library"), then intent lines with an
+    "action" (mkdir / move / rmdir; a move has src, dst and size), done / abandoned /
+    undone lines with the entry number "i". Only file moves count as items."""
+    header: Dict[str, Any] = {}
+    intents: Dict[int, Dict[str, Any]] = {}
+    done, abandoned, undone = set(), set(), set()
+    with open(journal_path, encoding="utf-8", errors="replace") as fh:
+        for line in fh:
+            try:
+                rec = json.loads(line)
+            except ValueError:
+                continue
+            if not isinstance(rec, dict):
+                continue
+            kind = rec.get("type")
+            if kind == "header":
+                header = header or rec
+                continue
+            i = rec.get("i")
+            if not isinstance(i, int) or isinstance(i, bool):
+                continue
+            if kind == "intent":
+                intents.setdefault(i, rec)
+            elif kind == "done":
+                done.add(i)
+            elif kind == "abandoned":
+                abandoned.add(i)
+            elif kind == "undone":
+                undone.add(i)
+    items = {i: r for i, r in intents.items()
+             if i in done and i not in abandoned and (r.get("action") or "move") == "move"
+             and r.get("src") and r.get("dst")}
+    put_back = len(set(items) & undone)
+    return {"created_at": header.get("created_at") or "",
+            "library": header.get("library") or "",
+            "plan": header.get("plan") or "",
+            "inbox": header.get("inbox") or "",
+            "items": len(items),
+            "movies": len({r.get("item") or r.get("dst") for r in items.values()}),
+            "bytes": sum(_int(r.get("size")) for r in items.values()),
+            "undone": bool(items) and put_back == len(items), "undone_items": put_back}
+
+
+def _nfo_run(run_dir: str, journal_path: str) -> Dict[str, Any]:
+    """A plexfixer.nfo_write run (.nfo info files written): the same lines as an artwork
+    run (header, intent / created / abandoned / undone, each created file with "path",
+    "size" and "sha256")."""
+    entry = _artwork_run(run_dir, journal_path)
+    entry["files"] = entry.get("items", 0)
+    return entry
+
+
 _RUN_KINDS = (("cleanup", "plex-fixer-undo.jsonl", _cleanup_run),
               ("tidy", "plex-fixer-tidy-undo.jsonl", _tidy_run),
               ("tv", TV_JOURNAL_NAME, _tv_run),
-              ("artwork", "plex-fixer-artwork-undo.jsonl", _artwork_run))
+              ("artwork", "plex-fixer-artwork-undo.jsonl", _artwork_run),
+              ("split", "plex-fixer-split-undo.jsonl", _split_run),
+              ("intake", "plex-fixer-intake-undo.jsonl", _intake_run),
+              ("nfo", "plex-fixer-nfo-undo.jsonl", _nfo_run))
+
+# What `history` calls each kind of run (the Mac app has its own titles).
+_RUN_LABELS = {"cleanup": "clean-up", "tidy": "tidy-up", "tv": "TV shows", "artwork": "artwork",
+               "split": "TV split", "intake": "intake", "nfo": "info files"}
 
 
 def collect_runs(holding: str, library: Optional[str] = None) -> List[Dict[str, Any]]:
     """The runs in a holding folder, newest first (only `library`'s runs when given).
 
-    Each: {"run_dir", "kind": "cleanup" | "tidy" | "tv", "created_at", "items",
+    Each: {"run_dir", "kind": "cleanup" | "tidy" | "tv" | "artwork" | "split" | "intake"
+    | "nfo", "created_at", "items",
     "bytes", "undone", "journal", ...}. "undone" is True when undo already put
     back every item the run moved (undo notes each one in the undo list);
     "undone_items" says how many it put back so far. Runs of other movie
@@ -1541,9 +1646,10 @@ def print_history(library: str, holding: str, runs: Sequence[Dict[str, Any]]) ->
     _out_line("Holding folder: {}".format(holding))
     _out_line("")
     if not runs:
-        _out_line("No clean-up, tidy-up or TV runs were found there.")
+        _out_line("No earlier runs (clean-up, tidy-up, TV, artwork, TV split, intake or "
+                  "info files) were found there.")
         return
-    labels = {"cleanup": "clean-up", "tidy": "tidy-up", "tv": "TV shows", "artwork": "artwork"}
+    labels = _RUN_LABELS
     for run in runs:
         when = str(run.get("created_at") or "?")[:16].replace("T", " ")
         what = "{:,} items".format(run.get("items", 0))
@@ -1551,7 +1657,7 @@ def print_history(library: str, holding: str, runs: Sequence[Dict[str, Any]]) ->
             what += " ({})".format(human_size(int(run["bytes"])))
         state = "put back" if run.get("undone") else (
             "partly put back" if run.get("undone_items") else "not undone")
-        line = "  {}  {:<9} {:<22} {:<16} {}".format(when, labels.get(run["kind"], run["kind"]),
+        line = "  {}  {:<10} {:<22} {:<16} {}".format(when, labels.get(run["kind"], run["kind"]),
                                                    what, state, run["name"])
         if run.get("problem"):
             line += "  ({})".format(run["problem"])

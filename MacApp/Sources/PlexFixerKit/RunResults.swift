@@ -10,6 +10,15 @@ public struct HistoryRun: Decodable, Hashable, Sendable, Identifiable {
     public var bytes: Int64
     public var undone: Bool
     public var journal: String?
+    /// Extra counts some kinds give: tidy "movies"/"renamed"/"parked", split "shows",
+    /// intake "movies", nfo "files". 0 when the engine did not say.
+    public var movies: Int = 0
+    public var renamed: Int = 0
+    public var parked: Int = 0
+    public var shows: Int = 0
+    public var undoneItems: Int = 0
+    /// Set when the run's undo list could not be read.
+    public var problem: String?
     public var id: String { runDir }
 
     public init(from decoder: Decoder) throws {
@@ -21,6 +30,12 @@ public struct HistoryRun: Decodable, Hashable, Sendable, Identifiable {
         bytes = c.int64("bytes") ?? 0
         undone = c.bool("undone") ?? false
         journal = c.str("journal")
+        movies = c.int("movies") ?? 0
+        renamed = c.int("renamed") ?? 0
+        parked = c.int("parked") ?? 0
+        shows = c.int("shows") ?? 0
+        undoneItems = c.int("undone_items") ?? 0
+        problem = c.str("problem")
     }
 
     public init(runDir: String, kind: String, createdAt: String, items: Int, bytes: Int64, undone: Bool) {
@@ -35,9 +50,55 @@ public struct HistoryRun: Decodable, Hashable, Sendable, Identifiable {
         case "tidy": return "Rename & organize"
         case "tv": return "TV shows clean-up"
         case "artwork": return "Artwork download"
+        case "split": return "Moved TV shows out"
+        case "intake": return "Added new downloads"
+        case "nfo": return "Wrote info files"
         default: return "Clean-up"
         }
     }
+
+    /// The engine module whose `undo` puts this run back.
+    public var undoModule: String { EngineArgs.undoModule(kind: kind, runDir: runDir) }
+
+    /// The run's folder name ("2026-11-09_12-38-00 tidy"), shown as help text.
+    public var folderName: String { (runDir as NSString).lastPathComponent }
+
+    /// A plain-English line for what the run did: "Renamed 28 movies",
+    /// "Moved 15 items to the holding folder". Falls back to `kindTitle`.
+    public var friendlyTitle: String {
+        func n(_ count: Int, _ one: String, _ many: String) -> String {
+            "\(count.formatted()) \(count == 1 ? one : many)"
+        }
+        switch kind {
+        case "tidy":
+            let count = movies > 0 ? movies : (renamed > 0 ? renamed : items)
+            guard count > 0 || parked > 0 else { return kindTitle }
+            var text = count > 0 ? "Renamed \(n(count, "movie", "movies"))" : ""
+            if parked > 0 {
+                let held = "moved \(n(parked, "item", "items")) to the holding folder"
+                text = text.isEmpty ? "M" + held.dropFirst() : text + ", " + held
+            }
+            return text
+        case "split":
+            let count = shows > 0 ? shows : items
+            return count > 0 ? "Moved \(n(count, "TV show", "TV shows")) out" : kindTitle
+        case "intake":
+            let count = movies > 0 ? movies : items
+            return count > 0 ? "Added \(n(count, "new movie", "new movies"))" : kindTitle
+        case "nfo":
+            return items > 0 ? "Wrote \(n(items, "info file", "info files"))" : kindTitle
+        case "artwork":
+            return items > 0 ? "Saved \(n(items, "artwork file", "artwork files"))" : kindTitle
+        case "tv":
+            return items > 0 ? "Cleaned up \(n(items, "TV item", "TV items"))" : kindTitle
+        default:
+            return items > 0 ? "Moved \(n(items, "item", "items")) to the holding folder" : kindTitle
+        }
+    }
+
+    /// Whether the size is worth showing: a tidy-up mostly renames in place, so its
+    /// byte count says little.
+    public var showsSize: Bool { kind != "tidy" && bytes > 0 }
 
     public var date: Date? { DateParsing.parse(createdAt) ?? DateParsing.parseStamp((runDir as NSString).lastPathComponent) }
 

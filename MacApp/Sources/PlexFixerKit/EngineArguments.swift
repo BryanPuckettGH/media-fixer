@@ -281,8 +281,28 @@ public enum EngineArgs {
         return a
     }
 
+    /// Kept for older callers: a movie (clean-up / tidy-up) or TV run.
     public static func undo(runDir: String, tv: Bool, yes: Bool = true) -> [String] {
-        var a = ["-B", "-m", tv ? LibraryType.tv.module : LibraryType.movies.module, "undo", runDir]
+        undo(runDir: runDir, kind: tv ? "tv" : "cleanup", yes: yes)
+    }
+
+    /// The engine module that undoes a run of this kind (the `kind` of a history entry).
+    /// Unknown kinds fall back to the main engine; a run folder named "... tv" is a TV run.
+    public static func undoModule(kind: String, runDir: String = "") -> String {
+        switch kind.lowercased() {
+        case "cleanup", "tidy": return LibraryType.movies.module
+        case "tv": return LibraryType.tv.module
+        case "split": return "plexfixer.split"
+        case "intake": return "plexfixer.intake"
+        case "artwork": return "plexfixer.artwork"
+        case "nfo": return "plexfixer.nfo_write"
+        default: return runDir.hasSuffix(" tv") ? LibraryType.tv.module : LibraryType.movies.module
+        }
+    }
+
+    /// `-m <module for kind> undo <run dir> --yes --json-progress`
+    public static func undo(runDir: String, kind: String, yes: Bool = true) -> [String] {
+        var a = ["-B", "-m", undoModule(kind: kind, runDir: runDir), "undo", runDir]
         if yes { a.append("--yes") }
         a.append("--json-progress")
         return a
