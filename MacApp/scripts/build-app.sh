@@ -536,7 +536,7 @@ if [ "$DO_RUNTIME" = 1 ]; then
             "$py/lib/python3.12/lib2to3" "$py/lib/python3.12/config-3.12-darwin" \
             "$py/lib/python3.12/distutils/tests" "$py/lib/python3.12/unittest/test"
         find "$py/lib/python3.12/lib-dynload" -name '_tkinter*' -delete 2>/dev/null || true
-        # The interpreter is linked statically, so libpython3.12.dylib (about 9 MB per chip type) is
+        # The interpreter is linked statically, so libpython3.12.dylib (about 17 MB per chip type) is
         # unused. Removed only when otool confirms python3.12 does not load it.
         if [ -f "$py/lib/libpython3.12.dylib" ]; then
             py_links="$(otool -L "$py/bin/python3.12" 2>/dev/null || true)"   # (no `| grep -q`: with pipefail it can miss)
