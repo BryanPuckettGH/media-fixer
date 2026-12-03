@@ -56,7 +56,13 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Set, Tuple
 
 from .apply import (EXIT_ERROR, EXIT_INTERRUPTED, EXIT_OK, MTIME_TOLERANCE_S, SYSTEM_NAMES,
                     ApplyError, _StopFlag, _holding_readme, _now_stamp, build_index,
-                    check_locations, command_line, load_plan, protect_holding, safe_join)
+                    check_locations, command_line, load_plan, protect_holding,
+                    safe_join_src)
+
+# Plan paths name files that are already on disk; on a Mac ':' and '\\' are ordinary
+# characters there (Finder's "Face/Off" is stored as "Face:Off"), so tidy and its undo
+# use the lenient join, which still refuses '..', absolute paths and NUL.
+safe_join = safe_join_src
 
 TIDY_JOURNAL = "plex-fixer-tidy-undo.jsonl"
 TIDY_RESULT = "tidy-result.json"
