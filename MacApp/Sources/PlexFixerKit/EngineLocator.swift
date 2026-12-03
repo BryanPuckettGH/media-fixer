@@ -182,9 +182,33 @@ public enum EngineLocator {
         return .failure(tooOld ?? .pythonNotFound(tried: tried))
     }
 
+    /// Where Python may write bytecode caches: ~/Library/Caches/Media Fixer/pycache. Never inside
+    /// the app: a __pycache__ folder written into Contents/Resources/runtime breaks the app's signature.
+    public static func pycachePrefix() -> URL {
+        let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
+            ?? URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Caches")
+        return base.appendingPathComponent("Media Fixer/pycache", isDirectory: true)
+    }
+
+    /// The arguments of the version probe: -B (write no bytecode), -E (ignore PYTHON* variables),
+    /// -s (no user site-packages), then the one-line script.
+    public static let pythonVersionProbeArguments = ["-B", "-E", "-s", "-c", "import sys; print('%d.%d' % sys.version_info[:2])"]
+
+    /// The environment of the version probe: the app's own, plus the no-bytecode settings.
+    public static func probeEnvironment(base: [String: String] = ProcessInfo.processInfo.environment) -> [String: String] {
+        var env = base
+        env["PYTHONDONTWRITEBYTECODE"] = "1"
+        env["PYTHONPYCACHEPREFIX"] = pycachePrefix().path
+        env.removeValue(forKey: "PYTHONHOME")
+        env.removeValue(forKey: "PYTHONSTARTUP")
+        env.removeValue(forKey: "PYTHONPATH")
+        return env
+    }
+
     /// "3.14" for a working python, nil otherwise (5 s limit).
-    public static func pythonVersion(_ path: String) -> String? {
-        let out = QuickRun.run(path, ["-c", "import sys; print('%d.%d' % sys.version_info[:2])"], timeout: 5)
+    public static func pythonVersion(_ path: String,
+                                     base: [String: String] = ProcessInfo.processInfo.environment) -> String? {
+        let out = QuickRun.run(path, pythonVersionProbeArguments, environment: probeEnvironment(base: base), timeout: 5)
         guard out.status == 0 else { return nil }
         let v = out.stdout.trimmingCharacters(in: .whitespacesAndNewlines)
         return v.isEmpty ? nil : v
@@ -209,6 +233,7 @@ public enum EngineLocator {
         env["PYTHONPATH"] = engineDir.path
         env["PLEXFIXER_HOME"] = home.path
         env["PYTHONDONTWRITEBYTECODE"] = "1"
+        env["PYTHONPYCACHEPREFIX"] = pycachePrefix().path
         env["PYTHONUNBUFFERED"] = "1"
         env["PYTHONIOENCODING"] = "utf-8"
         env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
@@ -244,16 +269,41 @@ public enum EngineLocator {
 /// config.local.json in the data folder: {"tmdb_api_key", "fanart_api_key", ...}.
 /// Writing keeps every other key that is already there.
 public enum LocalConfig {
+    public enum ConfigError: Error, LocalizedError, Equatable {
+        /// The file exists but is not a JSON object. It is left exactly as it is.
+        case unreadable(path: String)
+
+        public var errorDescription: String? {
+            switch self {
+            case .unreadable(let path):
+                return "\(path) is not valid settings data, so it was left unchanged. Fix it or move it away, then try again."
+            }
+        }
+    }
+
     public static func url(home: URL) -> URL { home.appendingPathComponent("config.local.json") }
 
     public static func read(home: URL) -> [String: Any] {
-        guard let data = try? Data(contentsOf: url(home: home)),
-              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return [:] }
+        (try? readStrict(home: home)) ?? [:]
+    }
+
+    /// [:] when there is no file yet; throws when there is one that cannot be parsed.
+    public static func readStrict(home: URL) throws -> [String: Any] {
+        let target = url(home: home)
+        guard FileManager.default.fileExists(atPath: target.path) else { return [:] }
+        guard let data = try? Data(contentsOf: target) else { throw ConfigError.unreadable(path: target.path) }
+        if data.allSatisfy({ $0 == 0x20 || $0 == 0x0A || $0 == 0x0D || $0 == 0x09 }) { return [:] }   // empty file
+        guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw ConfigError.unreadable(path: target.path)
+        }
         return obj
     }
 
+    /// Changes the given keys (nil or blank removes one) and keeps every other key. Refuses, and
+    /// leaves the file untouched, when the existing file cannot be parsed. The file is written with
+    /// owner-only permissions (0600) from the start: it holds API keys.
     public static func update(home: URL, _ changes: [String: String?]) throws {
-        var obj = read(home: home)
+        var obj = try readStrict(home: home)
         for (k, v) in changes {
             if let v, !v.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 obj[k] = v.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -261,11 +311,26 @@ public enum LocalConfig {
                 obj.removeValue(forKey: k)
             }
         }
-        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+        let fm = FileManager.default
+        try fm.createDirectory(at: home, withIntermediateDirectories: true)
         let data = try JSONSerialization.data(withJSONObject: obj, options: [.prettyPrinted, .sortedKeys])
         let target = url(home: home)
-        try data.write(to: target, options: .atomic)
-        try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: target.path)
+        let temp = home.appendingPathComponent(".config.local.json.\(UUID().uuidString).tmp")
+        let fd = open(temp.path, O_WRONLY | O_CREAT | O_EXCL, 0o600)
+        guard fd >= 0 else { throw CocoaError(.fileWriteNoPermission, userInfo: [NSFilePathErrorKey: temp.path]) }
+        let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+        do {
+            try handle.write(contentsOf: data)
+            try handle.synchronize()
+            try handle.close()
+            _ = chmod(temp.path, 0o600)   // the umask can only remove bits; make it exact
+            guard rename(temp.path, target.path) == 0 else {
+                throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: target.path])
+            }
+        } catch {
+            try? fm.removeItem(at: temp)
+            throw error
+        }
     }
 }
 

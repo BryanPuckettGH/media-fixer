@@ -8,7 +8,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/macOS-14%2B-blue" alt="macOS 14+">
-  <img src="https://img.shields.io/badge/Apple%20silicon-M1%2B-blue" alt="Apple silicon">
+  <img src="https://img.shields.io/badge/Apple%20silicon%20%7C%20Intel-blue" alt="Apple silicon or Intel">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license">
   <img src="https://img.shields.io/badge/price-free-brightgreen" alt="Free">
 </p>
@@ -35,21 +35,24 @@ Made by Bryan at South Florida Media.
 
 ## Install
 
+**One line in Terminal** (downloads the latest release for your Mac's chip, checks it against
+GitHub's checksum and puts it in `/Applications`; an older copy goes to the Trash)
+
+```sh
+curl -fsSL https://southflmedia.com/mediafixer/install.sh | bash
+```
+
 **Homebrew**
 
 ```sh
 brew install --cask bryanpuckettgh/tap/media-fixer
 ```
 
-**One line in Terminal** (downloads the latest release into `/Applications`)
-
-```sh
-curl -fsSL https://southflmedia.com/mediafixer/install.sh | bash
-```
-
-**Download**: get `Media-Fixer.dmg` from the
-[latest release](https://github.com/BryanPuckettGH/media-fixer/releases/latest), open it and drag
-**Media Fixer** onto **Applications**.
+**Download**: from the [latest release](https://github.com/BryanPuckettGH/media-fixer/releases/latest)
+get `Media-Fixer-arm64.dmg` (Apple silicon, the smallest download), `Media-Fixer-x86_64.dmg`
+(Intel) or `Media-Fixer.dmg` (works on both). Open it and **drag Media Fixer onto Applications
+before you open it**. Opened straight from the disk image or from Downloads, macOS runs it from a
+hidden temporary copy (App Translocation), and it may ask for the same permissions again and again.
 
 ### Opening it the first time
 
@@ -65,9 +68,16 @@ When it first opens a network or external drive, macOS asks for permission. Clic
 
 | | |
 | --- | --- |
-| **macOS 14 (Sonoma) or newer**, Apple silicon (M1 or newer) | The ready-made app is built for Apple silicon. |
-| **Python 3.9 or newer** | Apple's free Command Line Tools (`xcode-select --install`) or Homebrew (`brew install python`). Media Fixer checks for it and tells you what to do. |
-| **ffmpeg** (optional) | `brew install ffmpeg`. It measures the real picture quality of each video, because file names often lie. Without it, quality is guessed from the names. |
+| **macOS 14 (Sonoma) or newer**, Apple silicon or Intel | Nothing else. Python and ffprobe (which measures the real picture quality of each video) come inside the app. |
+| **ffmpeg** (optional) | `brew install ffmpeg`. Only the deep check for damaged videos needs it. |
+
+### Updates
+
+Media Fixer checks GitHub for a newer version at most once a day (**Media Fixer > Check for
+Updates…** checks now; you can turn the daily check off in Settings). It only asks which version is
+newest, and sends nothing about you or your library. When there is one it shows what is new and
+can download the disk image for your Mac to your Downloads folder, checked against GitHub's
+checksum. You then quit Media Fixer and drag the new one onto Applications.
 
 ---
 
@@ -381,7 +391,8 @@ API keys go in `config.local.json` (`"tmdb_api_key"`, `"fanart_api_key"`) or in
 
   ```sh
   [ -f fixes.json ] || echo '{}' > fixes.json
-  bash MacApp/scripts/build-app.sh --install --dmg      # makes dist/Media Fixer.dmg
+  bash MacApp/scripts/build-app.sh --install --dmg      # makes dist/Media-Fixer.dmg (universal),
+                                                        # dist/Media-Fixer-arm64.dmg and -x86_64.dmg
   ```
 
   More in [MacApp/Packaging/README.md](MacApp/Packaging/README.md).
