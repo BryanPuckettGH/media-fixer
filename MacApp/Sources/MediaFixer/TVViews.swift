@@ -116,11 +116,13 @@ private struct EpisodeRow: View {
                     set: { on in
                         if on { model.selections.leaveAlone.remove(episode.id) } else { model.selections.leaveAlone.insert(episode.id) }
                     }), help: "Ticked: this episode gets its new name. Untick to leave it as it is.")
-            } else if episode.status == "review" || episode.action == "review" {
+            } else if store.reviewKeys.contains(episode.id) {
                 IncludeToggle(isOn: store.binding(for: episode.id),
                               help: "Needs a look: never changed automatically. Tick to approve it"
                                 + (episode.reason.isEmpty ? "." : " (\(episode.reason))."))
                 ActionBadge(action: "review")
+            } else if episode.status == "review" {
+                ActionBadge(action: "review").help("Needs a look: never changed automatically")
             }
             Text(episode.code).font(.callout.monospaced().weight(.semibold)).frame(width: 90, alignment: .leading)
             VStack(alignment: .leading, spacing: 3) {
@@ -128,7 +130,7 @@ private struct EpisodeRow: View {
                 BeforeAfter(before: episode.current, after: episode.target)
                 if !episode.reason.isEmpty {
                     Text(episode.reason).font(.caption)
-                        .foregroundStyle(episode.status == "review" && !store.isApproved(episode.id) ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                        .foregroundStyle(store.reviewKeys.contains(episode.id) && !store.isApproved(episode.id) ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
                 }
             }
             Spacer()

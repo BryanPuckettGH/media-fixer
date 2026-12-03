@@ -24,6 +24,8 @@ final class TVFeatureStore {
     /// Approval keys (episode ids / src paths) of "review" items the user approved.
     /// Saved per report, so they survive switching sections and reopening the report.
     private(set) var approvedIDs: Set<String> = []
+    /// Approval keys of every "review" item in the loaded plan (what the engine's --approve can match).
+    private(set) var reviewKeys: Set<String> = []
 
     // MARK: Missing episodes
 
@@ -57,6 +59,7 @@ final class TVFeatureStore {
         cancelMissingCheck()
         self.reportDir = reportDir
         self.plan = plan
+        reviewKeys = Set(plan.reviewGroups.flatMap(\.items).map(\.approvalKey))
         approvedIDs = Self.loadApprovals(reportDir: reportDir, plan: plan)
         missing = nil
         missingProblem = nil
@@ -90,9 +93,8 @@ final class TVFeatureStore {
 
     /// Approved keys that are still "review" items of the loaded plan (sorted, for the engine).
     var approvedList: [String] {
-        guard let plan else { return approvedIDs.sorted() }
-        let valid = Set(plan.reviewGroups.flatMap(\.items).map(\.approvalKey))
-        return approvedIDs.filter(valid.contains).sorted()
+        guard plan != nil else { return approvedIDs.sorted() }
+        return approvedIDs.filter(reviewKeys.contains).sorted()
     }
 
     /// Writes the approvals of `reportDir` to `<home>/selections/<stamp> tv approve.json`
