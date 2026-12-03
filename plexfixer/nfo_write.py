@@ -534,6 +534,8 @@ def select_movies(plan: Dict[str, Any]) -> Selection:
             continue
         set_name = ident.get("collection") or None
         edition = ident.get("edition") or None
+        if nfo_mod.normalize_edition(_clean_text(edition)) is None:
+            edition = None                      # "Theatrical", "NONE" ...: no edition at all
         data = movie_nfo_xml(title, year, imdb_id, tmdb_id, set_name, edition)
         why = movie_readback_problem(data, title, year, imdb_id, tmdb_id, set_name, edition)
         if why:
@@ -852,8 +854,10 @@ def fetch(args: argparse.Namespace, reporter: Reporter,
     if not os.path.isdir(root):
         raise UsageError("The library folder is not there: {}\nIs the drive connected?".format(
             root))
-    if os.path.realpath(holding) == os.path.realpath(root) or _inside(holding, root):
-        raise UsageError("The plan's holding folder is inside the library folder: {}".format(
+    # (The holding folder may be inside the library when the library is the top of a drive;
+    # the scan skips it there. It just must not BE the library folder.)
+    if os.path.realpath(holding) == os.path.realpath(root):
+        raise UsageError("The plan's holding folder is the library folder itself: {}".format(
             holding))
     if not _same_drive(holding, root):
         raise UsageError("The holding folder must be on the same drive as the library folder:\n"

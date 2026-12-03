@@ -156,8 +156,8 @@ class WriteTests(LibraryCase):
                          ["Ronin (1998).mkv", "movie.nfo"])
 
     def test_any_other_nfo_in_the_folder_counts_as_existing(self):
-        # A scan reads a folder's only .nfo as the movie's; a second one would make the
-        # old one an "extra" nfo that the clean-up moves away. So: leave the folder alone.
+        # A precaution: a scan reads a folder's only .nfo as the movie's, whatever its
+        # name, so a second one could change which file the scan reads. Leave it alone.
         self.build([movie("Heat (1995)")])
         with open(os.path.join(self.root, "Heat (1995)", "Release.NFO"), "w") as fh:
             fh.write("scene release info\n")
@@ -241,6 +241,21 @@ class WriteTests(LibraryCase):
         self.assertEqual(_snapshot(self.root), before)
         self.assertIsNone(done["run_dir"])
         self.assertFalse(os.path.exists(self.holding), "no empty run folder for 0 files")
+
+    def test_holding_folder_inside_the_library_works(self):
+        # A library at the top of a drive keeps its holding folder inside it.
+        self.holding = os.path.join(self.root, "_Plex Fixer Holding")
+        self.build([movie("Heat (1995)", edition="Theatrical")])
+        code, events, _, err = self.fetch()
+        self.assertEqual(code, 0, err)
+        done = self.done(events)
+        self.assertEqual(done["summary"]["created"], 1)
+        self.assertEqual(os.path.dirname(done["run_dir"]), self.holding)
+        with open(self.nfo_path("Heat (1995)"), "rb") as fh:
+            self.assertNotIn(b"<edition>", fh.read(), "Theatrical is no edition")
+        code, events, _, _ = run(["undo", done["run_dir"], "--yes", "--json-progress"])
+        self.assertEqual(code, 0)
+        self.assertFalse(os.path.exists(self.nfo_path("Heat (1995)")))
 
     def test_preview_changes_nothing(self):
         self.build([movie("Heat (1995)")])
