@@ -197,6 +197,16 @@ class HistoryKindsTest(unittest.TestCase):
         self.assertEqual(sorted(r["kind"] for r in theirs), ["intake", "nfo", "split"])
         self.assertEqual(len(cli.collect_runs(self.holding)), 4)
 
+    def test_split_moves_rolled_back_during_the_run_do_not_count(self):
+        d = self.make_split()
+        with open(os.path.join(d, "plex-fixer-split-undo.jsonl"), "a", encoding="utf-8") as fh:
+            fh.write(json.dumps({"type": "undo-intent", "i": 3, "note": "rollback"}) + "\n")
+            fh.write(json.dumps({"type": "undone", "i": 3, "note": "put back at once"}) + "\n")
+        (run,) = cli.collect_runs(self.holding, self.lib)
+        self.assertEqual((run["items"], run["shows"], run["bytes"]), (2, 1, 10000))
+        self.assertEqual(run["undone_items"], 0)
+        self.assertFalse(run["undone"])
+
     def test_a_torn_last_line_is_ignored(self):
         self.make_split(torn=True)
         (run,) = cli.collect_runs(self.holding, self.lib)

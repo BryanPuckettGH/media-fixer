@@ -1486,7 +1486,7 @@ def _split_run(run_dir: str, journal_path: str) -> Dict[str, Any]:
     header, records = split_mod.read_journal(journal_path)
     intents: Dict[int, Dict[str, Any]] = {}
     moved: Dict[int, Dict[str, Any]] = {}
-    abandoned, undone = set(), set()
+    abandoned, undone, rolled_back = set(), set(), set()
     for rec in records:
         i = rec.get("i")
         if not isinstance(i, int) or isinstance(i, bool):
@@ -1498,10 +1498,15 @@ def _split_run(run_dir: str, journal_path: str) -> Dict[str, Any]:
             moved.setdefault(i, rec)
         elif kind == "abandoned":
             abandoned.add(i)
+        elif kind == "undo-intent" and rec.get("note") == "rollback":
+            rolled_back.add(i)
         elif kind == "undone":
             undone.add(i)
+    # A move put straight back during the run (its item could not move whole) is
+    # not part of what the run changed, so it neither counts nor makes it "partly undone".
+    skip = abandoned | (rolled_back & undone)
     items = {i: dict(intents.get(i, {}), **moved.get(i, {}))
-             for i in set(intents) | set(moved) if i not in abandoned}
+             for i in set(intents) | set(moved) if i not in skip}
     put_back = len(set(items) & undone)
     return {"created_at": header.get("created_at") or "",
             "library": header.get("root") or "",
