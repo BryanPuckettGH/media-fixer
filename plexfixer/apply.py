@@ -510,7 +510,7 @@ class _Checker:
             cand = name if n == 1 else "{}.{}{}".format(base, n, ext)
             rel = folder + "/" + cand if folder else cand
             try:
-                path = safe_join_new(self.library, rel)
+                path = safe_join_src(self.library, rel)   # the kept copy's own stem
             except ValueError:
                 return None
             if _fold(path) in self.taken or rel in self.index or os.path.lexists(path):
@@ -638,7 +638,7 @@ class _Checker:
         rel = op.get("src") or ""
         src = safe_join_src(self.library, rel)
         if op.get("action") == "copy":
-            return src, safe_join_new(self.library, op.get("lib_dst") or "")
+            return src, safe_join_src(self.library, op.get("lib_dst") or "")
         dst = safe_join_src(self.run_dir, op.get("dst") or rel)
         return src, dst
 

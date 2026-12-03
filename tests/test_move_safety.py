@@ -255,6 +255,37 @@ class OddCharacterTests(unittest.TestCase):
         self.assertEqual(apply_mod.undo_run(run, yes=True, out=out), 0, "\n".join(lines))
         self.assertEqual(snapshot(self.lib), self.before)
 
+    def test_duplicate_with_a_subtitle_under_a_colon_name(self):
+        """The removed copy's subtitle is copied next to the kept copy under the kept
+        copy's own stem (which has a ':'), then the copy moves; undo restores all."""
+        tmp = tempfile.mkdtemp(prefix="plexfixer-colon-dup-")
+        self.addCleanup(shutil.rmtree, tmp, True)
+        lib = build_library(tmp)
+        old, new = "Kung Fu Panda 3", "Kung Fu Panda:3"
+        for q in ("1080p", "720p"):
+            folder = os.path.join(lib, "{} (2016) {}".format(old, q))
+            for name in os.listdir(folder):
+                os.rename(os.path.join(folder, name),
+                          os.path.join(folder, name.replace(old, new)))
+            os.rename(folder, folder.replace(old, new))
+        k720, k1080 = new + " (2016) 720p", new + " (2016) 1080p"
+        write(os.path.join(lib, k720, k720 + ".en.srt"),
+              b"1\n00:00:01,000 --> 00:00:02,000\nhi\n")
+        report = os.path.join(tmp, "report")
+        holding = make_plan(lib, report)
+        before = snapshot(lib)
+        lines, out = quiet()
+        code = apply_mod.apply_plan(report, yes=True, now=NOW, out=out)
+        text = "\n".join(lines)
+        self.assertEqual(code, 0, text)
+        self.assertNotIn("could not get a free name", text)
+        self.assertFalse(os.path.lexists(os.path.join(lib, k720)), text)
+        self.assertTrue(os.path.isfile(os.path.join(lib, k1080, k1080 + ".en.srt")), text)
+        run, = [os.path.join(holding, d) for d in os.listdir(holding) if d.endswith("cleanup")]
+        lines, out = quiet()
+        self.assertEqual(apply_mod.undo_run(run, yes=True, out=out), 0, "\n".join(lines))
+        self.assertEqual(snapshot(lib), before)
+
     def test_artwork_accepts_the_folder(self):
         self.assertNotEqual(artwork_mod._folder_problem(self.lib, FACE),
                             "its folder name in the plan is not safe to use")
