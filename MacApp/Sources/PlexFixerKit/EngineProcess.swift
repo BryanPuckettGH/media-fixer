@@ -99,7 +99,7 @@ public final class EngineProcess: @unchecked Sendable {
         let reader = stdoutPipe.fileHandleForReading
         let proc = process
         let thread = Thread { [weak self] in
-            var buffer = Data()
+            var splitter = LineSplitter()
             var lastDone: DoneEvent?
             var lastError: String?
             var text: [String] = []
@@ -124,10 +124,9 @@ public final class EngineProcess: @unchecked Sendable {
             while true {
                 let chunk = reader.availableData
                 if chunk.isEmpty { break }          // EOF: the engine closed stdout
-                buffer.append(chunk)
-                for line in EventParser.takeLines(from: &buffer) { handle(line) }
+                for line in splitter.append(chunk) { handle(line) }
             }
-            if !buffer.isEmpty { handle(buffer) }
+            if let tail = splitter.finish() { handle(tail) }
             proc.waitUntilExit()
             try? logHandle.close()
             let exit = EngineExit(status: proc.terminationStatus,
@@ -155,7 +154,8 @@ public final class EngineProcess: @unchecked Sendable {
         }
     }
 
-    /// Hard stop (SIGTERM). Only for scans, which change nothing.
+    /// Hard stop (SIGTERM). Used for scans, which change nothing, and for the
+    /// "Stop Now" button after the engine did not answer a normal Stop.
     public func terminate() {
         lock.lock(); _cancelled = true; lock.unlock()
         if process.isRunning { process.terminate() }

@@ -27,7 +27,7 @@ enum ResultSection: String, CaseIterable, Identifiable, Hashable {
         case .rename: return "character.cursor.ibeam"
         case .collections: return "rectangle.stack"
         case .cleanup: return "sparkles"
-        case .quality: return "eye.trianglebadge.exclamationmark"
+        case .quality: return "exclamationmark.triangle"
         case .attention: return "exclamationmark.bubble"
         case .tvShows: return "tv"
         case .history: return "clock.arrow.circlepath"
@@ -80,8 +80,21 @@ final class LoadedReport: Identifiable {
     private(set) var libraryReachable: Bool = false
 
     func refreshReachability() {
+        libraryReachable = Self.isReachable(root)
+    }
+
+    /// Does the stat off the main thread (a sleeping network drive can take
+    /// seconds to answer) and sets the result on the main thread.
+    @MainActor
+    func refreshReachabilityInBackground() async {
+        let path = root
+        let ok = await Task.detached(priority: .utility) { LoadedReport.isReachable(path) }.value
+        libraryReachable = ok
+    }
+
+    nonisolated static func isReachable(_ root: String) -> Bool {
         var isDir: ObjCBool = false
-        libraryReachable = !root.isEmpty && FileManager.default.fileExists(atPath: root, isDirectory: &isDir) && isDir.boolValue
+        return !root.isEmpty && FileManager.default.fileExists(atPath: root, isDirectory: &isDir) && isDir.boolValue
     }
 }
 
@@ -109,6 +122,8 @@ final class Job {
     var messages: [String] = []
     var warnings: [String] = []
     var cancelRequested = false
+    /// When Stop was pressed (for offering "Stop Now" if the engine does not answer).
+    var cancelRequestedAt: Date?
     var process: EngineProcess?
     var logURL: URL?
 
@@ -213,6 +228,11 @@ struct PreviewSummary: Identifiable {
     var textLines: [String]
 }
 
+/// The user's choices (kept copies, skipped items, names to leave alone) could not be saved.
+struct SelectionSaveError: Error {
+    var message: String
+}
+
 struct AlertInfo: Identifiable {
     let id = UUID()
     var title: String
@@ -221,8 +241,12 @@ struct AlertInfo: Identifiable {
 }
 
 /// Files the user asked to move to the Trash (waiting for the confirmation alert).
+/// The absolute URLs are worked out (and checked to be inside the library)
+/// when the request is made, so a later report change cannot redirect them.
 struct TrashRequest: Identifiable {
     let id = UUID()
-    var relpaths: [String]
-    var names: [String] { relpaths.map { ($0 as NSString).lastPathComponent } }
+    var root: String
+    var items: [(rel: String, url: URL)]
+    var relpaths: [String] { items.map(\.rel) }
+    var names: [String] { items.map { $0.url.lastPathComponent } }
 }

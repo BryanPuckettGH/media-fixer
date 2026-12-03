@@ -73,12 +73,9 @@ private struct JobProgress: View {
             }
 
             HStack(spacing: 12) {
-                Button(role: .cancel) { model.cancelJob() } label: {
-                    Label(job.cancelRequested ? "Stopping…" : "Stop", systemImage: "stop.fill").frame(minWidth: 100)
+                TimelineView(.periodic(from: .now, by: 1)) { context in
+                    stopButton(overdue: isOverdue(at: context.date))
                 }
-                .controlSize(.large)
-                .keyboardShortcut(.cancelAction)
-                .disabled(job.cancelRequested)
                 if let log = job.logURL {
                     Button("Show Details") { model.openLog(log) }.controlSize(.large)
                 }
@@ -92,6 +89,36 @@ private struct JobProgress: View {
         }
         .padding(40)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .alert("Stop right now?", isPresented: $confirmForceStop) {
+            Button("Stop Now", role: .destructive) { model.forceStopJob() }
+            Button("Keep Waiting", role: .cancel) {}
+        } message: {
+            Text(job.changesFiles
+                 ? "Media Fixer has not stopped yet. Stopping it right now may leave the file it is moving half-way, and that last file may be missing from the undo list. Everything finished before it can still be undone."
+                 : "The scan has not stopped yet. Stopping it right now is safe: scanning changes nothing.")
+        }
+    }
+
+    @State private var confirmForceStop = false
+
+    /// Stop was pressed some time ago and the engine is still running.
+    private func isOverdue(at now: Date) -> Bool {
+        guard job.cancelRequested, let at = job.cancelRequestedAt else { return false }
+        return now.timeIntervalSince(at) >= AppModel.forceStopDelay
+    }
+
+    @ViewBuilder
+    private func stopButton(overdue: Bool) -> some View {
+        let title = !job.cancelRequested ? "Stop" : (overdue ? "Stop Now…" : "Stopping…")
+        Button(role: .cancel) {
+            if overdue { confirmForceStop = true } else { model.cancelJob() }
+        } label: {
+            Label(title, systemImage: "stop.fill").frame(minWidth: 100)
+        }
+        .controlSize(.large)
+        // Escape must never stop a run that is moving files: only a deliberate click does.
+        .keyboardShortcut(job.changesFiles ? nil : KeyboardShortcut.cancelAction)
+        .disabled(job.cancelRequested && !overdue)
     }
 
     private var steps: some View {
