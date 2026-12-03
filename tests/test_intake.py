@@ -843,6 +843,40 @@ class CollectionTest(IntakeCase):
         self.assertEqual(sorted(os.listdir(os.path.join(self.library, "Alien"))),
                          ["Alien (1979) [1080p]", "Prometheus (2012) [1080p]"])
 
+    def test_a_new_series_folder_when_the_library_has_enough_of_it(self):
+        nfo = (b'<?xml version="1.0" encoding="UTF-8"?>\n<movie><title>{}</title>'
+               b'<year>{}</year><set><name>Alien Collection</name></set></movie>\n')
+        self.lib("Alien (1979) [1080p]/Alien (1979) [1080p].mkv")
+        self.lib("Alien (1979) [1080p]/Alien (1979) [1080p].nfo",
+                 data=nfo.replace(b"{}", b"Alien", 1).replace(b"{}", b"1979", 1))
+        self.down("Aliens.1986.1080p.BluRay/Aliens.1986.1080p.BluRay.mkv")
+        self.down("Aliens.1986.1080p.BluRay/Aliens.1986.1080p.BluRay.nfo",
+                  data=nfo.replace(b"{}", b"Aliens", 1).replace(b"{}", b"1986", 1))
+        item = self.items(self.scan())["Aliens.1986.1080p.BluRay"]
+        self.assertEqual(item["status"], "auto", item["reasons"])
+        self.assertEqual(item["dst"], "Alien/Aliens (1986) [1080p]")
+        code, _out, err = self.apply()
+        self.assertEqual(code, 0, err)
+        # A later tidy moves the older movie into the series folder, never the new one.
+        after = _tidy_plan(self.library)
+        moved = [op.src for op in after.operations if op.op == "move"]
+        self.assertTrue(moved)
+        self.assertFalse([src for src in moved if src.startswith("Alien/Aliens (1986) [1080p]")], moved)
+
+    def test_never_nests_inside_a_movie_folder_named_like_the_series(self):
+        nfo = (b'<?xml version="1.0" encoding="UTF-8"?>\n<movie><title>Aliens</title>'
+               b'<year>1986</year><set><name>Alien Collection</name></set></movie>\n')
+        lib_nfo = (b'<?xml version="1.0" encoding="UTF-8"?>\n<movie><title>Alien</title>'
+                   b'<year>1979</year><set><name>Alien Collection</name></set></movie>\n')
+        self.lib("Alien/Alien.mkv")                       # an untidy movie folder named "Alien"
+        self.lib("Alien/Alien.nfo", data=lib_nfo)
+        self.down("Aliens.1986.1080p.BluRay/Aliens.1986.1080p.BluRay.mkv")
+        self.down("Aliens.1986.1080p.BluRay/Aliens.1986.1080p.BluRay.nfo", data=nfo)
+        item = self.items(self.scan())["Aliens.1986.1080p.BluRay"]
+        self.assertFalse(item["dst"].startswith("Alien/"), item["dst"])
+        self.assertEqual(item["status"], "review")
+        self.assertIn("series", item["reason"])
+
     def test_no_collections_keeps_it_at_the_top(self):
         self.lib("Alien/Alien (1979) [1080p]/Alien (1979) [1080p].mkv")
         nfo = (b'<?xml version="1.0" encoding="UTF-8"?>\n<movie><title>Aliens</title>'

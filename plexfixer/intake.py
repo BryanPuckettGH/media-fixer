@@ -658,9 +658,11 @@ class _Collections:
             return "", None
         folder = names.sanitize_component(name)
         path = os.path.join(self.library, folder)
-        if _taken(path) and not os.path.isdir(path):
+        if _taken(path):
+            # Not a series folder Plex Fixer knows (that one was returned above): maybe a
+            # movie's own folder. Never nest a new movie inside it.
             return "", ('This movie belongs to the "{}" series, but something else in your library '
-                        'is named "{}".'.format(name, folder))
+                        'is already named "{}". Check where it should go.'.format(name, folder))
         return folder, None
 
 
