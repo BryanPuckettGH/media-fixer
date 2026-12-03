@@ -232,12 +232,17 @@ class FolderCaseRename(CaseRenameBase):
         self.assertEqual(self.names(KFP_NEW_DIR), [KFP_NEW_DIR + ".mp4", KFP_NEW_DIR + ".nfo"])
         acts = [e["action"] for e in self.journal() if e.get("type") == "intent"]
         self.assertEqual(acts, ["dirmove", "dirmove"])
+        # the history counts the folder rename, so the run is not shown as empty
+        info = cli._tidy_run(self.run_dir(), os.path.join(self.run_dir(), tidy_mod.TIDY_JOURNAL))
+        self.assertEqual((info["items"], info["renamed"], info["movies"]), (1, 1, 1))
         plan = self.plan()
         self.assertEqual([o for o in plan["operations"] if o["op"] in ("move", "mkdir")], [])
         code, text = self.undo()
         self.assertEqual(code, 0, text)
         self.assertEqual(self.tree(), before)
         self.assertEqual(self.names(), [KFP_OLD_DIR])
+        info = cli._tidy_run(self.run_dir(), os.path.join(self.run_dir(), tidy_mod.TIDY_JOURNAL))
+        self.assertTrue(info["undone"])
 
     def test_crash_between_the_folder_steps_is_undone(self):
         self.build_kfp()

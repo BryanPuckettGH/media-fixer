@@ -1372,11 +1372,20 @@ def _tidy_run(run_dir: str, journal_path: str) -> Dict[str, Any]:
     from . import tidy as tidy_mod
     journal = tidy_mod.read_tidy_journal(journal_path)
     done = [(i, e) for i, e in journal.entries.items() if i in journal.done]
-    renamed = [e for i, e in done if e.get("action") == "move"]
+    # A rename that only changes a movie folder's capitals is two "dirmove" steps (a file's
+    # first step is "move_tmp"). When no file of that movie is renamed, the folder's second
+    # step stands for the whole rename, so the run is not shown as empty.
+    file_units = {e.get("unit") for e in journal.entries.values() if e.get("action") == "move"}
+
+    def counts(e: Dict[str, Any]) -> bool:
+        return e.get("action") in ("move", "park") or (
+            e.get("action") == "dirmove" and e.get("case_step") == 2
+            and e.get("unit") not in file_units)
+    renamed = [e for i, e in done if counts(e) and e.get("action") != "park"]
     parked = [e for i, e in done if e.get("action") == "park"]
     # every rename / park undo must deal with (it checks the drive for unfinished ones)
     relevant = {i for i, e in journal.entries.items()
-                if e.get("action") in ("move", "park") and i not in journal.abandoned}
+                if counts(e) and i not in journal.abandoned}
     put_back = len(relevant & journal.undone)
     return {"created_at": journal.header.get("created_at") or "",
             "library": journal.header.get("library") or "",

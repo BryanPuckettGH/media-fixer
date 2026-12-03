@@ -602,6 +602,7 @@ def _split_title_and_tail(text: str) -> Tuple[str, str, Optional[int], bool, boo
 # A year in parentheses right after a word: "Title (Year)". Scene releases never write the
 # year that way; a person (or Plex Fixer) does.
 _PERSON_YEAR_RE = re.compile(r"[^\s(\[{] \((?:1[89]|2[01])\d{2}\)")
+_BRACKET_GROUP_RE = re.compile(r"\[[^\[\]]*\]|\([^()]*\)")
 
 
 def parse_name(name: str, is_file: bool = False) -> ParsedName:
@@ -628,7 +629,12 @@ def parse_name(name: str, is_file: bool = False) -> ParsedName:
     # Only scene-style names get new capitals. A name with "(Year)" and no scene dots or
     # underscores ("black-ish (2014)", "black-ish (2014) [1080p]") was named by a person or
     # by Plex Fixer: its letter case is kept.
-    keep_case = text == plain and "_" not in plain and bool(_PERSON_YEAR_RE.search(plain))
+    # Several release tags outside brackets after the year ("the matrix (1999) 1080p
+    # bluray x264") mark a download name: that one still gets capitals.
+    person_year = _PERSON_YEAR_RE.search(plain)
+    keep_case = (text == plain and "_" not in plain and person_year is not None
+                 and len(_STRONG_RE.findall(_BRACKET_GROUP_RE.sub(
+                     " ", plain[person_year.end():]))) < 2)
     title_text, tail, year, in_brackets, followed = _split_title_and_tail(text)
     title, groups = _clean_title(title_text)
     title, title_editions, part = _strip_title_suffixes(title, followed)

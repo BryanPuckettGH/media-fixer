@@ -116,6 +116,7 @@ class LowercaseTitles(unittest.TestCase):
         for name, want in [("the.sisterhood.of.the.traveling.pants.2.2008.1080p",
                             "The Sisterhood of the Traveling Pants 2"),
                            ("the matrix 1999 1080p bluray", "The Matrix"),
+                           ("the matrix (1999) 1080p bluray x264-grp", "The Matrix"),
                            ("the.matrix.(1999).1080p", "The Matrix"),
                            ("the_matrix (1999)", "The Matrix"),
                            ("HARRY POTTER COMPLETE SAGA", "Harry Potter Complete Saga")]:
