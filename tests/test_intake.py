@@ -650,6 +650,24 @@ class CrossDriveTest(IntakeCase):
         self.assertTrue(parked)
         self.assertTrue(all(name.endswith(intake.TMP_SUFFIX) for name in parked))
 
+    def test_a_file_already_at_the_temporary_name_is_left_alone(self):
+        self.down(INCEPTION)
+        self.scan()
+        stray = os.path.join(self.library, "stray" + intake.TMP_SUFFIX)
+        make(stray, data=b"not ours")
+        inbox_before = listing(self.inbox)
+        with mock.patch.object(intake, "_tmp_name", return_value="stray" + intake.TMP_SUFFIX):
+            code, _out, err = self.apply()
+        self.assertEqual(code, 0, err)
+        self.assertEqual(listing(self.inbox), inbox_before)
+        with open(stray, "rb") as fh:
+            self.assertEqual(fh.read(), b"not ours")
+        self.assertEqual(sorted(listing(self.library)), ["stray" + intake.TMP_SUFFIX])
+        code, out, err = self.run_cli("undo", self.run_dirs()[0], "--yes", "--json-progress")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(json.loads(out.splitlines()[-1])["summary"]["problems"], 0)
+        self.assertTrue(os.path.isfile(stray))
+
     def test_stop_in_the_middle_of_a_copy(self):
         self.down(INCEPTION)
         self.scan()

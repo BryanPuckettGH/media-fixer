@@ -101,6 +101,10 @@ import threading
 import time
 import traceback
 import unicodedata
+try:
+    import fcntl
+except ImportError:            # Windows
+    fcntl = None  # type: ignore[assignment]
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 from . import names
@@ -1428,6 +1432,18 @@ def _sha256_of(path: str, stop: Optional[_StopFlag] = None) -> str:
     return digest.hexdigest()
 
 
+def _full_fsync(fd: int) -> None:
+    """fsync; on a Mac also ask the drive itself to write its cache out (F_FULLFSYNC)."""
+    full = getattr(fcntl, "F_FULLFSYNC", None) if fcntl is not None else None
+    if full is not None:
+        try:
+            fcntl.fcntl(fd, full)
+            return
+        except OSError:
+            pass                        # not supported by this drive: a plain fsync below
+    os.fsync(fd)
+
+
 def _tmp_name(dst_rel: str, i: int) -> str:
     """A hidden temporary name next to dst for a copy that is not checked yet."""
     return _join(_parent(dst_rel), ".{}.{}{}".format(_base(dst_rel)[:120], i, TMP_SUFFIX))
@@ -1454,9 +1470,14 @@ def _copy_file(f: Dict[str, Any], item: Dict[str, Any], where: _Where, journal: 
         before = os.lstat(src)
         if not _unchanged(before, f):
             raise OSError(errno.EAGAIN, "it changed after the scan", src)
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except OSError:
+        # Nothing was made: whatever may be at the temporary name is not ours, so it stays.
+        journal.abandoned(rec)
+        raise
+    try:
         digest = hashlib.sha256()
         copied = 0
-        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(fd, "wb") as out, open(src, "rb") as inp:
             while True:
                 if stop is not None and stop.requested:
@@ -1470,9 +1491,13 @@ def _copy_file(f: Dict[str, Any], item: Dict[str, Any], where: _Where, journal: 
                 if tick is not None:
                     tick(copied)
             out.flush()
-            os.fsync(out.fileno())
-        os.chmod(tmp, stat.S_IMODE(before.st_mode))
-        os.utime(tmp, ns=(before.st_atime_ns, before.st_mtime_ns))
+            _full_fsync(out.fileno())
+        try:
+            # Best effort: some network and FAT drives refuse to set these.
+            os.chmod(tmp, stat.S_IMODE(before.st_mode))
+            os.utime(tmp, ns=(before.st_atime_ns, before.st_mtime_ns))
+        except OSError:
+            pass
         sha = digest.hexdigest()
         journal.step(rec, "copied", sha256=sha)
         after = os.lstat(src)
