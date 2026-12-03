@@ -9,7 +9,8 @@ struct CollectionsView: View {
     private let grid = [GridItem(.adaptive(minimum: 150, maximum: 190), spacing: 18)]
 
     var body: some View {
-        let rows = index.collections.filter { SearchKey.matches($0.searchKey, query: model.search) }
+        let q = FoldedQuery(model.search)
+        let rows = index.collections.filter { q.matches($0.searchKey) }
         if index.collections.isEmpty {
             EmptyStateView(symbol: "rectangle.stack", title: "No collections",
                            message: "No series with two or more movies were found. You can change the minimum in Settings › Naming.")
@@ -24,8 +25,14 @@ struct CollectionsView: View {
                             .foregroundStyle(.secondary)
                         LazyVGrid(columns: grid, spacing: 20) {
                             ForEach(rows) { c in
-                                CollectionTile(collection: c, posterURL: posterURL(c), selected: selected == c.name)
-                                    .onTapGesture { selected = c.name }
+                                let isSelected = c.name == (selected ?? rows.first?.name)
+                                Button { selected = c.name } label: {
+                                    CollectionTile(collection: c, posterURL: posterURL(c), selected: isSelected)
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("\(c.name), \(c.movies.count) movies")
+                                .accessibilityHint("Shows the movies in this collection.")
+                                .accessibilityAddTraits(isSelected ? [.isSelected] : [])
                             }
                         }
                     }
@@ -77,7 +84,8 @@ private struct CollectionTile: View {
         }
         .padding(6)
         .background(selected ? Color.accentColor.opacity(0.15) : .clear, in: RoundedRectangle(cornerRadius: 12))
-        .contentShape(Rectangle())
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.accentColor, lineWidth: selected ? 2 : 0))
+        .contentShape(RoundedRectangle(cornerRadius: 12))
         .onHover { hovering = $0 }
     }
 
@@ -116,7 +124,7 @@ private struct CollectionDetail: View {
                     }
                     .padding(.vertical, 2)
                     .tag(m.id)
-                    .removedStyle(m.id, model: model)
+                    .removedStyle(unit: m.id, index: index, model: model)
                 }
             } header: {
                 VStack(alignment: .leading, spacing: 2) {
@@ -130,6 +138,7 @@ private struct CollectionDetail: View {
             }
         }
         .listStyle(.inset)
-        .fileSelection(sel)
+        // Rows carry unit ids: trash the movie folder, or every part of the movie.
+        .fileSelection(sel) { ids in index.filePaths(forUnits: ids) }
     }
 }

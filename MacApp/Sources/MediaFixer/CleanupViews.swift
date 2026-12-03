@@ -1,6 +1,34 @@
 import PlexFixerKit
 import SwiftUI
 
+/// The search query folded once per body evaluation (not once per row).
+struct FoldedQuery {
+    let raw: String
+    let key: String
+    init(_ raw: String) { self.raw = raw; key = SearchKey.make(raw) }
+    var isEmpty: Bool { key.isEmpty }
+    func matches(_ searchKey: String) -> Bool { key.isEmpty || searchKey.contains(key) }
+}
+
+extension View {
+    /// Greys out a movie row once anything of that movie (its folder, or any of its
+    /// parts) was moved to the Trash.
+    func removedStyle(unit id: String, index: LibraryIndex, model: AppModel) -> some View {
+        let gone = model.isTrashed(id) || index.filePaths(forUnit: id).contains(where: model.isTrashed)
+        return self.opacity(gone ? 0.4 : 1).strikethrough(gone)
+    }
+}
+
+extension LibraryIndex {
+    /// "Move to Trash…" with what really goes: the movie folder, or the movie's files.
+    func trashButtonTitle(forUnits ids: Set<String>) -> String {
+        guard !ids.isEmpty else { return "Move to Trash…" }
+        let folders = ids.allSatisfy(trashesFolder(forUnit:))
+        if ids.count == 1 { return folders ? "Move Movie Folder to Trash…" : "Move Movie to Trash…" }
+        return folders ? "Move \(ids.count) Movie Folders to Trash…" : "Move \(ids.count) Movies to Trash…"
+    }
+}
+
 struct CleanupView: View {
     @Environment(AppModel.self) private var model
     let index: LibraryIndex
@@ -8,8 +36,9 @@ struct CleanupView: View {
     @State private var sel: Set<String> = []
 
     var body: some View {
+        let q = FoldedQuery(model.search)
         let groups = index.cleanupGroups.compactMap { g -> CleanupGroup? in
-            let rows = g.rows.filter { SearchKey.matches($0.searchKey, query: model.search) }
+            let rows = g.rows.filter { q.matches($0.searchKey) }
             return rows.isEmpty ? nil : CleanupGroup(id: g.id, title: g.title, explanation: g.explanation, rows: rows)
         }
         if index.cleanupGroups.isEmpty {
@@ -29,14 +58,15 @@ struct CleanupView: View {
                             DisclosureGroup(isExpanded: $showSystem) {
                                 ForEach(system) { CleanupLine(row: $0).tag($0.src) }
                             } label: {
-                                Label("\(system.count.formatted()) hidden system files (.DS_Store and similar): left alone, your Mac makes them again anyway",
+                                Label("\(system.count.formatted()) hidden system file\(system.count == 1 ? "" : "s") (.DS_Store and similar): left alone, your Mac makes them again anyway",
                                       systemImage: "eye.slash")
                                     .font(.callout)
                                     .foregroundStyle(.secondary)
                             }
                         }
                     } header: {
-                        SectionTitle(title: g.title, count: g.rows.count, subtitle: g.explanation)
+                        // Count only what Clean Up really moves (not the hidden system files it leaves).
+                        SectionTitle(title: g.title, count: g.rows.filter(\.engineWillMove).count, subtitle: g.explanation)
                             .textCase(nil)
                             .padding(.vertical, 4)
                     }
@@ -51,15 +81,16 @@ struct CleanupView: View {
         let movable = index.cleanupGroups.flatMap(\.rows).filter { $0.engineWillMove && ["junk", "sample", "leftover"].contains($0.category) }
         let skipped = movable.filter { model.selections.skippedCleanup.contains($0.src) }
         let bytes = movable.filter { !model.selections.skippedCleanup.contains($0.src) }.reduce(Int64(0)) { $0 + $1.sizeBytes }
+        let moving = movable.count - skipped.count
         return HStack(spacing: 10) {
             Image(systemName: "tray.and.arrow.down.fill").foregroundStyle(Color.accentColor)
-            Text("Clean Up moves \((movable.count - skipped.count).formatted()) item\(movable.count - skipped.count == 1 ? "" : "s") (\(Format.bytes(bytes))) to the holding folder."
-                 + (skipped.isEmpty ? "" : " You unticked \(skipped.count.formatted())."))
+            Text("Clean Up moves \(moving.formatted()) item\(moving == 1 ? "" : "s") (\(Format.bytes(bytes))) to the holding folder."
+                 + (skipped.isEmpty ? "" : " You deselected \(skipped.count.formatted())."))
                 .font(.callout)
             Spacer()
             if !movable.isEmpty {
-                Button("Tick All") { model.selections.skippedCleanup.subtract(movable.map(\.src)) }.controlSize(.small)
-                Button("Untick All") { model.selections.skippedCleanup.formUnion(movable.map(\.src)) }.controlSize(.small)
+                Button("Select All") { model.selections.skippedCleanup.subtract(movable.map(\.src)) }.controlSize(.small)
+                Button("Deselect All") { model.selections.skippedCleanup.formUnion(movable.map(\.src)) }.controlSize(.small)
             }
             Button { model.requestFix(.cleanup) } label: { Label("Clean Up…", systemImage: "sparkles") }
                 .buttonStyle(.borderedProminent)
@@ -78,7 +109,7 @@ private struct CleanupLine: View {
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             if row.engineWillMove {
-                IncludeToggle(isOn: includeBinding, help: "Ticked: moved to the holding folder. Untick to leave it where it is.")
+                IncludeToggle(isOn: includeBinding, help: "Selected: moved to the holding folder. Deselect to leave it where it is.")
                     .padding(.top, 2)
             } else {
                 Image(systemName: row.isSystemFile ? "eye.slash" : "minus.circle")
@@ -117,7 +148,10 @@ struct QualityView: View {
     @State private var sel: Set<String> = []
 
     var body: some View {
-        let rows = index.quality.filter { SearchKey.matches($0.searchKey, query: model.search) }
+        let q = FoldedQuery(model.search)
+        let rows = index.quality.filter { q.matches($0.searchKey) }
+        let unitOf = Dictionary(index.quality.map { ($0.id, $0.unitId) }, uniquingKeysWith: { a, _ in a })
+        let selectedUnits = Set(sel.compactMap { unitOf[$0] })
         if index.quality.isEmpty {
             EmptyStateView(symbol: "checkmark.circle", title: "No quality problems",
                            message: "Every movie is above your minimum quality and can be played.")
@@ -130,38 +164,59 @@ struct QualityView: View {
                         Text(r.title).font(.body.weight(.medium))
                         PathText(path: r.folder, font: .caption)
                     }
-                    .removedStyle(r.unitId, model: model)
+                    .removedStyle(unit: r.unitId, index: index, model: model)
                 }
-                .width(min: 220, ideal: 320)
+                .width(min: 180, ideal: 280)
                 TableColumn("Problem") { r in
                     Pill(text: r.problemTitle, color: r.problem == "unreadable" || r.problem == "no_video_stream" ? .red : .orange)
                 }
-                .width(min: 120, ideal: 160)
+                .width(min: 110, ideal: 150)
                 TableColumn("Details") { r in
                     Text(r.detail).font(.callout).foregroundStyle(.secondary).lineLimit(3)
+                        .help(r.detail)
                 }
-                .width(min: 200, ideal: 320)
-                TableColumn("Picture") { r in Text(r.resolution).font(.callout.monospacedDigit()) }
-                    .width(min: 90, ideal: 130)
+                .width(min: 160, ideal: 300)
+                TableColumn("Picture") { r in
+                    // "1080p · 1920x1080" on two short lines, so it fits the narrow column.
+                    Text(r.resolution.replacingOccurrences(of: " · ", with: "\n"))
+                        .font(.callout.monospacedDigit())
+                        .lineLimit(2)
+                        .help(r.resolution)
+                }
+                .width(90)
                 TableColumn("Size") { r in Text(Format.bytes(r.sizeBytes)).font(.callout.monospacedDigit()) }
                     .width(70)
                 TableColumn("Suggestion") { r in
                     Text(r.suggestedTitle).font(.callout.weight(.medium))
                 }
-                .width(min: 100, ideal: 130)
+                .width(min: 90, ideal: 120)
             }
             .fileSelection(sel) { ids in
-                let byId = Dictionary(rows.map { ($0.id, $0.unitId) }, uniquingKeysWith: { a, _ in a })
-                return ids.compactMap { byId[$0] }
+                index.filePaths(forUnits: ids.compactMap { unitOf[$0] })
             }
             .safeAreaInset(edge: .top) {
-                Text("These are your only copy, so Media Fixer leaves them alone. Find a better copy, or select them and choose Move to Trash.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
-                    .background(.bar)
+                HStack(spacing: 10) {
+                    Text("These are your only copy, so Media Fixer leaves them alone. Find a better copy, or select them and choose Move to Trash.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 8)
+                    if !selectedUnits.isEmpty {
+                        Button(role: .destructive) {
+                            model.requestTrash(index.filePaths(forUnits: selectedUnits))
+                        } label: {
+                            Label(index.trashButtonTitle(forUnits: selectedUnits), systemImage: "trash")
+                        }
+                        .disabled(!model.canTouchFiles || model.isBusy)
+                        .help(selectedUnits.allSatisfy(index.trashesFolder(forUnit:))
+                              ? "Moves the whole movie folder to the Trash."
+                              : "Moves every part of the movie to the Trash.")
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(.bar)
             }
         }
     }
@@ -173,33 +228,43 @@ struct AttentionView: View {
     @State private var showAllArt = false
     @State private var sel: Set<String> = []
 
+    /// Group names, used the same way everywhere.
+    static let lookupTitle = "Need an online look-up"
+    static let leftAloneTitle = "Left alone (something's in the way)"
+
     var body: some View {
-        let q = model.search
-        let lookups = index.needsLookup.filter { SearchKey.matches($0.searchKey, query: q) }
-        let art = index.missingArt.filter { SearchKey.matches($0.searchKey, query: q) }
-        let left = index.leftAlone.filter { SearchKey.matches($0.searchKey, query: q) }
-        let skipped = index.skipped.filter { SearchKey.matches($0.searchKey, query: q) }
-        let partials = index.partials.filter { SearchKey.matches($0.searchKey, query: q) }
-        let errors = index.errors.filter { SearchKey.matches($0.searchKey, query: q) }
+        let q = FoldedQuery(model.search)
+        let lookups = index.needsLookup.filter { q.matches($0.searchKey) }
+        let art = index.missingArt.filter { q.matches($0.searchKey) }
+        let left = index.leftAlone.filter { q.matches($0.searchKey) }
+        let skipped = index.skipped.filter { q.matches($0.searchKey) }
+        let partials = index.partials.filter { q.matches($0.searchKey) }
+        let errors = index.errors.filter { q.matches($0.searchKey) }
         if lookups.isEmpty && art.isEmpty && left.isEmpty && skipped.isEmpty && partials.isEmpty && errors.isEmpty {
             EmptyStateView(symbol: "checkmark.circle", title: q.isEmpty ? "Nothing needs attention" : "No matches",
-                           message: q.isEmpty ? "Every movie was identified and nothing was left out." : "Nothing here matches “\(q)”.")
+                           message: q.isEmpty ? "Every movie was identified and nothing was left out." : "Nothing here matches “\(q.raw)”.")
         } else {
             List(selection: $sel) {
                 if !lookups.isEmpty {
                     Section {
-                        ForEach(lookups) { SimpleLine(row: $0, symbol: "questionmark.circle", tint: .indigo).tag($0.id) }
+                        ForEach(lookups) { SimpleLine(row: $0, symbol: "questionmark.circle", tint: .indigo, index: index).tag($0.id) }
                     } header: {
-                        SectionTitle(title: "Need an online look-up", count: lookups.count,
-                                     subtitle: "Media Fixer could not tell for sure which movie these are. Turn on online look-up in Settings and scan again.")
-                            .textCase(nil)
+                        HStack(alignment: .top) {
+                            SectionTitle(title: Self.lookupTitle, count: lookups.count,
+                                         subtitle: "Media Fixer could not tell for sure which movie these are, so Rename & Organize leaves their names alone.")
+                            Spacer()
+                            SettingsLink { Text("Turn On Online Look-up…") }
+                                .help("Open Settings, turn on online look-up, then scan again.")
+                        }
+                        .textCase(nil)
                     }
                 }
                 if !left.isEmpty {
                     Section {
-                        ForEach(left) { SimpleLine(row: $0, symbol: "lock", tint: .orange).tag($0.id) }
+                        ForEach(left) { SimpleLine(row: $0, symbol: "lock", tint: .orange, index: index).tag($0.id) }
                     } header: {
-                        SectionTitle(title: "Keep their current names", count: left.count, subtitle: "Rename & Organize leaves these movies as they are, and says why.")
+                        SectionTitle(title: Self.leftAloneTitle, count: left.count,
+                                     subtitle: "Rename & Organize keeps these movies' names as they are. Each one says what is in the way.")
                             .textCase(nil)
                     }
                 }
@@ -231,7 +296,7 @@ struct AttentionView: View {
                     Section {
                         ForEach(showAllArt || !q.isEmpty ? art : Array(art.prefix(60))) { r in
                             HStack(alignment: .top) {
-                                SimpleLine(row: r, symbol: "photo.badge.exclamationmark", tint: .teal)
+                                SimpleLine(row: r, symbol: "photo.badge.exclamationmark", tint: .teal, index: index)
                                 Spacer()
                                 HStack(spacing: 4) {
                                     ForEach(r.extra, id: \.self) { Pill(text: $0, color: .teal) }
@@ -257,7 +322,12 @@ struct AttentionView: View {
                 }
             }
             .listStyle(.inset)
-            .fileSelection(sel)
+            // Movie rows carry unit ids: trash the whole movie (folder or every part), not just part 1.
+            // Scan-error rows ("e0", ...) are messages, not files: never trash them.
+            .fileSelection(sel) { ids in
+                let errorIds = Set(index.errors.map(\.id))
+                return index.filePaths(forUnits: ids.filter { !errorIds.contains($0) })
+            }
         }
     }
 }
@@ -267,12 +337,18 @@ struct SimpleLine: View {
     let row: SimpleRow
     let symbol: String
     let tint: Color
+    /// Set for movie rows (their id is a unit id).
+    var index: LibraryIndex? = nil
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: symbol).foregroundStyle(tint).frame(width: 18)
             VStack(alignment: .leading, spacing: 2) {
                 Text(row.title).font(.callout.weight(.medium)).textSelection(.enabled)
+                // The folder, so two movies with the same title can be told apart.
+                if !row.folder.isEmpty && row.folder != row.detail {
+                    PathText(path: row.folder + "/", font: .caption)
+                }
                 if !row.detail.isEmpty { Text(row.detail).font(.caption).foregroundStyle(.secondary).textSelection(.enabled) }
                 if !row.extra.isEmpty && row.sizeBytes > 0 {
                     Text(row.extra.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
@@ -282,6 +358,20 @@ struct SimpleLine: View {
             if row.sizeBytes > 0 { Text(Format.bytes(row.sizeBytes)).font(.callout.monospacedDigit()).foregroundStyle(.secondary) }
         }
         .padding(.vertical, 2)
-        .removedStyle(row.id, model: model)
+        .modifier(RemovedRow(id: row.id, index: index))
+    }
+}
+
+private struct RemovedRow: ViewModifier {
+    @Environment(AppModel.self) private var model
+    let id: String
+    let index: LibraryIndex?
+
+    func body(content: Content) -> some View {
+        if let index {
+            content.removedStyle(unit: id, index: index, model: model)
+        } else {
+            content.removedStyle(id, model: model)
+        }
     }
 }
