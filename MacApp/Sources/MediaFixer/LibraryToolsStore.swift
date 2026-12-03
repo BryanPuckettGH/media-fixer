@@ -182,6 +182,8 @@ final class LibraryToolsStore {
     var splitSelection = SplitSelection()
     var splitOutcome = SplitOutcome()
     var splitProgress: String?
+    /// Bumped by every split scan, so a scan that was stopped cannot overwrite a newer one.
+    @ObservationIgnored private var splitGeneration = 0
 
     /// How many movies of this scan the engine left alone because they look like TV.
     static func tvItemCount(_ index: LibraryIndex) -> Int {
@@ -262,14 +264,18 @@ final class LibraryToolsStore {
             return
         }
         let out = EngineArgs.splitReportDir(home: model.home)
+        guard processes[.split] == nil else { model.toast = "Please wait until the last step has stopped."; return }
         splitPhase = .scanning
         splitProgress = "Looking for TV shows"
+        splitGeneration += 1
+        let generation = splitGeneration
         let args = EngineArgs.splitScan(movies: splitMovies, tvDest: tv.path, out: out.path)
         Task {
             let exit = await run(args, label: "split scan", slot: .split) { ev in
+                guard self.splitGeneration == generation, self.splitPhase == .scanning else { return }
                 if case .progress(_, let d, let t, let m) = ev, t > 0 { self.splitProgress = "\(m ?? "Looking") (\(d) of \(t))" }
             }
-            guard self.splitPhase == .scanning else { return }
+            guard self.splitGeneration == generation, self.splitPhase == .scanning else { return }
             let dir = exit.done?.reportDir.map { URL(fileURLWithPath: $0) } ?? out
             if exit.succeeded, let plan = try? SplitPlan.load(from: dir.appendingPathComponent(SplitPlan.fileName)) {
                 self.splitPlan = plan

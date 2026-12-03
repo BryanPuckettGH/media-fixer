@@ -114,7 +114,7 @@ struct SplitSheet: View {
             if !plan.items.isEmpty {
                 List {
                     ForEach(plan.items) { item in
-                        SplitItemRow(item: item, isOn: Binding(
+                        SplitItemRow(item: item, tvName: (plan.tvDest as NSString).lastPathComponent, isOn: Binding(
                             get: { store.splitSelection.willMove(item) },
                             set: { store.splitSelection.set(item, move: $0) }))
                     }
@@ -193,6 +193,7 @@ struct SplitSheet: View {
 
 private struct SplitItemRow: View {
     let item: SplitItem
+    let tvName: String
     @Binding var isOn: Bool
 
     var body: some View {
@@ -208,7 +209,7 @@ private struct SplitItemRow: View {
                     if let s = item.seasonText { Pill(text: s, color: .secondary) }
                     if item.needsReview { Pill(text: "check", color: .orange, filled: true) }
                 }
-                BeforeAfter(before: item.srcRel, after: "TV/" + item.dstRel)
+                BeforeAfter(before: item.srcRel, after: (tvName.isEmpty ? "TV" : tvName) + "/" + item.dstRel)
                 Text(item.reason).font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
