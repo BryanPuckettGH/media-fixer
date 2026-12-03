@@ -28,14 +28,14 @@ struct TVOverviewView: View {
                              action: (plan.notEpisodes.count + plan.junk.count) == 0 ? nil : { model.section = .cleanup })
                     if index.reviewCount > 0 {
                         StatCard(title: "Need a look", value: index.reviewCount.formatted(),
-                                 detail: "Never changed automatically", symbol: "eye", tint: .yellow)
+                                 detail: "Never changed automatically. Click to check and approve them.",
+                                 symbol: "eye", tint: .orange, action: { model.section = .attention })
                     }
                 }
-                Label("Nothing has been changed yet. This is a preview.", systemImage: "checkmark.shield.fill")
-                    .font(.callout.weight(.medium))
             }
             .padding(22)
         }
+        .onAppear { TVFeatureStore.shared.sync(with: model) }
     }
 }
 
@@ -98,12 +98,15 @@ struct TVShowsView: View {
                 .fileSelection(sel)
             }
         }
+        .onAppear { TVFeatureStore.shared.sync(with: model) }
+        .onChange(of: model.report?.id) { TVFeatureStore.shared.sync(with: model) }
     }
 }
 
 private struct EpisodeRow: View {
     @Environment(AppModel.self) private var model
     let episode: TVEpisode
+    private var store: TVFeatureStore { TVFeatureStore.shared }
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -113,14 +116,20 @@ private struct EpisodeRow: View {
                     set: { on in
                         if on { model.selections.leaveAlone.remove(episode.id) } else { model.selections.leaveAlone.insert(episode.id) }
                     }), help: "Ticked: this episode gets its new name. Untick to leave it as it is.")
-            } else if episode.changed {
-                ActionBadge(action: "review").help("Needs a look: never changed automatically")
+            } else if episode.status == "review" || episode.action == "review" {
+                IncludeToggle(isOn: store.binding(for: episode.id),
+                              help: "Needs a look: never changed automatically. Tick to approve it"
+                                + (episode.reason.isEmpty ? "." : " (\(episode.reason))."))
+                ActionBadge(action: "review")
             }
             Text(episode.code).font(.callout.monospaced().weight(.semibold)).frame(width: 90, alignment: .leading)
             VStack(alignment: .leading, spacing: 3) {
                 if let t = episode.title, !t.isEmpty { Text(t).font(.callout.weight(.medium)) }
                 BeforeAfter(before: episode.current, after: episode.target)
-                if !episode.reason.isEmpty { Text(episode.reason).font(.caption).foregroundStyle(.secondary) }
+                if !episode.reason.isEmpty {
+                    Text(episode.reason).font(.caption)
+                        .foregroundStyle(episode.status == "review" && !store.isApproved(episode.id) ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                }
             }
             Spacer()
             if episode.action != "keep" { ActionBadge(action: episode.action) }
@@ -196,11 +205,10 @@ struct TVCleanupView: View {
                     Section("Goes to the holding folder") {
                         ForEach(holds, id: \.index) { op in
                             HStack(alignment: .top) {
-                                if op.status == "auto" {
+                                if op.status == "auto", let s = op.src, !s.isEmpty {
                                     IncludeToggle(isOn: Binding(
-                                        get: { !model.selections.skippedCleanup.contains(op.src ?? "") },
+                                        get: { !model.selections.skippedCleanup.contains(s) },
                                         set: { on in
-                                            let s = op.src ?? ""
                                             if on { model.selections.skippedCleanup.remove(s) } else { model.selections.skippedCleanup.insert(s) }
                                         }), help: "Ticked: moved to the holding folder.")
                                 } else {
@@ -213,7 +221,7 @@ struct TVCleanupView: View {
                                 Spacer()
                                 Text(Format.bytes(op.sizeBytes)).font(.callout.monospacedDigit()).foregroundStyle(.secondary)
                             }
-                            .tag(op.src ?? "")
+                            .tagIfPresent(op.src)
                         }
                     }
                 }
@@ -243,5 +251,12 @@ struct TVCleanupView: View {
             .listStyle(.inset)
             .fileSelection(sel)
         }
+    }
+}
+
+private extension View {
+    /// Tags a list row with its path, or leaves it untagged (not selectable) without one.
+    @ViewBuilder func tagIfPresent(_ path: String?) -> some View {
+        if let path, !path.isEmpty { self.tag(path) } else { self }
     }
 }

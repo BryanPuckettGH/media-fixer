@@ -91,11 +91,16 @@ public struct TVShow: Decodable, Hashable, Sendable, Identifiable {
     public var episodeCount: Int { seasons.reduce(0) { $0 + $1.episodes.count } }
     public var changedCount: Int { seasons.reduce(0) { $0 + $1.episodes.filter(\.changed).count } }
     public var displayTitle: String { year.map { "\(title) (\($0))" } ?? title }
-    /// Where the show is now, in words ("" = the top of the TV folder).
+    /// Where the show is now, in words ("" = files loose in the TV folder itself).
     public var currentPlaces: String {
-        let names = currentFolders.map { $0.isEmpty ? "(top of the TV folder)" : $0 }
+        let folders = currentFolders.filter { !$0.isEmpty }
+        var names = folders
+        if folders.count < currentFolders.count { names.append(Self.looseInTVFolder) }
         return names.isEmpty ? targetFolder : names.joined(separator: " · ")
     }
+
+    /// How episodes sitting at the top of the TV folder (no show folder) are described.
+    public static let looseInTVFolder = "loose in the TV folder"
 }
 
 public struct TVDuplicateMember: Decodable, Hashable, Sendable {
@@ -193,4 +198,107 @@ public struct TVPlan: Decodable, Sendable {
 
     public var episodeCount: Int { shows.reduce(0) { $0 + $1.episodeCount } }
     public var changedCount: Int { shows.reduce(0) { $0 + $1.changedCount } }
+}
+
+// MARK: - "Need a look" items (operations with status "review")
+
+/// Why the engine would not do an operation without asking.
+public enum TVReviewKind: String, CaseIterable, Sendable, Identifiable {
+    case unsureName, duplicate, notEpisode, other
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .unsureName: return "Not sure about the episode"
+        case .duplicate: return "Duplicate copies to check"
+        case .notEpisode: return "May not be an episode"
+        case .other: return "Other items"
+        }
+    }
+
+    public var detail: String {
+        switch self {
+        case .unsureName: return "The file name could be read more than one way. Approve a rename only when the new name is right."
+        case .duplicate: return "These copies were not compared fully (for example not checked with ffprobe, or their lengths differ). Approve to move the extra copy to the holding folder."
+        case .notEpisode: return "These files may not be episodes. Approve only if the plan is right."
+        case .other: return "Approve to let Media Fixer do these too."
+        }
+    }
+
+    public var symbol: String {
+        switch self {
+        case .unsureName: return "questionmark.circle"
+        case .duplicate: return "square.on.square"
+        case .notEpisode: return "film"
+        case .other: return "ellipsis.circle"
+        }
+    }
+
+    static func of(_ op: Operation) -> TVReviewKind {
+        switch op.category {
+        case "duplicate": return .duplicate
+        case "not_episode", "not_episodes", "not-episode": return .notEpisode
+        case "organize": return .unsureName
+        default: return op.op == "move" ? .unsureName : .other
+        }
+    }
+}
+
+/// One thing the user can approve: an episode (with the files that follow it) or a
+/// single file. `approvalKey` is what goes into `tv apply --approve FILE`: the
+/// engine matches it against each operation's `unit_id` and `src`.
+public struct TVReviewItem: Identifiable, Hashable, Sendable {
+    public var approvalKey: String
+    public var kind: TVReviewKind
+    public var operations: [Operation]
+    public var id: String { approvalKey }
+
+    /// The operation on the item itself (the episode file), else the first one.
+    public var main: Operation {
+        operations.first { $0.src == approvalKey } ?? operations[0]
+    }
+
+    /// The engine's own reason, without the generic "rename/move to Plex's layout" wrapper.
+    public var reason: String { TVReviewItem.plainReason(main.reason) }
+
+    public var sizeBytes: Int64 { operations.reduce(0) { $0 + $1.sizeBytes } }
+
+    static func plainReason(_ r: String) -> String {
+        let prefix = "rename/move to Plex's layout ("
+        if r.hasPrefix(prefix), r.hasSuffix(")") {
+            return String(r.dropFirst(prefix.count).dropLast())
+        }
+        return r
+    }
+}
+
+public struct TVReviewGroup: Identifiable, Sendable {
+    public var kind: TVReviewKind
+    public var items: [TVReviewItem]
+    public var id: String { kind.rawValue }
+}
+
+extension TVPlan {
+    /// Every operation with status "review", as approvable items grouped by reason
+    /// (in TVReviewKind order; plan order inside a group).
+    public var reviewGroups: [TVReviewGroup] {
+        var order: [String] = []
+        var byKey: [String: TVReviewItem] = [:]
+        for op in operations where op.status == "review" && op.op != "mkdir" {
+            guard let key = [op.unitId, op.src].compactMap({ $0 }).first(where: { !$0.isEmpty }) else { continue }
+            if byKey[key] == nil {
+                order.append(key)
+                byKey[key] = TVReviewItem(approvalKey: key, kind: TVReviewKind.of(op), operations: [op])
+            } else {
+                byKey[key]?.operations.append(op)
+                // the item's own file decides its kind (sidecars follow it)
+                if op.src == key { byKey[key]?.kind = TVReviewKind.of(op) }
+            }
+        }
+        let items = order.compactMap { byKey[$0] }
+        return TVReviewKind.allCases.compactMap { kind in
+            let rows = items.filter { $0.kind == kind }
+            return rows.isEmpty ? nil : TVReviewGroup(kind: kind, items: rows)
+        }
+    }
 }
