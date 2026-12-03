@@ -68,6 +68,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Sequence, Set, Tuple
 
 from plexfixer import names, online
+from plexfixer.fsview import safe_join_src
 from plexfixer.models import ART_BASENAMES, IMAGE_EXTS
 
 # ---------------------------------------------------------------------------
@@ -624,7 +625,7 @@ def _folder_problem(root: str, rel: str) -> Optional[str]:
     if not rel:
         return "it is loose in the main movie folder, not in a folder of its own"
     try:
-        path = safe_join(root, rel)
+        path = safe_join_src(root, rel)
     except ValueError:
         return "its folder name in the plan is not safe to use"
     st = _lstat(path)
@@ -677,7 +678,7 @@ def _locate(root: str, item: Dict[str, Any], unit: Dict[str, Any], before_tidy: 
     for rel, videos, old_place in places:
         problem = _folder_problem(root, rel)
         if problem is None:
-            problem = _video_problem(safe_join(root, rel), videos)
+            problem = _video_problem(safe_join_src(root, rel), videos)
         if problem is None:
             if old_place and not before_tidy:
                 return None, [], ("the tidy-up still has to move this movie to its new folder; "
@@ -734,7 +735,7 @@ def select_jobs(plan: Dict[str, Any], types: Sequence[str], sources: Sources,
         if folder is None:
             skip(problem or "it could not be found")
             continue
-        have = existing_art(safe_join(root, folder), [os.path.splitext(n)[0] for n, _ in videos])
+        have = existing_art(safe_join_src(root, folder), [os.path.splitext(n)[0] for n, _ in videos])
         if "?" in have:
             skip("its folder could not be read")
             continue
@@ -878,7 +879,7 @@ def _park(path: str, run_dir: str, sub: str, rel: str) -> Optional[str]:
     Returns the new path relative to the run folder, or None when it could not move.
     """
     try:
-        target = safe_join(os.path.join(run_dir, sub), rel)
+        target = safe_join_src(os.path.join(run_dir, sub), rel)
     except ValueError:
         target = os.path.join(run_dir, sub, os.path.basename(path))
     base, ext = os.path.splitext(target)
@@ -967,10 +968,10 @@ class _Fetcher:
         """Right before writing: folder there, video unchanged, no art of this type yet."""
         problem = _folder_problem(self.root, job.folder)
         if problem is None:
-            problem = _video_problem(safe_join(self.root, job.folder), job.videos)
+            problem = _video_problem(safe_join_src(self.root, job.folder), job.videos)
         if problem is not None:
             return problem
-        have = existing_art(safe_join(self.root, job.folder),
+        have = existing_art(safe_join_src(self.root, job.folder),
                             [os.path.splitext(n)[0] for n, _ in job.videos])
         if "?" in have:
             return "its folder could not be read"
@@ -1037,7 +1038,7 @@ class _Fetcher:
                digest: str, url: str, source: str) -> None:
         problem = self.recheck(job, art_type)
         final = ART_BASENAMES[art_type] + ext
-        folder_abs = _existing(safe_join(self.root, job.folder))
+        folder_abs = _existing(safe_join_src(self.root, job.folder))
         final_abs = os.path.join(folder_abs, final)
         if problem is None and _lstat(final_abs) is not None:
             problem = "something is already called {}".format(final)
@@ -1337,7 +1338,7 @@ def undo(args: argparse.Namespace, reporter: Reporter) -> int:
     def look(rec: Dict[str, Any], name: str) -> Tuple[Optional[str], Optional[str]]:
         """(absolute path, None) when this is our unchanged file; (None, why) otherwise."""
         try:
-            path = safe_join(root, _join_rel(str(rec.get("folder") or ""), name))
+            path = safe_join_src(root, _join_rel(str(rec.get("folder") or ""), name))
         except ValueError:
             return None, "unsafe path in the undo list"
         if "/" in name or not str(rec.get("folder") or ""):

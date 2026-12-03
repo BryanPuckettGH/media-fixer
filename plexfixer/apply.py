@@ -56,6 +56,8 @@ import unicodedata
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
+from .fsview import safe_join_new, safe_join_src  # noqa: F401  (tidy may use them too)
+
 STAGE1_CATEGORIES = ("duplicate", "junk", "sample", "leftover")
 APPROVED_FLAG = "approved"      # a repeat group the user approved by hand (fixes.json)
 JOURNAL_NAME = "plex-fixer-undo.jsonl"
@@ -508,7 +510,7 @@ class _Checker:
             cand = name if n == 1 else "{}.{}{}".format(base, n, ext)
             rel = folder + "/" + cand if folder else cand
             try:
-                path = safe_join(self.library, rel)
+                path = safe_join_new(self.library, rel)
             except ValueError:
                 return None
             if _fold(path) in self.taken or rel in self.index or os.path.lexists(path):
@@ -608,7 +610,7 @@ class _Checker:
         if not self._videos_ok(target):
             return "the copy that would be kept is missing or changed since the scan", "file", 0
         try:
-            kvid = safe_join(self.library, self.units[target]["videos"][0]["relpath"])
+            kvid = safe_join_src(self.library, self.units[target]["videos"][0]["relpath"])
         except (KeyError, IndexError, ValueError):
             return "the copy that would be kept is missing", "file", 0
         if _fold(os.path.dirname(dst)) != _fold(os.path.dirname(kvid)):
@@ -624,7 +626,7 @@ class _Checker:
             return False
         for video in unit["videos"]:
             try:
-                path = safe_join(self.library, video["relpath"])
+                path = safe_join_src(self.library, video["relpath"])
             except ValueError:
                 return False
             if _check_file(path, video["relpath"], self.index) is not None:
@@ -634,10 +636,10 @@ class _Checker:
     def paths(self, op: Dict[str, Any]) -> Tuple[str, str]:
         """(src, dst) absolute paths; raises ValueError for unsafe plan paths."""
         rel = op.get("src") or ""
-        src = safe_join(self.library, rel)
+        src = safe_join_src(self.library, rel)
         if op.get("action") == "copy":
-            return src, safe_join(self.library, op.get("lib_dst") or "")
-        dst = safe_join(self.run_dir, op.get("dst") or rel)
+            return src, safe_join_new(self.library, op.get("lib_dst") or "")
+        dst = safe_join_src(self.run_dir, op.get("dst") or rel)
         return src, dst
 
     def check(self, op: Dict[str, Any], src: str, dst: str) -> Tuple[Optional[str], str, int]:
@@ -901,12 +903,54 @@ def protect_holding(holding: str, library: str, out: Callable[[str], None] = pri
 
 
 def make_run_dir(holding: str, now: Optional[datetime.datetime] = None) -> str:
-    """A new, unused dated folder inside the holding folder (not created yet)."""
+    """The dated folder a run would use (not created; claim_run_dir makes it for real).
+
+    Only a guess for previews: another run may take the name a moment later.
+    """
     base = os.path.join(holding, _now_stamp(now) + " cleanup")
     path, n = base, 2
     while os.path.exists(path):
         path, n = "{} ({})".format(base, n), n + 1
     return path
+
+
+MAX_RUN_DIR_TRIES = 1000
+
+
+def claim_run_dir(wanted: str):
+    """Claim a run folder for this run alone: (run folder, its undo list opened for writing).
+
+    `wanted` is the name make_run_dir picked. The undo list is created with
+    open(..., "x"), which either makes the file or fails, so whoever creates it
+    owns the folder. Two runs sharing one holding folder (e.g. "Movies" and
+    "Movies 4K" side by side) in the same second therefore never share a run
+    folder or an undo list: the later one moves on to " (2)", " (3)" ...
+    """
+    m = _RUN_NUMBER.search(wanted)
+    base = wanted[:m.start()] if m else wanted
+    n = int(m.group(1)) if m else 1
+    path = wanted
+    for _ in range(MAX_RUN_DIR_TRIES):
+        try:
+            os.makedirs(path, exist_ok=True)
+            return path, open(os.path.join(path, JOURNAL_NAME), "x", encoding="utf-8")
+        except FileExistsError:             # another run's folder (or not a folder): next name
+            n += 1
+            path = "{} ({})".format(base, n)
+        except OSError as exc:
+            raise ApplyError("The run folder or its undo list could not be made: {} ({}). "
+                             "Nothing was moved.".format(path, exc.strerror or exc))
+    raise ApplyError("No free run folder name was found next to {}. Nothing was moved."
+                     .format(wanted))
+
+
+def _rebase_moves(moves: Sequence[Move], old_run: str, new_run: str) -> None:
+    """Point the holding-folder side of each move at the run folder actually claimed."""
+    if old_run == new_run:
+        return
+    for m in moves:
+        if m.action != "copy":
+            m.dst = os.path.join(new_run, os.path.relpath(m.dst, old_run))
 
 
 class _StopFlag:
@@ -932,7 +976,7 @@ class _StopFlag:
 def _park(path: str, run_dir: str, rel: str) -> Optional[str]:
     """Move a file Plex Fixer made in the movie folder into the run folder (never delete)."""
     try:
-        target = safe_join(os.path.join(run_dir, UNDONE_DIR), rel)
+        target = safe_join_src(os.path.join(run_dir, UNDONE_DIR), rel)
     except ValueError:
         target = os.path.join(run_dir, UNDONE_DIR, os.path.basename(path))
     base, n = target, 2
@@ -979,18 +1023,31 @@ def _copy_subtitle(src: str, dst: str, run_dir: str, rel: str) -> Optional[str]:
 
 def run_moves(moves: List[Move], run_dir: str, header: Dict[str, Any],
               checker: Optional[_Checker] = None,
-              progress: Optional[Callable[[int, int], None]] = None) -> Dict[str, Any]:
-    """Move each item with os.rename (or copy a subtitle), with a write-ahead undo list."""
-    os.makedirs(run_dir, exist_ok=True)     # make_run_dir picked an unused name
+              progress: Optional[Callable[[int, int], None]] = None,
+              on_run_dir: Optional[Callable[[str], None]] = None) -> Dict[str, Any]:
+    """Move each item with os.rename (or copy a subtitle), with a write-ahead undo list.
+
+    The run folder is claimed here (claim_run_dir): when another run took the
+    name since make_run_dir picked it, the next free " (n)" name is used and
+    every move is pointed there (result["run_dir"]; on_run_dir(path) is told
+    before anything moves).
+    """
+    claimed, fh = claim_run_dir(run_dir)
+    if claimed != run_dir:
+        _rebase_moves(moves, run_dir, claimed)
+        if checker is not None and hasattr(checker, "run_dir"):
+            checker.run_dir = claimed
+        header = dict(header, run_dir=claimed) if "run_dir" in header else header
+        run_dir = claimed
+    if on_run_dir is not None:
+        on_run_dir(run_dir)
     journal = os.path.join(run_dir, JOURNAL_NAME)
-    if os.path.exists(journal):
-        raise ApplyError("This run folder already has an undo list: {}".format(run_dir))
     if checker is not None and hasattr(checker, "running"):
         checker.running = True              # re-checks now need finished subtitle copies
     moved: List[Dict[str, Any]] = []
     failed: List[Dict[str, Any]] = []
     interrupted = False
-    with open(journal, "w", encoding="utf-8") as fh, _StopFlag() as stop:
+    with fh, _StopFlag() as stop:
         _write_line(fh, dict(header, type="header", version=JOURNAL_VERSION))
         for i, move in enumerate(moves, 1):
             if stop.requested:
@@ -1027,10 +1084,12 @@ def run_moves(moves: List[Move], run_dir: str, header: Dict[str, Any],
                 os.makedirs(os.path.dirname(move.dst), exist_ok=True)
                 if os.path.lexists(move.dst):
                     raise FileExistsError(17, "the holding folder already has it")
-                os.rename(move.src, move.dst)
+                os.rename(move.src, move.dst)   # only ever into this run's own folder
             except OSError as exc:
-                # Did the rename happen anyway (e.g. a lost network reply)?
-                if os.path.lexists(move.dst) and not os.path.lexists(move.src):
+                # Did the rename happen anyway (e.g. a lost network reply)? Never when
+                # something was already there: that is someone else's file.
+                if (not isinstance(exc, FileExistsError) and os.path.lexists(move.dst)
+                        and not os.path.lexists(move.src)):
                     _write_line(fh, dict(record, type="move", note="confirmed after an error"))
                     moved.append(record)
                 else:
@@ -1042,7 +1101,8 @@ def run_moves(moves: List[Move], run_dir: str, header: Dict[str, Any],
             moved.append(record)
             if progress:
                 progress(i, len(moves))
-    return {"moved": moved, "failed": failed, "interrupted": interrupted, "journal": journal}
+    return {"moved": moved, "failed": failed, "interrupted": interrupted, "journal": journal,
+            "run_dir": run_dir}
 
 
 # ---------------------------------------------------------------------------
@@ -1182,8 +1242,20 @@ def apply_plan(report: str, yes: bool = False, categories: Sequence[str] = STAGE
             sys.stderr.flush()
 
     details.update(run_dir=run_dir, journal=os.path.join(run_dir, JOURNAL_NAME))
+    wanted_run_dir = run_dir
+
+    def claimed(path: str) -> None:
+        """run_moves made its own run folder (another run may have taken the name)."""
+        nonlocal run_dir
+        run_dir = path
+        header["run_dir"] = path
+        details.update(run_dir=path, journal=os.path.join(path, JOURNAL_NAME))
+        if path != wanted_run_dir:
+            out("(Another clean-up took that folder name a moment ago, so this one uses: {})"
+                .format(path))
     try:
-        result = run_moves(moves, run_dir, header, pre.checker, progress or tty_progress)
+        result = run_moves(moves, run_dir, header, pre.checker, progress or tty_progress,
+                           on_run_dir=claimed)
     except ApplyError as exc:
         raise ApplyError("{}\nAnything already moved is on the undo list. To put it back:\n  {}"
                          .format(exc, command_line("undo", run_dir, "--yes")))
@@ -1334,7 +1406,7 @@ def _copy_taken_out(journal: Journal, rec: Dict[str, Any]) -> bool:
     if rec.get("i") in journal.undone:
         return True
     try:
-        parked = safe_join(os.path.join(journal.run_dir, UNDONE_DIR), rec["lib_dst"])
+        parked = safe_join_src(os.path.join(journal.run_dir, UNDONE_DIR), rec["lib_dst"])
     except (KeyError, ValueError, TypeError):
         return False
     return os.path.lexists(parked)
@@ -1549,8 +1621,8 @@ def undo_run(path: str, yes: bool = False, library: Optional[str] = None,
         undone_before = rec["i"] in journal.undone
         if rec.get("action") == "copy":
             try:
-                made = safe_join(library, rec["lib_dst"])
-                original = safe_join(library, rec["rel"])
+                made = safe_join_src(library, rec["lib_dst"])
+                original = safe_join_src(library, rec["rel"])
             except ValueError:
                 problems.append((rec["rel"], "the undo list entry is damaged"))
                 continue
@@ -1597,8 +1669,8 @@ def undo_run(path: str, yes: bool = False, library: Optional[str] = None,
                                owner if where == "todo" else None))
             continue
         try:
-            src = safe_join(library, rec["rel"])
-            dst = safe_join(run_dir, rec["hold_rel"])
+            src = safe_join_src(library, rec["rel"])
+            dst = safe_join_src(run_dir, rec["hold_rel"])
         except ValueError:
             problems.append((rec["rel"], "the undo list entry is damaged"))
             state[rec["rel"].casefold()] = "stuck"
@@ -1634,8 +1706,8 @@ def undo_run(path: str, yes: bool = False, library: Optional[str] = None,
         if rec["i"] in journal.undone or rec["lib_dst"].casefold() in newer.listed:
             continue                          # dealt with, or a newer run's name now
         try:
-            partial = safe_join(library, rec["lib_dst"]) + PARTIAL_SUFFIX
-            own_parked = safe_join(os.path.join(run_dir, UNDONE_DIR),
+            partial = safe_join_src(library, rec["lib_dst"]) + PARTIAL_SUFFIX
+            own_parked = safe_join_src(os.path.join(run_dir, UNDONE_DIR),
                                    rec["lib_dst"] + PARTIAL_SUFFIX)
         except ValueError:
             continue
@@ -1742,12 +1814,12 @@ def undo_run(path: str, yes: bool = False, library: Optional[str] = None,
                     stopped = True
                     break
                 next_step()
-                made = safe_join(library, rec["lib_dst"])
+                made = safe_join_src(library, rec["lib_dst"])
                 if needs is not None and needs not in restored_rels:
                     stays.append((rec["lib_dst"], "the copy it came from could not be put back, "
                                                   "so this copied subtitle stays for now"))
                     continue
-                if made in paths and not _same_bytes(safe_join(library, rec["rel"]), made):
+                if made in paths and not _same_bytes(safe_join_src(library, rec["rel"]), made):
                     stays.append((rec["lib_dst"], "the subtitle it was copied from is not back "
                                                   "as it was, so this copy stays"))
                     continue

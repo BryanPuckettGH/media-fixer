@@ -91,6 +91,7 @@ from typing import Callable, Dict, List, Optional, Sequence, Set, Tuple
 
 from . import names
 from .fsview import Entry, join_rel
+from .jobs import iter_finished
 from .models import (
     SET_ART_TYPES,
     VIDEO_EXTS,
@@ -364,14 +365,8 @@ def _run_jobs(jobs: Sequence[Tuple[str, Callable]], workers: int, progress: Prog
     try:
         futures = [pool.submit(job) for _name, job in jobs]
         order = {fut: index for index, fut in enumerate(futures)}
-        pending = set(futures)
-        done_count = 0
-        while pending:
-            done, pending = concurrent.futures.wait(
-                pending, timeout=_WAIT_STEP_S, return_when=concurrent.futures.FIRST_COMPLETED)
-            for fut in sorted(done, key=order.__getitem__):
-                done_count += 1
-                _say(progress, f"{label} {done_count:,} of {total:,}: {jobs[order[fut]][0]}")
+        for done_count, fut in enumerate(iter_finished(futures, _WAIT_STEP_S), 1):
+            _say(progress, f"{label} {done_count:,} of {total:,}: {jobs[order[fut]][0]}")
         results = [fut.result() for fut in futures]
     except BaseException:
         pool.shutdown(wait=False, cancel_futures=True)
