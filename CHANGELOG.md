@@ -2,6 +2,47 @@
 
 All notable changes to Media Fixer (formerly Plex Fixer) are listed here.
 
+## 2.1.0 — not released yet
+
+### New
+
+- **Update check.** Media Fixer asks GitHub once a day whether a newer version is out (Settings key
+  `updates.autoCheck`, on by default) and **Media Fixer > Check for Updates…** or the button in the
+  About window checks now. The "Update available" window shows what is new and downloads the disk
+  image for your Mac's chip to Downloads, verified against GitHub's SHA-256 checksum. It never
+  replaces the app on its own. The check sends only `MediaFixer/<version>` as its user agent.
+- **Per-chip downloads.** `Media-Fixer-arm64.dmg` (Apple silicon) and `Media-Fixer-x86_64.dmg`
+  (Intel) next to the universal `Media-Fixer.dmg`, which stays for existing links.
+- <!-- other 2.1.0 tasks: add your entries here -->
+
+### Changed
+
+- **Smaller download.** Disk images are compressed with LZMA (ULMO) instead of zlib, and the unused
+  `libpython3.12.dylib` (17 MB per chip type) is no longer bundled: the bundled Python is linked
+  statically. The universal image goes from 103.8 MB to 65.8 MB; the Apple silicon image is
+  31.4 MB and the Intel image 37.8 MB. The build prints each part's size and stops when the
+  runtime or a disk image grows past its budget.
+- **install.sh** picks the disk image for your Mac's chip (falling back to the universal one),
+  checks it against GitHub's SHA-256 checksum, installs the new copy next to the old one and only
+  then swaps them, and moves the old copy to the Trash (Finder, else `~/.Trash/Media Fixer <date>.app`).
+  If anything fails, the old copy is put back. It no longer mentions Python or ffmpeg as
+  requirements.
+- README and "Read Me First": Media Fixer runs on macOS 14+ on Apple silicon **or Intel** with
+  nothing else to install; `brew install ffmpeg` is only for the deep check for damaged videos.
+  Drag the app to Applications before opening it.
+- <!-- other 2.1.0 tasks: add your entries here -->
+
+### Fixed
+
+- Opening Media Fixer no longer breaks its own code signature. Checking the bundled Python's
+  version wrote `__pycache__` into the app, so `codesign --verify --deep --strict` failed afterwards.
+  Bytecode now goes to `~/Library/Caches/Media Fixer/pycache` and the version check writes none.
+  The build now launches a copy once and verifies its signature again before making the disk images.
+- Saving API keys no longer wipes `config.local.json` when the file cannot be read; the file is left
+  as it is and Settings says so. A new `config.local.json` is created readable only by you (0600)
+  from the start.
+- <!-- other 2.1.0 tasks: add your entries here -->
+
 ## Unreleased
 
 ### New

@@ -2,7 +2,7 @@ import AppKit
 import PlexFixerKit
 import SwiftUI
 
-/// Custom About window: branding, credits and the trademark notice.
+/// Custom About window: branding, the version with a Check for Updates button, credits and the trademark notice.
 struct AboutView: View {
     private var version: String {
         let info = Bundle.main.infoDictionary
@@ -26,6 +26,7 @@ struct AboutView: View {
                 Text("Media Fixer").font(.title.weight(.bold))
                 Text(version).font(.callout).foregroundStyle(.secondary)
             }
+            UpdateStatusRow()
             VStack(spacing: 2) {
                 Text("Made by Bryan at South Florida Media").font(.callout)
                 Text("© 2026 South Florida Media").font(.caption).foregroundStyle(.secondary)

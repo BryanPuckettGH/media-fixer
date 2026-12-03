@@ -5,12 +5,19 @@
 #
 #   (no flags)        build, assemble and sign the app in a staging folder outside any cloud-synced folder
 #   --install         also copy it to /Applications/Media Fixer.app (only replaces an older Media Fixer)
-#   --dmg             also make dist/Media Fixer.dmg, the disk image to share: the app, an
-#                     Applications shortcut, "Read Me First.txt" and a background picture
+#   --dmg             also make the disk images to share, each with the app, an Applications shortcut,
+#                     "Read Me First.txt" and a background picture:
+#                       dist/Media-Fixer.dmg         universal (Apple silicon and Intel; existing links use it)
+#                       dist/Media-Fixer-arm64.dmg   Apple silicon only (about half the size)
+#                       dist/Media-Fixer-x86_64.dmg  Intel only
+#                     The per-chip images are made when both chip types are built; a one-chip build
+#                     (PLEXFIXER_ARCHS=arm64) makes only Media-Fixer-arm64.dmg. Before the images
+#                     are made, a copy of each app this Mac can run is launched once (About window,
+#                     test data folder) and its signature checked again (the release check).
 #   --open            launch the app when done (the /Applications copy when --install is given)
 #   --personal-fixes  also bundle the project's fixes.json (your own corrections) as the app's
 #                     starting fixes. Off by default, so public builds never contain it; with
-#                     --dmg the image is named "Media Fixer (personal).dmg".
+#                     --dmg the images are named "Media Fixer (personal).dmg" (and -arm64, -x86_64).
 #   --no-runtime      slim build: do not bundle Python and ffprobe (the app then needs Homebrew or the
 #                     Command Line Tools on the Mac). By default fetch-runtime.sh downloads (once, pinned
 #                     and checksummed) a standalone Python 3.12 and ffprobe for both chip types and they
@@ -25,6 +32,10 @@
 #   PLEXFIXER_ARCHS         chip types to build (default "arm64 x86_64": Apple silicon and Intel)
 #   PLEXFIXER_RUNTIME_CACHE where fetch-runtime.sh keeps its downloads (default: $TMPDIR/mediafixer-runtime)
 #   PLEXFIXER_DMG_STYLE=0   skip the Finder window layout (plain disk image, no Finder scripting)
+#   PLEXFIXER_RELEASE_CHECK 1 = always run the release check, 0 = never (default: with --dmg)
+#   PLEXFIXER_RUNTIME_BUDGET_MB  fail when the universal app's runtime (Python + ffprobe, uncompressed)
+#                           is bigger than this (default 240; a one-chip app gets 55% of it)
+#   PLEXFIXER_DMG_BUDGET_MB fail when a finished disk image is bigger than this (default 120)
 #
 # Why a staging folder: a project in a cloud-synced folder gets file-provider
 # extended attributes that break code signing, so the app is assembled and signed in $PLEXFIXER_SCRATCH.
@@ -208,6 +219,141 @@ style_dmg_window() {
     check_dmg_layout fix "$mount/.DS_Store" >>"$WORK/dmg-window.log" 2>&1
 }
 
+# sign_app APP: ad-hoc signs APP and checks the signature. Every Mach-O file in the runtime is
+# signed on its own first (libraries and extension modules, then the executables). The app is then
+# signed WITHOUT --deep, which would re-sign them all again and drop the entitlements below. The
+# bundled python needs disable-library-validation: the hardened runtime otherwise refuses its ad-hoc
+# signed extension modules. Ad-hoc on purpose: a personal "Apple Development" certificate does not
+# help other Macs and can trigger keychain prompts.
+sign_app() {
+    local app="$1" runtime="$1/Contents/Resources/runtime" list="$WORK/runtime-macho.txt" f signed=0
+    # Clear extended attributes (quarantine, Finder info) first.
+    xattr -cr "$app" || warn "Some extended attributes could not be removed (the signature check below decides)."
+    if [ -d "$runtime" ]; then
+        : >"$list"
+        while IFS= read -r f; do
+            if file -b "$f" | grep -q 'Mach-O'; then
+                printf '%s\n' "$f" >>"$list"
+            fi
+        done < <(find "$runtime" -type f \( -name '*.so' -o -name '*.dylib' -o -perm -u+x \))
+        while IFS= read -r f; do   # libraries and modules first
+            case "$f" in */bin/* | "$runtime"/ffprobe*) continue ;; esac
+            bounded 120 codesign --force --sign - --options runtime "$f" >/dev/null 2>&1 || die "Could not sign $f."
+            signed=$((signed + 1))
+        done <"$list"
+        while IFS= read -r f; do   # then the executables
+            case "$f" in
+                */bin/*) bounded 120 codesign --force --sign - --options runtime \
+                    --entitlements "$PACKAGING_DIR/runtime.entitlements" "$f" >/dev/null 2>&1 || die "Could not sign $f." ;;
+                "$runtime"/ffprobe*) bounded 120 codesign --force --sign - --options runtime "$f" >/dev/null 2>&1 \
+                    || die "Could not sign $f." ;;
+                *) continue ;;
+            esac
+            signed=$((signed + 1))
+        done <"$list"
+        say "Signed $signed Mach-O files in the runtime (ad-hoc, hardened runtime)."
+        bounded 300 codesign --force --sign - --options runtime "$app" || die "Code signing failed."
+    else
+        bounded 300 codesign --force --deep --sign - --options runtime "$app" || die "Code signing failed."
+    fi
+    bounded 300 codesign --verify --deep --strict --verbose=2 "$app" || die "The signature of $app did not verify."
+}
+
+# thin_app SRC DEST ARCH: a copy of SRC for one chip type only: the other chip type's python is left
+# out and the app binary and ffprobe are thinned with lipo. Then signed again.
+thin_app() {
+    local src="$1" dest="$2" arch="$3" other f archs
+    case "$arch" in arm64) other="x86_64" ;; *) other="arm64" ;; esac
+    rm -rf "$dest"
+    mkdir -p "$(dirname "$dest")"
+    bounded 600 "${COPY[@]}" "$src" "$dest" || die "Could not copy the app for the $arch build."
+    rm -rf "$dest/Contents/Resources/runtime/python-$other" "$dest/Contents/Resources/runtime/ffprobe-$other"
+    for f in "$dest/Contents/MacOS/$PRODUCT" "$dest/Contents/Resources/runtime/ffprobe"; do
+        [ -f "$f" ] || continue
+        archs=" $(lipo -archs "$f" 2>/dev/null || true) "
+        case "$archs" in
+            *" $arch "*) ;;
+            *) die "$f has no $arch code (it has:$archs)." ;;
+        esac
+        case "$archs" in
+            *" $other "*)
+                bounded 120 lipo "$f" -thin "$arch" -output "$f.thin" || die "lipo could not thin $f to $arch."
+                mv -f "$f.thin" "$f"
+                chmod 755 "$f" ;;
+        esac
+    done
+    sign_app "$dest"
+}
+
+# mb KILOBYTES: "12.3 MB"
+mb() { awk -v k="$1" 'BEGIN { printf "%.1f MB", k / 1024 }'; }
+
+# report_sizes APP LABEL BUDGET_MB: what each part of APP weighs; stops the build when the runtime
+# is over BUDGET_MB.
+report_sizes() {
+    local app="$1" label="$2" budget_mb="$3" res="$1/Contents/Resources" f kb runtime_kb=0 total_kb
+    say "Sizes ($label):"
+    printf '  %-28s %10s\n' "app binary" "$(mb "$(du -sk "$app/Contents/MacOS" | cut -f1)")"
+    printf '  %-28s %10s\n' "engine" "$(mb "$(du -sk "$res/engine" | cut -f1)")"
+    if [ -d "$res/runtime" ]; then
+        for f in "$res/runtime"/*; do
+            [ -e "$f" ] || continue
+            kb="$(du -sk "$f" | cut -f1)"
+            printf '  %-28s %10s\n' "runtime/$(basename "$f")" "$(mb "$kb")"
+        done
+        runtime_kb="$(du -sk "$res/runtime" | cut -f1)"
+    fi
+    total_kb="$(du -sk "$app" | cut -f1)"
+    printf '  %-28s %10s\n' "everything else" "$(mb $((total_kb - runtime_kb - $(du -sk "$app/Contents/MacOS" | cut -f1) - $(du -sk "$res/engine" | cut -f1))))"
+    printf '  %-28s %10s\n' "app total" "$(mb "$total_kb")"
+    if [ "$runtime_kb" -gt $((budget_mb * 1024)) ]; then
+        die "The bundled runtime of the $label app is $(mb "$runtime_kb"), over its ${budget_mb} MB budget. Check what fetch-runtime.sh downloaded and what the pruning above keeps (or raise PLEXFIXER_RUNTIME_BUDGET_MB on purpose)."
+    fi
+}
+
+# stop_release_copy: stops anything still running from the release-check copy.
+RELEASE_COPY=""
+stop_release_copy() {
+    local pid
+    [ -n "$RELEASE_COPY" ] || return 0
+    for pid in $(pgrep -f "$RELEASE_COPY/Contents/MacOS/" 2>/dev/null || true); do kill "$pid" 2>/dev/null || true; done
+    nap 1
+    for pid in $(pgrep -f "$RELEASE_COPY/Contents/MacOS/" 2>/dev/null || true); do kill -9 "$pid" 2>/dev/null || true; done
+    return 0
+}
+
+# release_check APP LABEL: launch a copy of APP once, the way a user would (through Launch Services,
+# with a test data folder so nothing of yours is read), let it open its About window and quit, then
+# verify the copy's signature again. Running the app must not change a single file inside it: a
+# __pycache__ written by the bundled python shows up as "file added" and breaks Gatekeeper.
+release_check() {
+    local app="$1" label="$2" dir="$WORK/release-check" out
+    rm -rf "$dir"
+    mkdir -p "$dir/home" "$dir/shots"
+    RELEASE_COPY="$dir/$APP_NAME.app"
+    bounded 600 ditto "$app" "$RELEASE_COPY" || die "Could not copy the $label app for the release check."
+    bounded 120 open -n -W --env PLEXFIXER_APP_SHOW=about --env "PLEXFIXER_APP_SNAPSHOT_DIR=$dir/shots" \
+        --env "PLEXFIXER_HOME=$dir/home" --env PLEXFIXER_NO_UPDATE_CHECK=1 "$RELEASE_COPY" >"$dir/open.log" 2>&1 \
+        || warn "The $label app did not quit on its own within 120 seconds during the release check; it was stopped."
+    stop_release_copy
+    out="$(bounded 300 codesign --verify --deep --strict --verbose=2 "$RELEASE_COPY" 2>&1)" \
+        || { printf '%s\n' "$out" >&2; die "After one launch the $label app's signature no longer verifies (see above)."; }
+    case "$out" in
+        *"file added"* | *"file modified"* | *"file missing"*) printf '%s\n' "$out" >&2
+            die "Launching the $label app once changed files inside it (see above)." ;;
+    esac
+    if [ -n "$(find "$RELEASE_COPY" -name '__pycache__' -print -quit)" ]; then
+        die "Launching the $label app once wrote a __pycache__ folder into it: $(find "$RELEASE_COPY" -name '__pycache__' -print -quit)"
+    fi
+    if ! ls "$dir/shots"/*.png >/dev/null 2>&1; then
+        warn "The $label app did not draw its About window during the release check (no screen session?)."
+    fi
+    if [ -x "$LSREGISTER" ]; then bounded 60 "$LSREGISTER" -u "$RELEASE_COPY" >/dev/null 2>&1 || true; fi
+    rm -rf "$dir"
+    RELEASE_COPY=""
+    say "Release check ($label): launched once, still verifies, no __pycache__."
+}
+
 # ---------------------------------------------------------------------------------------------
 DO_INSTALL=0
 DO_DMG=0
@@ -244,8 +390,15 @@ for arch in $ARCHS; do
     esac
 done
 [ -n "${ARCHS// /}" ] || ARCHS="$(uname -m)"
-DMG_NAME="$APP_NAME.dmg"
-[ "$DO_PERSONAL" = 1 ] && DMG_NAME="$APP_NAME (personal).dmg"
+DMG_BASE="Media-Fixer"   # the release asset names: Media-Fixer.dmg, Media-Fixer-arm64.dmg, ...
+[ "$DO_PERSONAL" = 1 ] && DMG_BASE="$APP_NAME (personal)"
+# Size budgets, so a fatter runtime or a worse compression cannot slip into a release unnoticed.
+# Today: runtime about 210 MB universal (ffprobe alone is 154 MB), universal disk image about 66 MB.
+RUNTIME_BUDGET_MB="${PLEXFIXER_RUNTIME_BUDGET_MB:-240}"
+DMG_BUDGET_MB="${PLEXFIXER_DMG_BUDGET_MB:-120}"
+for budget in "$RUNTIME_BUDGET_MB" "$DMG_BUDGET_MB"; do
+    case "$budget" in '' | *[!0-9]*) die "PLEXFIXER_RUNTIME_BUDGET_MB and PLEXFIXER_DMG_BUDGET_MB must be whole numbers of megabytes." ;; esac
+done
 
 # ---------------------------------------------------------------------------------------------
 step "Checking what the build needs"
@@ -370,7 +523,7 @@ if [ "$DO_RUNTIME" = 1 ]; then
     RUNTIME_CACHE="${PLEXFIXER_RUNTIME_CACHE:-${DEFAULT_SCRATCH%/}/mediafixer-runtime}"
     bounded 3000 "$SCRIPT_DIR/fetch-runtime.sh" "$RUNTIME_CACHE" || die "Could not fetch the Python and ffprobe runtime (use --no-runtime for a slim build)."
     mkdir -p "$RUNTIME_DIR"
-    for arch in arm64 x86_64; do
+    for arch in $ARCHS; do
         bounded 600 "${COPY[@]}" "$RUNTIME_CACHE/python-$arch" "$RUNTIME_DIR/python-$arch" || die "Could not copy python-$arch."
         py="$RUNTIME_DIR/python-$arch"
         # Keep only what the engine needs (it is standard library only). pip's launchers carry the
@@ -383,11 +536,28 @@ if [ "$DO_RUNTIME" = 1 ]; then
             "$py/lib/python3.12/lib2to3" "$py/lib/python3.12/config-3.12-darwin" \
             "$py/lib/python3.12/distutils/tests" "$py/lib/python3.12/unittest/test"
         find "$py/lib/python3.12/lib-dynload" -name '_tkinter*' -delete 2>/dev/null || true
+        # The interpreter is linked statically, so libpython3.12.dylib (about 17 MB per chip type) is
+        # unused. Removed only when otool confirms python3.12 does not load it.
+        if [ -f "$py/lib/libpython3.12.dylib" ]; then
+            py_links="$(otool -L "$py/bin/python3.12" 2>/dev/null || true)"   # (no `| grep -q`: with pipefail it can miss)
+            case "$py_links" in
+                *libpython*) say "python-$arch: python3.12 loads libpython3.12.dylib; keeping it" ;;
+                "") warn "otool could not read python-$arch/bin/python3.12; keeping libpython3.12.dylib" ;;
+                *) rm -f "$py/lib/libpython3.12.dylib" ;;
+            esac
+        fi
         find "$py" \( -name '__pycache__' -o -name '*.pyc' -o -name '.DS_Store' \) -prune -exec rm -rf {} +
         mkdir -p "$py/lib/python3.12/site-packages"   # an empty one keeps python's startup quiet
     done
     # ffprobe: one file that runs on both chip types (lipo), or each chip type's own copy.
-    if bounded 120 lipo -create "$RUNTIME_CACHE/ffprobe-arm64" "$RUNTIME_CACHE/ffprobe-x86_64" -output "$RUNTIME_DIR/ffprobe" 2>/dev/null; then
+    case "$ARCHS" in
+        *arm64*x86_64* | *x86_64*arm64*) ;;
+        *)  # a single chip type: just its own ffprobe
+            "${COPY[@]}" "$RUNTIME_CACHE/ffprobe-${ARCHS// /}" "$RUNTIME_DIR/ffprobe" ;;
+    esac
+    if [ -f "$RUNTIME_DIR/ffprobe" ]; then
+        say "ffprobe:  $(lipo -archs "$RUNTIME_DIR/ffprobe" 2>/dev/null || echo "$ARCHS")"
+    elif bounded 120 lipo -create "$RUNTIME_CACHE/ffprobe-arm64" "$RUNTIME_CACHE/ffprobe-x86_64" -output "$RUNTIME_DIR/ffprobe" 2>/dev/null; then
         say "ffprobe:  universal ($(lipo -archs "$RUNTIME_DIR/ffprobe"))"
     else
         rm -f "$RUNTIME_DIR/ffprobe"
@@ -474,43 +644,7 @@ fi
 
 # ---------------------------------------------------------------------------------------------
 step "Signing (ad-hoc)"
-# Ad-hoc on purpose: a personal "Apple Development" certificate does not help other Macs and can
-# trigger keychain prompts. Clear extended attributes (quarantine, Finder info) first.
-xattr -cr "$APP" || warn "Some extended attributes could not be removed (the signature check below decides)."
-if [ "$DO_RUNTIME" = 1 ]; then
-    # Every Mach-O file in the runtime is signed on its own first (libraries and extension modules,
-    # then the executables). The app is then signed WITHOUT --deep, which would re-sign them all
-    # again and drop the entitlements below. The bundled python needs disable-library-validation:
-    # the hardened runtime otherwise refuses its ad-hoc signed libpython and extension modules.
-    MACHO_LIST="$WORK/runtime-macho.txt"
-    : >"$MACHO_LIST"
-    while IFS= read -r f; do
-        if file -b "$f" | grep -q 'Mach-O'; then
-            printf '%s\n' "$f" >>"$MACHO_LIST"
-        fi
-    done < <(find "$RUNTIME_DIR" -type f \( -name '*.so' -o -name '*.dylib' -o -perm -u+x \))
-    SIGNED=0
-    while IFS= read -r f; do   # libraries and modules first
-        case "$f" in */bin/* | "$RUNTIME_DIR"/ffprobe*) continue ;; esac
-        bounded 120 codesign --force --sign - --options runtime "$f" >/dev/null 2>&1 || die "Could not sign $f."
-        SIGNED=$((SIGNED + 1))
-    done <"$MACHO_LIST"
-    while IFS= read -r f; do   # then the executables
-        case "$f" in
-            */bin/*) bounded 120 codesign --force --sign - --options runtime \
-                --entitlements "$PACKAGING_DIR/runtime.entitlements" "$f" >/dev/null 2>&1 || die "Could not sign $f." ;;
-            "$RUNTIME_DIR"/ffprobe*) bounded 120 codesign --force --sign - --options runtime "$f" >/dev/null 2>&1 \
-                || die "Could not sign $f." ;;
-            *) continue ;;
-        esac
-        SIGNED=$((SIGNED + 1))
-    done <"$MACHO_LIST"
-    say "Signed $SIGNED Mach-O files in the runtime (ad-hoc, hardened runtime)."
-    bounded 300 codesign --force --sign - --options runtime "$APP" || die "Code signing failed."
-else
-    bounded 300 codesign --force --deep --sign - --options runtime "$APP" || die "Code signing failed."
-fi
-bounded 300 codesign --verify --deep --strict --verbose=2 "$APP" || die "The signature did not verify."
+sign_app "$APP"
 codesign -dv "$APP" 2>&1 | grep -E '^(Identifier|Format|CodeDirectory|Signature)' | sed 's/^/  /' || true
 APP_XATTRS="$(xattr -lr "$APP" 2>/dev/null || true)"   # (no `| grep -q`: with pipefail it can miss)
 case "$APP_XATTRS" in
@@ -520,6 +654,7 @@ esac
 if [ "$DO_RUNTIME" = 1 ]; then
     # The signed, hardened app's own Python must start, load its extension modules and run the engine.
     case "$(uname -m)" in arm64) NATIVE_PY="$RUNTIME_DIR/python-arm64/bin/python3" ;; *) NATIVE_PY="$RUNTIME_DIR/python-x86_64/bin/python3" ;; esac
+    [ -x "$NATIVE_PY" ] || die "This build has no Python for this Mac's chip type ($(uname -m)), so the bundled runtime could not be tested. Include it in PLEXFIXER_ARCHS."
     (cd "$WORK" && bounded 60 env -i "HOME=$HOME" "PYTHONPATH=$ENGINE_DIR" PYTHONDONTWRITEBYTECODE=1 "$NATIVE_PY" -B -c \
         'import sys, ssl, json, sqlite3, ctypes, zlib, bz2, lzma, hashlib, plexfixer; print(sys.version.split()[0], ssl.OPENSSL_VERSION)') \
         || die "The bundled Python could not start or load its modules after signing (it needs the entitlements in runtime.entitlements)."
@@ -537,10 +672,9 @@ if [ -n "$BIN_MINOS" ] && [ -n "$PLIST_MINOS" ] && ver_gt "$BIN_MINOS" "$PLIST_M
 fi
 
 # ---------------------------------------------------------------------------------------------
-DMG_OUT=""
-DMG_STYLED=0
 MOUNT_POINT=""
 cleanup_mount() {
+    stop_release_copy
     if [ -n "$MOUNT_POINT" ]; then
         bounded 60 hdiutil detach "$MOUNT_POINT" >/dev/null 2>&1 \
             || { nap 2; bounded 60 hdiutil detach -force "$MOUNT_POINT" >/dev/null 2>&1; } \
@@ -550,19 +684,21 @@ cleanup_mount() {
 }
 trap cleanup_mount EXIT
 
-if [ "$DO_DMG" = 1 ]; then
-    step "Making the disk image"
+# make_dmg APP NAME: makes $DIST_DIR/NAME from APP, then mounts it privately and checks it.
+make_dmg() {
+    local src_app="$1" dmg_name="$2" DMG_STYLED=0 entry STRAYS PROBLEMS HAVE_SETFILE size_mb
+    step "Making the disk image $dmg_name"
     [ "$DO_PERSONAL" = 1 ] && warn "This disk image contains your personal fixes.json. Keep it private;
          build the public one without --personal-fixes."
     DMG_ROOT="$WORK/dmg-root"
     DMG_RW="$WORK/dmg-readwrite.dmg"
-    DMG_TMP="$WORK/$DMG_NAME"
+    DMG_TMP="$WORK/$dmg_name"
     LAYOUT_MOUNT="$WORK/dmg-layout/$APP_NAME"   # Finder names the disk after this folder
     CHECK_MOUNT="$WORK/dmg-check"
     HDI_LOG="$WORK/hdiutil.log"
     rm -rf "$DMG_ROOT" "$DMG_RW" "$DMG_TMP"
     mkdir -p "$DMG_ROOT/.background"
-    bounded 300 ditto "$APP" "$DMG_ROOT/$APP_NAME.app" || die "Could not copy the app for the disk image."
+    bounded 300 ditto "$src_app" "$DMG_ROOT/$APP_NAME.app" || die "Could not copy the app for the disk image."
     "${COPY[@]}" "$PACKAGING_DIR/$README_NAME" "$DMG_ROOT/$README_NAME"
     "${COPY[@]}" "$PACKAGING_DIR/dmg-background.tiff" "$DMG_ROOT/.background/background.tiff"
     ln -s /Applications "$DMG_ROOT/Applications"
@@ -626,8 +762,8 @@ if [ "$DO_DMG" = 1 ]; then
     cleanup_mount
     MOUNT_POINT=""
 
-    # 3. Compress it.
-    bounded 600 hdiutil convert "$DMG_RW" -format UDZO -imagekey zlib-level=9 -ov -o "$DMG_TMP" >"$HDI_LOG" 2>&1 \
+    # 3. Compress it. ULMO (LZMA, macOS 10.15+) is about a fifth smaller than UDZO zlib-9.
+    bounded 900 hdiutil convert "$DMG_RW" -format ULMO -ov -o "$DMG_TMP" >"$HDI_LOG" 2>&1 \
         || { cat "$HDI_LOG" >&2; die "hdiutil could not compress the disk image."; }
     rm -f "$DMG_RW"
     bounded 300 hdiutil verify "$DMG_TMP" >"$HDI_LOG" 2>&1 \
@@ -671,14 +807,71 @@ if [ "$DO_DMG" = 1 ]; then
     esac
     cleanup_mount
     MOUNT_POINT=""
-    [ -z "$PROBLEMS" ] || die "The disk image did not check out:${PROBLEMS#;}."
+    [ -z "$PROBLEMS" ] || die "The disk image $dmg_name did not check out:${PROBLEMS#;}."
+    if [ "$(du -sk "$DMG_TMP" | cut -f1)" -gt $((DMG_BUDGET_MB * 1024)) ]; then
+        die "The disk image $dmg_name is $(mb "$(du -sk "$DMG_TMP" | cut -f1)"), over the ${DMG_BUDGET_MB} MB budget (PLEXFIXER_DMG_BUDGET_MB)."
+    fi
 
     mkdir -p "$DIST_DIR"
-    bounded 300 cp "$DMG_TMP" "$DIST_DIR/.$DMG_NAME.partial" || die "Could not copy the disk image to $DIST_DIR."
-    mv -f "$DIST_DIR/.$DMG_NAME.partial" "$DIST_DIR/$DMG_NAME"
+    bounded 300 cp "$DMG_TMP" "$DIST_DIR/.$dmg_name.partial" || die "Could not copy the disk image to $DIST_DIR."
+    mv -f "$DIST_DIR/.$dmg_name.partial" "$DIST_DIR/$dmg_name"
     rm -f "$DMG_TMP"
-    DMG_OUT="$DIST_DIR/$DMG_NAME"
-    say "The finished disk image mounts, its app verifies, and nothing in it is quarantined."
+    if [ "$DMG_STYLED" = 1 ]; then
+        DMG_OUTS+=("$DIST_DIR/$dmg_name|laid-out window")
+    else
+        DMG_OUTS+=("$DIST_DIR/$dmg_name|plain window")
+    fi
+    say "$dmg_name ($(mb "$(du -sk "$DIST_DIR/$dmg_name" | cut -f1)")) mounts, its app verifies, and nothing in it is quarantined."
+}
+
+
+DMG_OUTS=()
+VARIANTS=""
+step "Sizes"
+case "$BUILT_ARCHS" in
+    *arm64*x86_64* | *x86_64*arm64*) BOTH_ARCHS=1; report_sizes "$APP" "universal" "$RUNTIME_BUDGET_MB" ;;
+    *) BOTH_ARCHS=0; report_sizes "$APP" "$BUILT_ARCHS" $((RUNTIME_BUDGET_MB * 55 / 100)) ;;
+esac
+if [ "$DO_DMG" = 1 ]; then
+    if [ "$BOTH_ARCHS" = 1 ]; then
+        for arch in arm64 x86_64; do
+            step "Making the $arch-only app"
+            thin_app "$APP" "$WORK/thin-$arch/$APP_NAME.app" "$arch"
+            report_sizes "$WORK/thin-$arch/$APP_NAME.app" "$arch only" $((RUNTIME_BUDGET_MB * 55 / 100))
+            VARIANTS="$VARIANTS $arch"
+        done
+    else
+        say "Only $BUILT_ARCHS was built, so there are no per-chip disk images."
+    fi
+fi
+
+RELEASE_CHECK="${PLEXFIXER_RELEASE_CHECK:-$DO_DMG}"
+if [ "$RELEASE_CHECK" = 1 ]; then
+    step "Release check (launch a copy once, then verify its signature again)"
+    NATIVE_ARCH="$(uname -m)"
+    case " $BUILT_ARCHS " in
+        *" $NATIVE_ARCH "*) release_check "$APP" "$( [ "$BOTH_ARCHS" = 1 ] && echo universal || echo "$BUILT_ARCHS")" ;;
+        *) warn "This Mac ($NATIVE_ARCH) cannot run the $BUILT_ARCHS app, so it was not launched." ;;
+    esac
+    for arch in $VARIANTS; do
+        if [ "$arch" = "$NATIVE_ARCH" ]; then
+            release_check "$WORK/thin-$arch/$APP_NAME.app" "$arch only"
+        else
+            say "Release check ($arch only): skipped, this Mac cannot run it natively (its signature was verified)."
+        fi
+    done
+fi
+
+if [ "$DO_DMG" = 1 ]; then
+    if [ "$BOTH_ARCHS" = 1 ]; then
+        make_dmg "$APP" "$DMG_BASE.dmg"
+        for arch in $VARIANTS; do
+            make_dmg "$WORK/thin-$arch/$APP_NAME.app" "$DMG_BASE-$arch.dmg"
+        done
+    else
+        # One chip type only: never under the universal name, which existing links point to.
+        make_dmg "$APP" "$DMG_BASE-${BUILT_ARCHS// /}.dmg"
+    fi
 fi
 
 # ---------------------------------------------------------------------------------------------
@@ -725,13 +918,10 @@ else
     say "Fixes:       none bundled (public build)"
 fi
 [ "$DO_INSTALL" = 1 ] && say "Installed:   $INSTALL_DEST"
-if [ -n "$DMG_OUT" ]; then
-    if [ "$DMG_STYLED" = 1 ]; then
-        say "Disk image:  $DMG_OUT (laid-out window)"
-    else
-        say "Disk image:  $DMG_OUT (plain window)"
-    fi
-fi
+for entry in ${DMG_OUTS[@]+"${DMG_OUTS[@]}"}; do
+    dmg="${entry%%|*}"
+    say "Disk image:  $dmg ($(mb "$(du -sk "$dmg" | cut -f1)"), ${entry#*|})"
+done
 if [ "$DO_RUNTIME" = 1 ]; then
     say "Runtime:     bundled Python + ffprobe (works on a Mac with no Homebrew or Command Line Tools)"
 else
