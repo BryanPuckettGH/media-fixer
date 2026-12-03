@@ -556,9 +556,12 @@ class TvCase(unittest.TestCase):
 # Churn: a rescan after writing the .nfo files plans nothing new
 # ---------------------------------------------------------------------------
 
-def _engine(args, timeout=300):
-    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
-    env.pop("PLEXFIXER_HOME", None)
+def _engine(args, home, timeout=300):
+    # A throwaway home folder: without one the scan reads fixes.json / config.local.json
+    # and writes its cache in the Plex Fixer folder itself (the owner's real settings).
+    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1", PLEXFIXER_HOME=home)
+    env.pop("PLEXFIXER_CONFIG_DIR", None)
+    env.pop("PLEXFIXER_CACHE_DIR", None)
     proc = subprocess.run([sys.executable, "-B", "-m"] + list(args), cwd=PROJECT, env=env,
                           stdin=subprocess.DEVNULL, capture_output=True, text=True,
                           timeout=timeout)
@@ -584,6 +587,7 @@ class ChurnTests(unittest.TestCase):
         self.tmp = tempfile.mkdtemp(prefix="pf-nfo-churn-")
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.base = os.path.realpath(self.tmp)
+        self.home = os.path.join(self.base, "home")
 
     def test_movie_rescan_has_no_renames_after_writing_nfos(self):
         root = os.path.join(self.base, "Movies")
@@ -595,7 +599,7 @@ class ChurnTests(unittest.TestCase):
                             os.path.join(root, os.path.splitext(rel)[0] + ".nfo"))
         rep1, rep2 = os.path.join(self.base, "rep1"), os.path.join(self.base, "rep2")
         _engine(["plexfixer", "scan", root, "--no-open", "--no-probe", "--quiet",
-                 "--target", "kodi", "--out", rep1])
+                 "--target", "kodi", "--out", rep1], self.home)
         plan_path = os.path.join(rep1, "plan.json")
         with open(plan_path, encoding="utf-8") as fh:
             plan = json.load(fh)
@@ -629,7 +633,7 @@ class ChurnTests(unittest.TestCase):
         self.assertTrue(all(p.endswith(".nfo") for p in added))
 
         _engine(["plexfixer", "scan", root, "--no-open", "--no-probe", "--quiet",
-                 "--target", "kodi", "--out", rep2])
+                 "--target", "kodi", "--out", rep2], self.home)
         with open(os.path.join(rep2, "plan.json"), encoding="utf-8") as fh:
             plan2 = json.load(fh)
         self.assertEqual(_ops(plan2), [], "the new .nfo files made the scan plan changes")
@@ -657,7 +661,7 @@ class ChurnTests(unittest.TestCase):
             for ep in show["episodes"]:
                 _sparse(os.path.join(root, ep), EPISODE_SIZE)
         rep1, rep2 = os.path.join(self.base, "tv1"), os.path.join(self.base, "tv2")
-        _engine(["plexfixer.tv", "scan", root, "--no-probe", "--target", "kodi", "--out", rep1])
+        _engine(["plexfixer.tv", "scan", root, "--no-probe", "--target", "kodi", "--out", rep1], self.home)
         plan_path = os.path.join(rep1, "tv-plan.json")
         with open(plan_path, encoding="utf-8") as fh:
             plan = json.load(fh)
@@ -672,7 +676,7 @@ class ChurnTests(unittest.TestCase):
         self.assertEqual(code, 0, err)
         done = [e for e in events if e.get("event") == "done"][0]
         self.assertEqual(done["summary"]["created"], 2, done)
-        _engine(["plexfixer.tv", "scan", root, "--no-probe", "--target", "kodi", "--out", rep2])
+        _engine(["plexfixer.tv", "scan", root, "--no-probe", "--target", "kodi", "--out", rep2], self.home)
         with open(os.path.join(rep2, "tv-plan.json"), encoding="utf-8") as fh:
             plan2 = json.load(fh)
         self.assertEqual(_ops(plan2), [], "the new tvshow.nfo files made the scan plan changes")

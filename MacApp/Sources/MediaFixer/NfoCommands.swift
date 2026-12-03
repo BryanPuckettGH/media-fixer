@@ -1,7 +1,8 @@
 import PlexFixerKit
 import SwiftUI
 
-/// Library ▸ Write Info Files (.nfo)…  Only for a movie report made for Kodi, Jellyfin or Emby.
+/// File ▸ Write Info Files (.nfo)… (after Import/Export). Only for a movie report made for
+/// Kodi, Jellyfin or Emby.
 /// Hook it up with `.commands { AppCommands(model: model); NfoCommands(model: model) }`.
 struct NfoCommands: Commands {
     let model: AppModel
