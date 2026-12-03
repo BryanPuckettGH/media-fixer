@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- written by another program; Plex Fixer must never touch it -->
+<movie>
+  <title>Alien</title>
+  <year>1979</year>
+  <uniqueid type="imdb" default="true">tt0078748</uniqueid>
+  <plot>In space no one can hear you scream.</plot>
+</movie>
