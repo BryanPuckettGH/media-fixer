@@ -40,6 +40,8 @@ struct TargetPickerView: View {
         return Button { target = t.rawValue } label: {
             VStack(alignment: .leading, spacing: 8) {
                 Image(systemName: t.symbol).font(.system(size: 26)).foregroundStyle(selected ? Color.accentColor : .secondary)
+                    .frame(height: 36, alignment: .leading)
+                    .accessibilityHidden(true)
                 Text(t.title).font(.headline)
                 Text(t.detail).font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

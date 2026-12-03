@@ -49,6 +49,7 @@ struct WelcomeView: View {
     private var header: some View {
         HStack(alignment: .center, spacing: 16) {
             Image(systemName: "wand.and.stars.inverse")
+                .accessibilityHidden(true)
                 .font(.system(size: 34, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(width: 64, height: 64)
@@ -65,29 +66,32 @@ struct WelcomeView: View {
     }
 
     private var dropZone: some View {
-        Button { model.chooseFolder() } label: {
+        // Once a folder is picked, the Scan button is the main action, so this one steps back.
+        let picked = model.chosenFolder != nil
+        return Button { model.chooseFolder() } label: {
             VStack(spacing: 14) {
                 Image(systemName: dropTargeted ? "folder.fill.badge.plus" : "folder.badge.plus")
                     .font(.system(size: 54, weight: .light))
                     .foregroundStyle(dropTargeted ? Color.accentColor : .secondary)
                     .symbolEffect(.bounce, value: dropTargeted)
+                    .accessibilityHidden(true)
                 Text("Drop your Movies or TV Shows folder here")
                     .font(.title2.weight(.semibold))
                 Text("or")
                     .foregroundStyle(.secondary)
-                Text("Choose Folder…")
+                Text(picked ? "Choose Another Folder…" : "Choose Folder…")
                     .font(.headline)
                     .padding(.horizontal, 18)
                     .padding(.vertical, 8)
-                    .background(Color.accentColor, in: Capsule())
-                    .foregroundStyle(.white)
+                    .background(picked ? AnyShapeStyle(.fill.secondary) : AnyShapeStyle(Color.accentColor), in: Capsule())
+                    .foregroundStyle(picked ? Color.primary : Color.white)
                 Text("Pick the folder that holds all your movie folders, for example Media › Movies.\nScanning only reads. Nothing is changed until you say so.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity, minHeight: 280)
-            .background(dropTargeted ? Color.accentColor.opacity(0.08) : Color.primary.opacity(0.025),
+            .background(dropTargeted ? AnyShapeStyle(Color.accentColor.opacity(0.08)) : AnyShapeStyle(.fill.quaternary),
                         in: RoundedRectangle(cornerRadius: 22))
             .overlay(
                 RoundedRectangle(cornerRadius: 22)
@@ -97,6 +101,8 @@ struct WelcomeView: View {
             .contentShape(RoundedRectangle(cornerRadius: 22))
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(picked ? "Choose another folder" : "Choose your Movies or TV Shows folder")
+        .accessibilityHint("You can also drop a folder here")
         .onDrop(of: [.fileURL], isTargeted: $dropTargeted) { providers in
             guard let provider = providers.first else { return false }
             _ = provider.loadObject(ofClass: URL.self) { url, _ in
@@ -112,19 +118,27 @@ struct WelcomeView: View {
         return VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
                 Image(systemName: model.chosenType.symbol)
+                    .accessibilityHidden(true)
                     .font(.title)
                     .foregroundStyle(Color.accentColor)
                     .frame(width: 44, height: 44)
                     .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(folder.lastPathComponent).font(.title3.weight(.semibold))
-                    PathText(path: folder.path, font: .caption)
+                    Text(Self.shortPath(folder.path))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .textSelection(.enabled)
+                        .help(folder.path)
                 }
                 Spacer()
                 Button { model.chosenFolder = nil } label: { Image(systemName: "xmark.circle.fill") }
                     .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
                     .help("Choose another folder")
+                    .accessibilityLabel("Clear the chosen folder")
             }
             HStack(spacing: 12) {
                 Text("This folder has:")
@@ -139,7 +153,7 @@ struct WelcomeView: View {
                 Banner(symbol: "lightbulb.fill",
                        text: s == .tv ? "The names look like TV episodes (S01E02). Is this a TV Shows folder?"
                                       : "The names look like movies. Is this a Movies folder?",
-                       tint: .yellow, buttonTitle: "Switch to \(s.title)") { model.chosenType = s }
+                       tint: .orange, buttonTitle: "Switch to \(s.title)") { model.chosenType = s }
             }
             HStack {
                 Button {
@@ -158,6 +172,11 @@ struct WelcomeView: View {
             }
         }
         .cardBackground()
+    }
+
+    /// "/Users/me/Movies" → "~/Movies", so the path fits and reads easily.
+    static func shortPath(_ path: String) -> String {
+        (path as NSString).abbreviatingWithTildeInPath
     }
 
     private func setupProblemCard(_ problem: LocatorError) -> some View {
@@ -189,6 +208,7 @@ struct WelcomeView: View {
                         ForEach(model.recents) { r in RecentRow(recent: r) }
                     }
                 }
+                .accessibilityLabel("Recent libraries")
             }
             Spacer()
         }
@@ -198,21 +218,31 @@ struct WelcomeView: View {
     private var checklist: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Ready to go?").font(.headline)
-            CheckRow(ok: model.paths != nil, checking: model.checkingSetup,
-                     title: model.paths.map { "Python \($0.pythonVersion) found" } ?? "Python 3.9 or newer",
-                     help: model.paths == nil ? "Needs Apple's free Command Line Tools" : nil)
-            CheckRow(ok: model.ffprobePath != nil, checking: model.checkingSetup,
-                     title: model.ffprobePath != nil ? "ffprobe found" : "ffprobe (to check video quality)",
-                     help: model.ffprobePath == nil ? "Install with Homebrew: brew install ffmpeg" : nil,
-                     optional: true)
+            // The helper programs only show up when one is missing; when all is well, there is
+            // nothing technical to read.
+            if somethingMissing {
+                CheckRow(ok: model.paths != nil, checking: model.checkingSetup,
+                         title: model.paths != nil ? "Media Fixer's engine is ready" : "Media Fixer's engine is missing",
+                         help: model.paths == nil ? "Needs Apple's free Command Line Tools. Help Me Set Up shows how." : nil)
+                CheckRow(ok: model.ffprobePath != nil, checking: model.checkingSetup,
+                         title: model.ffprobePath != nil ? "Movie checker is ready" : "Movie checker (checks picture quality)",
+                         help: model.ffprobePath == nil ? "Optional. Without it, quality is guessed from the file names." : nil,
+                         optional: true)
+            }
             CheckRow(ok: model.chosenFolder != nil || model.report != nil, checking: false,
                      title: "Library folder picked", help: nil)
-            if model.paths == nil || model.ffprobePath == nil {
+            if somethingMissing {
                 Button("Help Me Set Up…") { model.activeSheet = .setup }
                     .controlSize(.small)
                     .disabled(model.checkingSetup)
             }
         }
+    }
+}
+
+private extension WelcomeView {
+    var somethingMissing: Bool {
+        !model.checkingSetup && (model.paths == nil || model.ffprobePath == nil)
     }
 }
 
@@ -230,6 +260,7 @@ private struct CheckRow: View {
                 else {
                     Image(systemName: ok ? "checkmark.circle.fill" : (optional ? "exclamationmark.circle.fill" : "circle"))
                         .foregroundStyle(ok ? .green : (optional ? .orange : .secondary))
+                        .accessibilityLabel(ok ? "Done" : (optional ? "Optional, missing" : "Not yet"))
                 }
             }
             .frame(width: 18)
@@ -240,6 +271,7 @@ private struct CheckRow: View {
                 }
             }
         }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -249,22 +281,29 @@ private struct RecentRow: View {
     @State private var hovering = false
 
     var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: recent.type.symbol).foregroundStyle(Color.accentColor).frame(width: 20)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(recent.name).font(.callout.weight(.medium)).lineLimit(1)
-                Text(recent.lastScan.map { "Scanned \($0.formatted(.relative(presentation: .named)))" } ?? recent.path)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+        // A real button, so Tab (with keyboard navigation on), Space and VoiceOver can open it.
+        Button { model.setChosenFolder(URL(fileURLWithPath: recent.path), type: recent.type) } label: {
+            HStack(spacing: 10) {
+                Image(systemName: recent.type.symbol).foregroundStyle(Color.accentColor).frame(width: 20)
+                    .accessibilityLabel(recent.type.title)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(recent.name).font(.callout.weight(.medium)).lineLimit(1)
+                    Text(recent.lastScan.map { "Scanned \($0.formatted(.relative(presentation: .named)))" }
+                         ?? WelcomeView.shortPath(recent.path))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+                Spacer()
             }
-            Spacer()
+            .padding(8)
+            .background(hovering ? Color.accentColor.opacity(0.10) : .clear, in: RoundedRectangle(cornerRadius: 8))
+            .contentShape(Rectangle())
         }
-        .padding(8)
-        .background(hovering ? Color.accentColor.opacity(0.10) : .clear, in: RoundedRectangle(cornerRadius: 8))
-        .contentShape(Rectangle())
+        .buttonStyle(.plain)
         .onHover { hovering = $0 }
-        .onTapGesture { model.setChosenFolder(URL(fileURLWithPath: recent.path), type: recent.type) }
+        .accessibilityHint("Picks this library")
         .help(recent.path)
         .contextMenu {
             Button("Scan Now") { model.startScan(folder: recent.path, type: recent.type) }

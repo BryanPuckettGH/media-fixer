@@ -92,15 +92,17 @@ struct StatCard: View {
                 HStack {
                     Image(systemName: symbol)
                         .font(.title3)
-                        .foregroundStyle(tint)
+                        .foregroundStyle(iconTint(tint))
                         .frame(width: 30, height: 30)
-                        .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 8))
+                        .background(iconTint(tint).opacity(0.14), in: RoundedRectangle(cornerRadius: 8))
+                        .accessibilityHidden(true)
                     Spacer()
                     if action != nil {
                         Image(systemName: "chevron.right")
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(.tertiary)
                             .opacity(hovering ? 1 : 0.4)
+                            .accessibilityHidden(true)
                     }
                 }
                 Text(value)
@@ -115,10 +117,11 @@ struct StatCard: View {
                     Text(detail)
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                        .lineLimit(2)
+                        .lineLimit(2, reservesSpace: true)
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: 118, alignment: .topLeading)
+            // Fill the grid row and pin the content to the top, so cards in one row line up.
+            .frame(maxWidth: .infinity, minHeight: 118, maxHeight: .infinity, alignment: .topLeading)
             .padding(14)
             .background(.background.secondary, in: RoundedRectangle(cornerRadius: 14))
             .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(hovering ? tint.opacity(0.5) : Color.primary.opacity(0.06)))
@@ -129,7 +132,14 @@ struct StatCard: View {
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
         .disabled(action == nil)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(action != nil ? "Shows the details" : "")
     }
+}
+
+/// Yellow is hard to read on a light background, so icons that ask for it get orange instead.
+func iconTint(_ tint: Color) -> Color {
+    tint == .yellow ? .orange : tint
 }
 
 /// A friendly empty state with an SF Symbol.
@@ -158,7 +168,8 @@ struct Banner: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: symbol).foregroundStyle(tint).font(.body.weight(.semibold))
+            Image(systemName: symbol).foregroundStyle(iconTint(tint)).font(.body.weight(.semibold))
+                .accessibilityHidden(true)
             Text(text).font(.callout)
             Spacer(minLength: 8)
             if let buttonTitle, let action {
@@ -167,8 +178,9 @@ struct Banner: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
-        .background(tint.opacity(0.10), in: RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(tint.opacity(0.25)))
+        .background(iconTint(tint).opacity(0.10), in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(iconTint(tint).opacity(0.25)))
+        .accessibilityElement(children: .contain)
     }
 }
 
@@ -216,12 +228,14 @@ struct BeforeAfter: View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Image(systemName: "minus.circle.fill").foregroundStyle(changed ? .red.opacity(0.8) : .secondary).font(.caption)
+                    .accessibilityLabel(changed ? "Before" : "Name")
                 PathText(path: before, font: .callout.monospaced())
                     .strikethrough(changed, color: .red.opacity(0.4))
             }
             if changed {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Image(systemName: "plus.circle.fill").foregroundStyle(.green).font(.caption)
+                        .accessibilityLabel("After")
                     PathText(path: after, font: .callout.monospaced())
                 }
             }
@@ -234,6 +248,7 @@ struct SafetyPromise: View {
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "lock.shield.fill").font(.title2).foregroundStyle(.green)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text("Nothing is deleted.").font(.callout.weight(.semibold))
                 Text("Removed files go to the holding folder next to your library, and every change can be undone.")
@@ -249,12 +264,15 @@ struct SafetyPromise: View {
 }
 
 /// A keyed checkbox that reads "on = will be changed".
+/// `label` is not shown, but VoiceOver reads it, so give it the thing the box changes
+/// ("Move Heat (1995).mkv to the holding folder").
 struct IncludeToggle: View {
     @Binding var isOn: Bool
     var help: String
+    var label: String = "Include"
 
     var body: some View {
-        Toggle("", isOn: $isOn)
+        Toggle(isOn: $isOn) { Text(label) }
             .toggleStyle(.checkbox)
             .labelsHidden()
             .help(help)
@@ -289,7 +307,7 @@ struct PosterImage: View {
             } else {
                 LinearGradient(colors: [tint.opacity(0.85), tint.opacity(0.45)], startPoint: .topLeading, endPoint: .bottomTrailing)
                 VStack(spacing: 6) {
-                    Image(systemName: "film.stack").font(.title)
+                    Image(systemName: "film.stack").font(.title).accessibilityHidden(true)
                     Text(title)
                         .font(.caption.weight(.semibold))
                         .multilineTextAlignment(.center)
@@ -301,6 +319,8 @@ struct PosterImage: View {
         }
         .aspectRatio(2.0 / 3.0, contentMode: .fit)
         .clipShape(RoundedRectangle(cornerRadius: 10))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Poster for \(title)")
         .shadow(color: .black.opacity(0.18), radius: 4, y: 2)
         .task(id: url) {
             guard let url else { return }

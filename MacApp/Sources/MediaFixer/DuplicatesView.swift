@@ -9,9 +9,10 @@ struct DuplicatesView: View {
 
     var body: some View {
         let rows = index.duplicates.filter { SearchKey.matches($0.searchKey, query: model.search) }
-        let order = rows.flatMap { $0.copies.map(\.path) }
         let clear = rows.filter { !$0.needsLook }
         let look = rows.filter(\.needsLook)
+        // The order the copies appear on screen (clear-cut section first), so ↑/↓ and ⇧-click follow what is shown.
+        let order = (clear + look).flatMap { $0.copies.map(\.path) }
         if index.duplicates.isEmpty {
             EmptyStateView(symbol: "checkmark.circle", title: "No duplicate movies",
                            message: "Every movie is in your library only once. Nice!")
@@ -21,6 +22,7 @@ struct DuplicatesView: View {
             VStack(spacing: 0) {
             actionBar
             Divider()
+            ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 14, pinnedViews: [.sectionHeaders]) {
                     if !clear.isEmpty {
@@ -28,7 +30,7 @@ struct DuplicatesView: View {
                             ForEach(clear) { DuplicateCard(row: $0, order: order, sel: $sel, anchor: $anchor) }
                         } header: {
                             header("Clear-cut duplicates", count: clear.count,
-                                   subtitle: "Safe to clean up. Untick a copy to keep it anyway.")
+                                   subtitle: "Safe to clean up. Uncheck a copy to keep it anyway.")
                         }
                     }
                     if !look.isEmpty {
@@ -41,6 +43,11 @@ struct DuplicatesView: View {
                     }
                 }
                 .padding(18)
+            }
+            // Keep the row the arrow keys moved to on screen (scrolls the least it can).
+            .onChange(of: anchor) { _, new in
+                if let new { withAnimation(.easeOut(duration: 0.15)) { proxy.scrollTo(new) } }
+            }
             }
             }
         }
@@ -99,11 +106,22 @@ private struct DuplicateCard: View {
             VStack(spacing: 8) {
                 ForEach(row.copies) { copy in
                     CopyLine(copy: copy, groupNeedsLook: row.needsLook)
-                        .selectableCard(id: copy.path, order: order, selection: $sel, anchor: $anchor)
+                        .selectableCard(id: copy.path, order: order, selection: $sel, anchor: $anchor,
+                                        onSpace: copy.removable ? { toggleKept(copy) } : nil)
+                        .id(copy.path)
                 }
             }
         }
         .cardBackground()
+    }
+
+    /// Space on a selected copy ticks or unticks its box, like clicking it.
+    private func toggleKept(_ copy: CopyRow) {
+        if model.selections.keptCopies.contains(copy.id) {
+            model.selections.keptCopies.remove(copy.id)
+        } else {
+            model.selections.keptCopies.insert(copy.id)
+        }
     }
 }
 
@@ -114,14 +132,24 @@ private struct CopyLine: View {
     @State private var hovering = false
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            VStack(spacing: 6) {
-                ActionBadge(action: badgeAction)
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            // The same leading column on every row: the box (or a greyed "kept" box), then the badge,
+            // sitting on one baseline.
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
                 if copy.removable {
-                    IncludeToggle(isOn: includeBinding, help: "Ticked: this copy goes to the holding folder. Untick to keep it.")
+                    IncludeToggle(isOn: includeBinding,
+                                  help: "Checked: this copy goes to the holding folder. Uncheck it to keep the copy.",
+                                  label: "Move \(fileName) to the holding folder")
+                } else {
+                    Toggle(isOn: .constant(false)) { Text(copy.action == "keep" ? "\(fileName) is kept" : "\(fileName) is not removed automatically") }
+                        .toggleStyle(.checkbox)
+                        .labelsHidden()
+                        .disabled(true)
+                        .help(copy.action == "keep" ? "This is the copy that is kept." : "Media Fixer never removes this copy by itself.")
                 }
+                ActionBadge(action: badgeAction)
             }
-            .frame(width: 70)
+            .frame(width: 96, alignment: .leading)
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 8) {
                     Pill(text: copy.resolution, color: resolutionColor(copy.resolution), filled: true)
@@ -141,6 +169,8 @@ private struct CopyLine: View {
                     .font(.callout)
                     .foregroundStyle(copy.action == "keep" ? .green : (copy.action == "remove" ? .primary : .orange))
             }
+            // VoiceOver reads the details as one line; the checkbox stays its own control.
+            .accessibilityElement(children: .combine)
         }
         .padding(10)
         .background(rowTint, in: RoundedRectangle(cornerRadius: 10))
@@ -149,6 +179,8 @@ private struct CopyLine: View {
     }
 
     private var kept: Bool { model.selections.keptCopies.contains(copy.id) }
+
+    private var fileName: String { (copy.path as NSString).lastPathComponent }
 
     private var badgeAction: String {
         if copy.action == "remove" && kept { return "keep" }
