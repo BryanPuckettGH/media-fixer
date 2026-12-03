@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<MediaContainer size="2" allowSync="0" title1="Plex Library">
+<Directory allowSync="1" art="/:/resources/movie-fanart.jpg" composite="/library/sections/4/composite/1732611234" filters="1" refreshing="0" thumb="/:/resources/movie.png" key="4" type="movie" title="Films" agent="tv.plex.agents.movie" scanner="Plex Movie" language="en-GB" uuid="e3d2c1b0-a9f8-4e7d-8c6b-5a4f3e2d1c0b" updatedAt="1731090000" createdAt="1602000000" scannedAt="1732611234" content="1" directory="1" contentChangedAt="918273" hidden="0">
+<Location id="7" path="D:\Media Library\Movies" />
+</Directory>
+<Directory allowSync="1" art="/:/resources/show-fanart.jpg" composite="/library/sections/5/composite/1732611300" filters="1" refreshing="1" thumb="/:/resources/show.png" key="5" type="show" title="TV Shows" agent="tv.plex.agents.series" scanner="Plex TV Series" language="en-GB" uuid="f4e3d2c1-b0a9-4f8e-9d7c-6b5a4f3e2d1c" updatedAt="1731090100" createdAt="1602000100" scannedAt="1732611300" content="1" directory="1" contentChangedAt="918300" hidden="0">
+<Location id="8" path="D:\Media Library\TV Shows" />
+</Directory>
+</MediaContainer>

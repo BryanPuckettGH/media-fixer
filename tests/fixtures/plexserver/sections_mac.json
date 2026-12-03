@@ -1,0 +1,93 @@
+{
+  "MediaContainer": {
+    "size": 3,
+    "allowSync": false,
+    "title1": "Plex Library",
+    "Directory": [
+      {
+        "allowSync": true,
+        "art": "/:/resources/movie-fanart.jpg",
+        "composite": "/library/sections/1/composite/1732611234",
+        "filters": true,
+        "refreshing": false,
+        "thumb": "/:/resources/movie.png",
+        "key": "1",
+        "type": "movie",
+        "title": "Movies",
+        "agent": "tv.plex.agents.movie",
+        "scanner": "Plex Movie",
+        "language": "en-US",
+        "uuid": "6c1f7c2e-1d55-4a9b-9a0e-2f4b8c3d7e61",
+        "updatedAt": 1731090000,
+        "createdAt": 1602000000,
+        "scannedAt": 1732611234,
+        "content": true,
+        "directory": true,
+        "contentChangedAt": 918273,
+        "hidden": 0,
+        "Location": [
+          {
+            "id": 1,
+            "path": "/Volumes/Media Drive/Media Library/Movies"
+          }
+        ]
+      },
+      {
+        "allowSync": true,
+        "art": "/:/resources/show-fanart.jpg",
+        "composite": "/library/sections/2/composite/1732611300",
+        "filters": true,
+        "refreshing": false,
+        "thumb": "/:/resources/show.png",
+        "key": "2",
+        "type": "show",
+        "title": "TV Shows",
+        "agent": "tv.plex.agents.series",
+        "scanner": "Plex TV Series",
+        "language": "en-US",
+        "uuid": "0a9e3b4c-77d2-4f1e-8c6b-5d4e3f2a1b0c",
+        "updatedAt": 1731090100,
+        "createdAt": 1602000100,
+        "scannedAt": 1732611300,
+        "content": true,
+        "directory": true,
+        "contentChangedAt": 918300,
+        "hidden": 0,
+        "Location": [
+          {
+            "id": 2,
+            "path": "/Volumes/Media Drive/Media Library/TV Shows"
+          }
+        ]
+      },
+      {
+        "allowSync": true,
+        "art": "/:/resources/artist-fanart.jpg",
+        "composite": "/library/sections/3/composite/1732600000",
+        "filters": true,
+        "refreshing": false,
+        "thumb": "/:/resources/artist.png",
+        "key": "3",
+        "type": "artist",
+        "title": "Music",
+        "agent": "tv.plex.agents.music",
+        "scanner": "Plex Music",
+        "language": "en-US",
+        "uuid": "b7c8d9e0-1f2a-4b3c-9d4e-5f6a7b8c9d0e",
+        "updatedAt": 1731000000,
+        "createdAt": 1602000200,
+        "scannedAt": 1732600000,
+        "content": true,
+        "directory": true,
+        "contentChangedAt": 900000,
+        "hidden": 0,
+        "Location": [
+          {
+            "id": 3,
+            "path": "/Users/plexuser/Music/Plex Music"
+          }
+        ]
+      }
+    ]
+  }
+}
