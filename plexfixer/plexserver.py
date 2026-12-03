@@ -17,7 +17,7 @@ XML answers from older servers are understood too):
 
 The server may see the library under a different path than this Mac does
 (``/Volumes/Media/Movies`` here,
-``D:\\Plex Media Storage\\Movies`` on a Windows server, ``/mnt/media/Movies`` on
+``D:\\Media\\Movies`` on a Windows server, ``/mnt/media/Movies`` on
 a NAS), so ``section_for_folder`` matches folders by the folder names they end
 with and translates a local folder into the server's own path for partial scans.
 
