@@ -196,7 +196,7 @@ struct ConfirmFixSheet: View {
         case .artwork:
             let a = m.missingArt.count.formatted()
             c.actions.append(plural(m.missingArt.count,
-                                    String(localized: "Download missing posters, backgrounds and logos for up to 1 movie into their folders (needs internet)"),
+                                    String(localized: "Download missing posters, backgrounds and logos for up to 1 movie into its folder (needs internet)"),
                                     String(localized: "Download missing posters, backgrounds and logos for up to \(a) movies into their folders (needs internet)")))
             c.leftAlone.append(String(localized: "Pictures you already have are never overwritten"))
             c.leftAlone.append(String(localized: "Nothing is moved or renamed"))

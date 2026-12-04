@@ -986,15 +986,15 @@ final class AppModel {
         lines.append(o.headline)
         if o.interrupted { lines.append(String(localized: "It was stopped early. Everything done so far is on the undo list.")) }
         if !o.failed.isEmpty {
-            lines.append(o.failed.count == 1 ? String(localized: "1 item was left where they were.")
+            lines.append(o.failed.count == 1 ? String(localized: "1 item was left where it was.")
                          : String(localized: "\(o.failed.count.formatted()) items were left where they were."))
         }
         if o.skipped > 0 {
-            lines.append(o.skipped == 1 ? String(localized: "1 item was left alone because they changed since the scan.")
+            lines.append(o.skipped == 1 ? String(localized: "1 item was left alone because it changed since the scan.")
                          : String(localized: "\(o.skipped.formatted()) items were left alone because they changed since the scan."))
         }
         if o.unsure > 0 {
-            lines.append(o.unsure == 1 ? String(localized: "1 movie kept their names because Media Fixer was not sure.")
+            lines.append(o.unsure == 1 ? String(localized: "1 movie kept its names because Media Fixer was not sure.")
                          : String(localized: "\(o.unsure.formatted()) movies kept their names because Media Fixer was not sure."))
         }
         if !exit.succeeded && !exit.interrupted {

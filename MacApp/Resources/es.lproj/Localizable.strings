@@ -103,11 +103,11 @@
 "Python was not found." = "No se encontró Python.";
 "Media Fixer is working on your library" = "Media Fixer está trabajando en tu biblioteca";
 "It was stopped early. Everything done so far is on the undo list." = "Se detuvo antes de terminar. Todo lo hecho hasta ahora está en la lista para deshacer.";
-"1 item was left where they were." = "1 elemento se quedó donde estaba.";
+"1 item was left where it was." = "1 elemento se quedó donde estaba.";
 "%@ items were left where they were." = "%@ elementos se quedaron donde estaban.";
-"1 item was left alone because they changed since the scan." = "1 elemento no se tocó porque cambió desde el escaneo.";
+"1 item was left alone because it changed since the scan." = "1 elemento no se tocó porque cambió desde el escaneo.";
 "%@ items were left alone because they changed since the scan." = "%@ elementos no se tocaron porque cambiaron desde el escaneo.";
-"1 movie kept their names because Media Fixer was not sure." = "1 película conservó su nombre porque Media Fixer no estaba seguro.";
+"1 movie kept its names because Media Fixer was not sure." = "1 película conservó su nombre porque Media Fixer no estaba seguro.";
 "%@ movies kept their names because Media Fixer was not sure." = "%@ películas conservaron sus nombres porque Media Fixer no estaba seguro.";
 "The engine stopped with code %@." = "El motor se detuvo con el código %@.";
 "This report has no web page." = "Este informe no tiene página web.";
@@ -146,7 +146,7 @@
 "No junk files, sample clips or leftover folders were found." = "No se encontraron archivos basura, muestras ni carpetas sobrantes.";
 "No matches" = "Sin resultados";
 "Nothing here matches “%@”." = "Nada aquí coincide con “%@”.";
-"1 hidden system file (.DS_Store and similar): left alone, your Mac makes them again anyway" = "1 archivo oculto del sistema (.DS_Store y similares): no se toca, tu Mac lo vuelve a crear de todos modos";
+"1 hidden system file (.DS_Store and similar): left alone, your Mac makes it again anyway" = "1 archivo oculto del sistema (.DS_Store y similares): no se toca, tu Mac lo vuelve a crear de todos modos";
 "%@ hidden system files (.DS_Store and similar): left alone, your Mac makes them again anyway" = "%@ archivos ocultos del sistema (.DS_Store y similares): no se tocan, tu Mac los vuelve a crear de todos modos";
 "Clean Up moves 1 item (%@) to the holding folder." = "Limpiar mueve 1 elemento (%@) a la carpeta de espera.";
 "Clean Up moves %@ items (%@) to the holding folder." = "Limpiar mueve %@ elementos (%@) a la carpeta de espera.";
@@ -241,6 +241,7 @@
 /* PlexFixerKit/EngineArgs+Nfo.swift */
 "Added 1 info file (.nfo)." = "Se agregó 1 archivo de información (.nfo).";
 "Added %@ info files (.nfo)." = "Se agregaron %@ archivos de información (.nfo).";
+"1 already had one. That file was not touched." = "1 ya tenía uno. Ese archivo no se tocó.";
 "%@ already had one. Those files were not touched." = "%@ ya tenían uno. Esos archivos no se tocaron.";
 "1 was left alone (no IMDb or TMDB id, not renamed yet, or not sure which movie it is)." = "1 no se tocó (no tiene ID de IMDb ni de TMDB, todavía no se renombró o no se sabe con seguridad qué película es).";
 "%@ were left alone (no IMDb or TMDB id, not renamed yet, or not sure which movie it is)." = "%@ no se tocaron (no tienen ID de IMDb ni de TMDB, todavía no se renombraron o no se sabe con seguridad qué película son).";
@@ -348,7 +349,7 @@
 "Junk, samples and leftovers; no renaming" = "Basura, muestras y restos; sin renombrar";
 "Duplicate copies; no renaming" = "Copias duplicadas; sin renombrar";
 "Duplicates and junk stay where they are; nothing is downloaded" = "Los duplicados y la basura se quedan donde están; no se descarga nada";
-"Download missing posters, backgrounds and logos for up to 1 movie into their folders (needs internet)" = "Descargar los pósteres, fondos y logos que faltan para hasta 1 película en su carpeta (necesita internet)";
+"Download missing posters, backgrounds and logos for up to 1 movie into its folder (needs internet)" = "Descargar los pósteres, fondos y logos que faltan para hasta 1 película en su carpeta (necesita internet)";
 "Download missing posters, backgrounds and logos for up to %@ movies into their folders (needs internet)" = "Descargar los pósteres, fondos y logos que faltan para hasta %@ películas en sus carpetas (necesita internet)";
 "Pictures you already have are never overwritten" = "Las imágenes que ya tienes nunca se reemplazan";
 "Nothing is moved or renamed" = "No se mueve ni se renombra nada";
@@ -1004,14 +1005,14 @@
 "check" = "revisar";
 "Nothing is copied or deleted." = "No se copia ni se borra nada.";
 "Shows are moved (renamed) on the same drive, nothing in the TV folder is overwritten, and you can put everything back." = "Las series se mueven (se renombran) dentro del mismo disco, no se reemplaza nada en la carpeta de TV, y puedes devolver todo a su lugar.";
-"1 item looks like TV, not movies. Plex shows them as broken movies." = "1 elemento parece de TV, no una película. Plex lo muestra como una película dañada.";
+"1 item looks like TV, not a movie. Plex shows it as a broken movie." = "1 elemento parece de TV, no una película. Plex lo muestra como una película dañada.";
 "%@ items look like TV, not movies. Plex shows them as broken movies." = "%@ elementos parecen de TV, no películas. Plex los muestra como películas dañadas.";
 "Move TV shows to your TV folder…" = "Mover las series a tu carpeta de TV…";
 /* MediaFixer/TVAttentionView.swift */
 "Scan a TV Shows folder to see this." = "Escanea una carpeta de series para ver esto.";
 "Nothing needs a look" = "Nada necesita revisión";
 "Every change in this plan is one Media Fixer is sure about." = "Media Fixer está seguro de cada cambio de este plan.";
-"1 item need a look" = "1 elemento necesita revisión";
+"1 item needs a look" = "1 elemento necesita revisión";
 "%@ items need a look" = "%@ elementos necesitan revisión";
 "Media Fixer never does these on its own. Tick the ones that are right; the rest stay as they are." = "Media Fixer nunca hace esto por su cuenta. Marca los que estén bien; el resto se queda como está.";
 "%@ approved" = "%@ aprobados";

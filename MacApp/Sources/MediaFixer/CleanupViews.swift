@@ -58,7 +58,7 @@ struct CleanupView: View {
                             DisclosureGroup(isExpanded: $showSystem) {
                                 ForEach(system) { CleanupLine(row: $0).tag($0.src) }
                             } label: {
-                                Label(system.count == 1 ? String(localized: "1 hidden system file (.DS_Store and similar): left alone, your Mac makes them again anyway")
+                                Label(system.count == 1 ? String(localized: "1 hidden system file (.DS_Store and similar): left alone, your Mac makes it again anyway")
                                       : String(localized: "\(system.count.formatted()) hidden system files (.DS_Store and similar): left alone, your Mac makes them again anyway"),
                                       systemImage: "eye.slash")
                                     .font(.callout)
