@@ -388,6 +388,16 @@ def _id_tag_in_name(name: str, prefer: Optional[str] = None) -> Optional[str]:
     return found[0] if found else None
 
 
+def _id_tag_syntax(name: str, tag: str) -> str:
+    """How a name writes the id tag `tag`: "braces" ("{imdb-tt...}") or "brackets"."""
+    kind, _dash, value = tag.partition("-")
+    for match in _OWN_ID_RE.finditer(name or ""):
+        found = ("imdb-" + match.group(1) if match.group(1) else "tmdb-" + match.group(2)).lower()
+        if found == tag:
+            return "braces" if match.group(0).startswith("{") else "brackets"
+    return "braces"
+
+
 def _clean_edition(title: str, edition: Optional[str], edition_text: Optional[str]) -> str:
     """The edition as it is written in a name ("" = none), at most EDITION_MAX_CHARS long."""
     clean = names.edition_label(edition, title)
@@ -409,10 +419,14 @@ def edition_file_suffix(title: str, edition: Optional[str], edition_text: Option
     return " - " + clean if clean else ""
 
 
-def id_tag_text(tag: Optional[str], target: str = "plex") -> str:
-    """An id tag ("imdb-tt0172495") as the target writes it, with a leading space ("" = none)."""
+def id_tag_text(tag: Optional[str], target: str = "plex", style: Optional[str] = None) -> str:
+    """An id tag ("imdb-tt0172495") as the target writes it, with a leading space ("" = none).
+
+    style ("braces" / "brackets") overrides the target's own: Kodi and generic names write
+    no id of their own, but keep one the user already had, in the syntax it was written in.
+    """
     clean = re.sub(r"[^A-Za-z0-9-]", "", tag or "")
-    style = _ID_STYLE.get(normalize_target(target))
+    style = style or _ID_STYLE.get(normalize_target(target))
     if not clean or style is None:
         return ""
     if style == "braces":
@@ -424,13 +438,14 @@ def id_tag_text(tag: Optional[str], target: str = "plex") -> str:
 def movie_folder_name(title: str, year: Optional[int], edition: Optional[str],
                       copy_number: Optional[int] = None, quality: Optional[str] = None,
                       id_tag: Optional[str] = None, edition_text: Optional[str] = None,
-                      target: str = "plex") -> str:
+                      target: str = "plex", id_style: Optional[str] = None) -> str:
     """Tidy movie folder name: "Title (Year)[ (N)][ {edition-X}][ {id}][ [quality]]".
 
     target says which media server reads the names (models.TARGETS). Plex and Infuse
     get the form above. Jellyfin and Emby write the id as "[imdbid-tt0172495]" /
     "[tmdbid-98]" and keep the edition out of the folder name (it goes at the end of
-    the file name, see edition_file_suffix). Kodi and generic write no id either.
+    the file name, see edition_file_suffix). Kodi and generic write no id either,
+    unless id_style ("braces" / "brackets") asks for one (see id_tag_text).
 
     The title is made safe for Mac/Windows/SMB with names.sanitize_component
     ("Top Gun: Maverick" -> "Top Gun - Maverick"). The edition is the short
@@ -451,7 +466,7 @@ def movie_folder_name(title: str, year: Optional[int], edition: Optional[str],
                      if normalize_target(target) in _EDITION_IN_FOLDER else "")
     if clean_edition:
         tail += " {edition-" + clean_edition + "}"
-    tail += id_tag_text(id_tag, target)
+    tail += id_tag_text(id_tag, target, id_style)
     clean_quality = re.sub(r"[\[\]{}]", "", quality or "").strip()
     if clean_quality:
         tail += " [" + names.sanitize_component(clean_quality) + "]"
@@ -690,6 +705,7 @@ class _Target:
     quality: Optional[str] = None           # best copy's quality tag ("4K HDR", "1080p" ...)
     copy_number: int = 1                    # " (2)" when the plain name was taken
     id_tag: Optional[str] = None            # "imdb-tt0123456" / "tmdb-123" for the folder name
+    id_style: Optional[str] = None          # how it is written ("braces" / "brackets")
     edition_text: Optional[str] = None      # the user's own spelling of the edition (from a name)
     shared: bool = False                    # one folder for several editions/versions (Jellyfin)
 
@@ -1240,17 +1256,27 @@ class _Planner:
             target = _Target(key, movies, first.title, first.year, first.edition)
             if getattr(self.settings, "quality_tags", True):
                 target.quality = _best_quality(m.unit for m in movies)
-            target.id_tag = self._id_tag_for(movies)
             target.edition_text = self._edition_as_written(target)
             for movie in movies:
                 movie.target = target
             self.targets.append(target)
-        if self._target in _ONE_FOLDER_TARGETS:
+        one_folder = self._target in _ONE_FOLDER_TARGETS
+        if one_folder:
             per_movie: Dict[str, int] = {}
             for target in self.targets:
                 per_movie[target.key[0]] = per_movie.get(target.key[0], 0) + 1
             for target in self.targets:
                 target.shared = per_movie[target.key[0]] > 1 or len(target.movies) > 1
+        # Jellyfin, Emby, Kodi: every edition of a movie shares one folder, so they get one
+        # id tag together; otherwise two editions could ask for two folder names and never
+        # settle in one.
+        id_groups: Dict[Tuple[str, ...], List[_Target]] = {}
+        for target in self.targets:
+            id_groups.setdefault((target.key[0],) if one_folder else target.key, []).append(target)
+        for group in id_groups.values():
+            tag, style = self._id_tag_for([m for t in group for m in t.movies])
+            for target in group:
+                target.id_tag, target.id_style = tag, style
         self._assign_collections()
 
     def _edition_as_written(self, target: _Target) -> Optional[str]:
@@ -1275,40 +1301,69 @@ class _Planner:
     def _target(self) -> str:
         return normalize_target(getattr(self.settings, "target", "plex"))
 
-    def _id_tag_for(self, movies: List[_Movie]) -> Optional[str]:
-        """The Plex id tag for the folder name ("imdb-tt0123456" / "tmdb-123"), or None.
+    def _id_tag_for(self, movies: List[_Movie]) -> Tuple[Optional[str], Optional[str]]:
+        """The id tag for the folder name ("imdb-tt0123456" / "tmdb-123") and how it is
+        written ("braces" / "brackets"), or (None, None).
+
+        movies are the copies that share the folder: one target, or for Jellyfin, Emby and
+        Kodi every edition and version of the movie.
 
         1. A valid tag already in a copy's own folder name stays, whatever
-           settings.id_tag says (a copy with no folder of its own, loose or in a
-           shared folder, gets its new folder named from its video, so the tag in
-           its video name counts). An imdb tag is never swapped for a tmdb one.
+           settings.id_tag says. A folder shared with other units counts as the copy's
+           own when it is the target's own folder (every unit in it is one of `movies`)
+           or, for Jellyfin, Emby and Kodi, when every unit in it is the same movie;
+           otherwise the tag in its video name counts (a copy with no folder of its own,
+           loose or in a shared folder, gets its new folder named from its video). An
+           imdb tag is never swapped for a tmdb one.
         2. Otherwise, only when settings.id_tag asks for "imdb" / "tmdb": a tag of
            any kind already in a copy's video name, else the identity's id of
            that kind (an "imdb" choice with only a TMDB id adds nothing).
+        Kodi and generic names carry no id of their own: only step 1 applies, and the
+        tag keeps the syntax it was written in (so a rescan still finds the id).
         When the movie info has another id of the kind that is kept, the tag
         stays and the copy gets a note.
         """
-        if _ID_STYLE.get(self._target) is None:
-            return None             # Kodi / generic names carry no id tag
+        own_style = _ID_STYLE.get(self._target)
         wanted = str(getattr(self.settings, "id_tag", "none") or "none").strip().lower()
-        if wanted not in ("imdb", "tmdb"):
+        if wanted not in ("imdb", "tmdb") or own_style is None:
             wanted = ""
         for movie in movies:
-            unit = movie.unit
-            own = bool(unit.folder_relpath) and not unit.shared_folder
-            tag = _id_tag_in_name(_base(unit.folder_relpath) if own else _video_stem(unit),
-                                  wanted or None)
-            if tag:
-                self._note_id_conflicts(movies, tag)
-                return tag
+            for name in self._id_tag_names(movie.unit, movies):
+                tag = _id_tag_in_name(name, wanted or None)
+                if tag:
+                    self._note_id_conflicts(movies, tag)
+                    return tag, own_style or _id_tag_syntax(name, tag)
         if not wanted:
-            return None
+            return None, None
         for movie in movies:
             tag = _id_tag_in_name(_video_stem(movie.unit), wanted)
             if tag:
                 self._note_id_conflicts(movies, tag)
-                return tag
-        return self._id_from_identities(movies, wanted)
+                return tag, own_style
+        return self._id_from_identities(movies, wanted), own_style
+
+    def _id_tag_names(self, unit: MovieUnit, movies: List[_Movie]) -> List[str]:
+        """Names whose id tag belongs to this copy (see _id_tag_for, step 1)."""
+        if not unit.folder_relpath:
+            return [_video_stem(unit)]
+        if not unit.shared_folder:
+            return [_base(unit.folder_relpath)]
+        if self._folder_is_theirs(unit.folder_relpath, movies):
+            return [_base(unit.folder_relpath), _video_stem(unit)]
+        return [_video_stem(unit)]
+
+    def _folder_is_theirs(self, folder: str, movies: List[_Movie]) -> bool:
+        """True when a shared folder holds only these copies (the target's own folder) or,
+        for Jellyfin, Emby and Kodi, only units of this one movie."""
+        key = _cf(folder)
+        inside = [u for u in self.units if u.folder_relpath and _cf(u.folder_relpath) == key]
+        ids = {m.unit.id for m in movies}
+        if all(u.id in ids for u in inside):
+            return True
+        if self._target not in _ONE_FOLDER_TARGETS:
+            return False
+        keys = {m.identity_key for m in movies}
+        return len(keys) == 1 and all(self._identity_key(u) in keys for u in inside)
 
     def _note_id_conflicts(self, movies: List[_Movie], tag: str) -> None:
         """Note on copies whose movie info has a different id of the same kind as the kept tag."""
@@ -1364,7 +1419,8 @@ class _Planner:
         return movie_folder_name(first.title, first.year, first.edition, copy_number,
                                  quality=None if target.shared else target.quality,
                                  id_tag=target.id_tag if with_id else file_id,
-                                 edition_text=target.edition_text, target=self._target)
+                                 edition_text=target.edition_text, target=self._target,
+                                 id_style=target.id_style)
 
     def _assign_collections(self) -> None:
         """Collections with enough different movies get a folder."""
@@ -1478,7 +1534,10 @@ class _Planner:
         """Names for every file of the copies that go into one target folder."""
         folder_name = _base(target.folder)
         versions = len(target.movies) > 1
-        file_id = None if versions else self._file_id_tag(target, target.movies[0])
+        # A shared folder (Jellyfin, Emby, Kodi editions) keeps the id in its own name only:
+        # an id in one edition's file name would make it a different movie on the next scan.
+        file_id = None if versions or target.shared else self._file_id_tag(
+            target, target.movies[0])
         if target.id_tag != file_id:
             # The id goes in the folder name; a file keeps only an id its own name already has.
             folder_name = self._target_name(target, target.copy_number, with_id=False,
