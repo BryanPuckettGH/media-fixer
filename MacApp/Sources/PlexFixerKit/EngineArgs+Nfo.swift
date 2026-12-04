@@ -65,7 +65,9 @@ public struct NfoRunSummary: Equatable, Sendable {
     public var lines: [String] {
         var out = [headline]
         if alreadyThere > 0 {
-            out.append(String(localized: "\(alreadyThere.formatted()) already had one. Those files were not touched."))
+            out.append(alreadyThere == 1
+                ? String(localized: "1 already had one. That file was not touched.")
+                : String(localized: "\(alreadyThere.formatted()) already had one. Those files were not touched."))
         }
         let alone = leftAlone + skippedFiles
         if alone > 0 {

@@ -103,11 +103,11 @@
 "Python was not found." = "Python was not found.";
 "Media Fixer is working on your library" = "Media Fixer is working on your library";
 "It was stopped early. Everything done so far is on the undo list." = "It was stopped early. Everything done so far is on the undo list.";
-"1 item was left where they were." = "1 item was left where they were.";
+"1 item was left where it was." = "1 item was left where it was.";
 "%@ items were left where they were." = "%@ items were left where they were.";
-"1 item was left alone because they changed since the scan." = "1 item was left alone because they changed since the scan.";
+"1 item was left alone because it changed since the scan." = "1 item was left alone because it changed since the scan.";
 "%@ items were left alone because they changed since the scan." = "%@ items were left alone because they changed since the scan.";
-"1 movie kept their names because Media Fixer was not sure." = "1 movie kept their names because Media Fixer was not sure.";
+"1 movie kept its names because Media Fixer was not sure." = "1 movie kept its names because Media Fixer was not sure.";
 "%@ movies kept their names because Media Fixer was not sure." = "%@ movies kept their names because Media Fixer was not sure.";
 "The engine stopped with code %@." = "The engine stopped with code %@.";
 "This report has no web page." = "This report has no web page.";
@@ -146,7 +146,7 @@
 "No junk files, sample clips or leftover folders were found." = "No junk files, sample clips or leftover folders were found.";
 "No matches" = "No matches";
 "Nothing here matches “%@”." = "Nothing here matches “%@”.";
-"1 hidden system file (.DS_Store and similar): left alone, your Mac makes them again anyway" = "1 hidden system file (.DS_Store and similar): left alone, your Mac makes them again anyway";
+"1 hidden system file (.DS_Store and similar): left alone, your Mac makes it again anyway" = "1 hidden system file (.DS_Store and similar): left alone, your Mac makes it again anyway";
 "%@ hidden system files (.DS_Store and similar): left alone, your Mac makes them again anyway" = "%@ hidden system files (.DS_Store and similar): left alone, your Mac makes them again anyway";
 "Clean Up moves 1 item (%@) to the holding folder." = "Clean Up moves 1 item (%@) to the holding folder.";
 "Clean Up moves %@ items (%@) to the holding folder." = "Clean Up moves %@ items (%@) to the holding folder.";
@@ -241,6 +241,7 @@
 /* PlexFixerKit/EngineArgs+Nfo.swift */
 "Added 1 info file (.nfo)." = "Added 1 info file (.nfo).";
 "Added %@ info files (.nfo)." = "Added %@ info files (.nfo).";
+"1 already had one. That file was not touched." = "1 already had one. That file was not touched.";
 "%@ already had one. Those files were not touched." = "%@ already had one. Those files were not touched.";
 "1 was left alone (no IMDb or TMDB id, not renamed yet, or not sure which movie it is)." = "1 was left alone (no IMDb or TMDB id, not renamed yet, or not sure which movie it is).";
 "%@ were left alone (no IMDb or TMDB id, not renamed yet, or not sure which movie it is)." = "%@ were left alone (no IMDb or TMDB id, not renamed yet, or not sure which movie it is).";
@@ -348,7 +349,7 @@
 "Junk, samples and leftovers; no renaming" = "Junk, samples and leftovers; no renaming";
 "Duplicate copies; no renaming" = "Duplicate copies; no renaming";
 "Duplicates and junk stay where they are; nothing is downloaded" = "Duplicates and junk stay where they are; nothing is downloaded";
-"Download missing posters, backgrounds and logos for up to 1 movie into their folders (needs internet)" = "Download missing posters, backgrounds and logos for up to 1 movie into their folders (needs internet)";
+"Download missing posters, backgrounds and logos for up to 1 movie into its folder (needs internet)" = "Download missing posters, backgrounds and logos for up to 1 movie into its folder (needs internet)";
 "Download missing posters, backgrounds and logos for up to %@ movies into their folders (needs internet)" = "Download missing posters, backgrounds and logos for up to %@ movies into their folders (needs internet)";
 "Pictures you already have are never overwritten" = "Pictures you already have are never overwritten";
 "Nothing is moved or renamed" = "Nothing is moved or renamed";
@@ -1004,14 +1005,14 @@
 "check" = "check";
 "Nothing is copied or deleted." = "Nothing is copied or deleted.";
 "Shows are moved (renamed) on the same drive, nothing in the TV folder is overwritten, and you can put everything back." = "Shows are moved (renamed) on the same drive, nothing in the TV folder is overwritten, and you can put everything back.";
-"1 item looks like TV, not movies. Plex shows them as broken movies." = "1 item looks like TV, not movies. Plex shows them as broken movies.";
+"1 item looks like TV, not a movie. Plex shows it as a broken movie." = "1 item looks like TV, not a movie. Plex shows it as a broken movie.";
 "%@ items look like TV, not movies. Plex shows them as broken movies." = "%@ items look like TV, not movies. Plex shows them as broken movies.";
 "Move TV shows to your TV folder…" = "Move TV shows to your TV folder…";
 /* MediaFixer/TVAttentionView.swift */
 "Scan a TV Shows folder to see this." = "Scan a TV Shows folder to see this.";
 "Nothing needs a look" = "Nothing needs a look";
 "Every change in this plan is one Media Fixer is sure about." = "Every change in this plan is one Media Fixer is sure about.";
-"1 item need a look" = "1 item need a look";
+"1 item needs a look" = "1 item needs a look";
 "%@ items need a look" = "%@ items need a look";
 "Media Fixer never does these on its own. Tick the ones that are right; the rest stay as they are." = "Media Fixer never does these on its own. Tick the ones that are right; the rest stay as they are.";
 "%@ approved" = "%@ approved";
