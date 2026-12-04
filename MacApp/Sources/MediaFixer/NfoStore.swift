@@ -28,7 +28,9 @@ final class NfoStore {
     /// Movies report, a Kodi / Jellyfin / Emby target, the library reachable and nothing running.
     func canWrite(_ model: AppModel) -> Bool {
         guard let report = model.report, report.type == .movies, report.libraryReachable,
-              model.paths != nil, !model.readOnly, !model.isBusy, !isRunning else { return false }
+              model.paths != nil, !model.readOnly, !model.isBusy, !isRunning,
+              // Not while "Add New Downloads" is open: it may scan or add at the same time.
+              model.intake == nil else { return false }
         return target(model) != nil
     }
 
@@ -67,6 +69,8 @@ final class NfoStore {
     func perform(_ model: AppModel, target: MediaTarget) async {
         guard canWrite(model), let report = model.report, let paths = model.paths else { return }
         isRunning = true
+        // The outcome sheet must not show an earlier run's media-server status.
+        model.mediaServer.beginRun()
         let job = Job(kind: .artwork, title: "Writing info files (.nfo)",
                       steps: ["Add .nfo files for \(target.title)"])
         model.job = job
@@ -98,8 +102,8 @@ final class NfoStore {
             symbol: exit.succeeded ? "checkmark.circle.fill" : "exclamationmark.triangle.fill",
             ok: exit.succeeded, lines: lines, runDir: exit.done?.runDir,
             logURL: exit.logURL, offerRescan: false))
-        // History & Undo reloads the next time it is shown.
-        model.historyState = .idle
+        // History & Undo is out of date (reloaded now when it is on screen).
+        model.historyChanged()
     }
 
     /// One engine run with its own log file in <home>/logs.

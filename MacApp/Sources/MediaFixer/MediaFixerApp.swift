@@ -274,7 +274,7 @@ struct AppCommands: Commands {
         CommandMenu("Library") {
             Button("Scan Again") { model.startScan() }
                 .keyboardShortcut("r")
-                .disabled(model.isBusy || model.report == nil || model.readOnly)
+                .disabled(model.isBusy || model.report == nil || model.readOnly || model.intake != nil)
             Divider()
             Button("Remove Duplicates…") { model.requestFix(.duplicates) }
                 .disabled(model.report?.type != .movies || model.readiness(for: .duplicates) != .ok)

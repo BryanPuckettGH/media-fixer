@@ -61,6 +61,11 @@ final class AppModel {
     @ObservationIgnored private var historyGeneration = 0
     /// Why the last scan inside a multi-step job did not finish (nil when it did).
     @ObservationIgnored private var lastScanProblem: String?
+    /// The running `history` engine run (stopped when the app quits).
+    @ObservationIgnored private var historyProcess: EngineProcess?
+    /// Move to Trash asked for while History was not loaded yet: these paths are
+    /// looked at again once it has loaded (nil = nothing waiting).
+    @ObservationIgnored private var trashAwaitingHistory: [String]?
 
     var recents: [RecentLibrary] = []
     private var activity: NSObjectProtocol?
@@ -144,7 +149,14 @@ final class AppModel {
         guard !isBusy else { toast = busyMessage; return }
         let library = (report?.type == .movies && !(report?.root ?? "").isEmpty) ? report?.root
             : (chosenType == .movies ? chosenFolder?.path : nil)
-        intake = IntakeStore(home: home, paths: paths, ffprobePath: ffprobePath, library: library, readOnly: readOnly)
+        let store = IntakeStore(home: home, paths: paths, ffprobePath: ffprobePath, library: library, readOnly: readOnly)
+        // A job started from the menu bar while the sheet is open (Scan Again, a fix, Write Info
+        // Files) or a TV split moving files: the sheet must not scan or add at the same time.
+        store.isBlocked = { [weak self] in
+            guard let self else { return false }
+            return self.job != nil || self.tools.isMovingFiles
+        }
+        intake = store
     }
 
     /// The intake sheet closed: drop its store (it refuses to stop while files move).
@@ -152,11 +164,20 @@ final class AppModel {
         guard let intake else { return }
         if intake.stopForClose() {
             // New movies were added to (or taken back out of) the library: the report is out of date.
-            if intake.phase == .finished, report != nil { reportIsStale = true; historyChanged() }
+            // changedLibrary stays set after "Look Again" and after an Add that partly failed,
+            // where the phase is no longer .finished.
+            if intake.changedLibrary {
+                if report != nil { reportIsStale = true }
+                historyChanged()
+                if let library = intake.changedLibraryFolder, !library.isEmpty {
+                    tellMediaServer(library: library, type: .movies)
+                }
+            }
             self.intake = nil
         }
     }
     let busyMessage = "Media Fixer is busy. Wait for it to finish, or press Stop."
+    let intakeOpenMessage = "Close Add New Downloads first."
 
     // MARK: - Choosing a library
 
@@ -237,6 +258,7 @@ final class AppModel {
             history = []
             historyState = .idle
             historyGeneration += 1
+            trashAwaitingHistory = nil
             // Rescan (and the Welcome screen) now mean this report's library.
             if !loaded.root.isEmpty {
                 chosenFolder = URL(fileURLWithPath: loaded.root)
@@ -279,6 +301,7 @@ final class AppModel {
         guard let library, !library.isEmpty else { chooseFolder(); return }
         guard !readOnly else { toast = "Scanning is switched off in this test mode."; return }
         guard !isBusy else { toast = busyMessage; return }
+        guard intake == nil else { toast = intakeOpenMessage; return }
         guard preflightOK() else { return }
         chosenFolder = URL(fileURLWithPath: library)
         chosenType = libType
@@ -348,12 +371,14 @@ final class AppModel {
 
     // MARK: - Fixing
 
-    enum FixReadiness: Equatable { case ok, noReport, readOnly, unreachable, busy, nothing }
+    enum FixReadiness: Equatable { case ok, noReport, readOnly, unreachable, busy, intakeOpen, nothing }
 
     func readiness(for kind: FixKind) -> FixReadiness {
         guard let report else { return .noReport }
         if readOnly { return .readOnly }
         if isBusy { return .busy }
+        // The "Add New Downloads" sheet may scan or add while it is open: one thing at a time.
+        if intake != nil { return .intakeOpen }
         if !report.libraryReachable { return .unreachable }
         if let m = report.movies {
             switch kind {
@@ -379,6 +404,7 @@ final class AppModel {
         case .readOnly: return "Fixing is switched off in this test mode."
         case .unreachable: return "The library folder can't be found right now. Is the drive connected?"
         case .busy: return "Media Fixer is busy. Wait for it to finish."
+        case .intakeOpen: return intakeOpenMessage
         case .nothing: return "There is nothing to do here."
         }
     }
@@ -438,7 +464,7 @@ final class AppModel {
 
     /// Runs the engine without --yes and shows what it would do.
     func showPreview(_ kind: FixKind) {
-        guard let report, let paths, !isBusy, !readOnly else { return }
+        guard let report, let paths, !isBusy, !readOnly, intake == nil else { return }
         _ = paths
         let job = Job(kind: .preview, title: "Working out exactly what will happen", steps: [])
         let args: [String]
@@ -481,7 +507,7 @@ final class AppModel {
 
     /// The user confirmed a fix in its sheet.
     func performFix(_ kind: FixKind) {
-        guard let report, !isBusy, !readOnly, report.libraryReachable else { return }
+        guard let report, !isBusy, !readOnly, report.libraryReachable, intake == nil else { return }
         activeSheet = nil
         if report.type == .tv {
             Task { await performTVApply(report) }
@@ -758,8 +784,9 @@ final class AppModel {
     // MARK: - History & undo
 
     /// After a run: the History list is out of date. Reload it now when it is on
-    /// screen, otherwise when History is next shown.
-    private func historyChanged() {
+    /// screen, otherwise when History is next shown. Also called by the library tools
+    /// (the TV split) and the info-file writer after their own runs.
+    func historyChanged() {
         if screen == .results && section == .history {
             loadHistory()
         } else {
@@ -783,10 +810,15 @@ final class AppModel {
         let reportID = report.id
         let root = report.root
         let proc = makeProcess(EngineArgs.history(library: root), label: "history", paths: paths)
+        // An older history run is not needed any more.
+        historyProcess?.terminate()
+        historyProcess = proc
         Task {
             let result = await Task.detached { proc.runCollecting(timeout: 60) }.value
+            if self.historyProcess === proc { self.historyProcess = nil }
             // Drop an answer for an older request or for another library.
             guard generation == self.historyGeneration, self.report?.id == reportID, self.report?.root == root else { return }
+            defer { self.continueTrashAfterHistory() }
             guard let exit = result.exit else {
                 self.historyState = .failed("Media Fixer could not read the history.")
                 return
@@ -869,6 +901,8 @@ final class AppModel {
 
     private func start(_ job: Job) {
         self.job = job
+        // The outcome sheet of this run must not show an earlier run's rescan or trash status.
+        mediaServer.beginRun()
         screen = .working
         activity = ProcessInfo.processInfo.beginActivity(options: [.idleSystemSleepDisabled, .userInitiated],
                                                          reason: "Media Fixer is working on your library")
@@ -912,11 +946,24 @@ final class AppModel {
     func stopForQuit() -> Bool {
         if tools.isMovingFiles { return false }
         if let intake, !intake.stopForClose() { return false }
-        guard let job else { return true }
-        if job.changesFiles { return false }
-        job.process?.interrupt(escalateAfter: 2)
-        _ = job.process?.waitForExit(timeout: 4)
+        if let job {
+            if job.changesFiles { return false }
+            job.process?.interrupt(escalateAfter: 2)
+            _ = job.process?.waitForExit(timeout: 4)
+        }
+        stopReadOnlyRunsForQuit()
         return true
+    }
+
+    /// Read-only engine runs that are not a Job (the missing-episodes check and the
+    /// History list) would keep running as orphaned python processes after quitting.
+    private func stopReadOnlyRunsForQuit() {
+        TVFeatureStore.shared.cancelMissingCheck(waitUpTo: 3)
+        if let proc = historyProcess {
+            proc.terminate()
+            _ = proc.waitForExit(timeout: 2)
+            historyProcess = nil
+        }
     }
 
     private func outcome(from exit: EngineExit, kind: RunOutcome.Kind) -> RunOutcome {
@@ -1022,9 +1069,12 @@ final class AppModel {
         if !canTouchFiles { return "The library folder can't be found right now." }
         if isBusy { return busyMessage }
         // After a fix the report's paths may point at different files.
-        if reportIsStale { return "Scan again first: the library changed since this report." }
+        if reportIsStale { return staleTrashMessage }
+        // A reopened report: a run in History (from this or an earlier session) is newer than its scan.
+        if hasRunsSinceScan { return staleTrashMessage }
         return nil
     }
+    let staleTrashMessage = "Scan again first: the library changed since this report." // Move to Trash
 
     var canTrash: Bool { trashUnavailableReason == nil }
 
@@ -1039,6 +1089,16 @@ final class AppModel {
     func requestTrash(_ relpaths: [String]) {
         if let why = trashUnavailableReason { toast = why; return }
         guard let root = report?.root, !root.isEmpty else { return }
+        // hasRunsSinceScan only knows the runs History has listed. On a freshly opened report
+        // History is not loaded yet: read it first, then look at this request again.
+        if historyState != .loaded {
+            trashAwaitingHistory = relpaths
+            toast = "Checking History first…"
+            if historyState != .loading { loadHistory() }
+            // loadHistory did not start (no Python, the drive is gone): answer now.
+            if historyState != .loading { continueTrashAfterHistory() }
+            return
+        }
         // Resolve now, and only to items strictly inside the library folder.
         var items: [(rel: String, url: URL)] = []
         var refused = 0
@@ -1060,18 +1120,63 @@ final class AppModel {
             toast = trashUnavailableReason ?? "The library changed. Nothing was moved to the Trash."
             return
         }
-        var done = 0, failed = 0
+        var done = 0, failed = 0, changed = 0
+        let index = report?.movies
         for (rel, url) in req.items {
             guard LibraryPath.resolveOnDisk(rel, root: req.root) == url else { failed += 1; continue }
+            // The videos must still be the ones the scan saw (same size and date).
+            if let index, Self.changedSinceScan(rel, root: req.root, index: index) { changed += 1; continue }
             do {
                 try FileManager.default.trashItem(at: url, resultingItemURL: nil)
                 trashed.insert(rel); done += 1
             } catch { failed += 1 }
         }
         if done > 0 { reportIsStale = true }
+        if changed > 0 {
+            toast = "Moved \(done) to the Trash; \(changed) changed since the scan and \(changed == 1 ? "was" : "were") left alone. Scan again first."
+            return
+        }
         toast = failed == 0
             ? "Moved \(done) item\(done == 1 ? "" : "s") to the Trash. Scan again to refresh the lists."
             : "Moved \(done) to the Trash; \(failed) could not be moved."
+    }
+
+    /// History has loaded (or failed) after a Move to Trash request was held back for it.
+    private func continueTrashAfterHistory() {
+        guard let rels = trashAwaitingHistory else { return }
+        trashAwaitingHistory = nil
+        if historyState == .loaded {
+            requestTrash(rels)
+        } else {
+            toast = "Move to Trash needs History, which could not be read. Scan again first."
+        }
+    }
+
+    /// True when a video the scan saw under `rel` (the file itself, or the videos of the
+    /// movie whose folder `rel` is) is gone or has a different size or date now.
+    /// Paths the scan does not know are left to the other checks.
+    nonisolated static func changedSinceScan(_ rel: String, root: String, index: LibraryIndex) -> Bool {
+        let scan = index.plan.scan
+        var expected: [FileEntry] = []
+        for u in scan.units {
+            if u.id == rel || (!u.folderRelpath.isEmpty && (u.folderRelpath == rel || u.folderRelpath.hasPrefix(rel + "/"))) {
+                expected.append(contentsOf: u.videos)
+                continue
+            }
+            for group in [u.videos, u.samples, u.extras, u.subtitles, u.artwork, u.nfos, u.junk, u.system, u.other] {
+                expected.append(contentsOf: group.filter { $0.relpath == rel })
+            }
+        }
+        expected.append(contentsOf: (scan.looseFiles + scan.partialDownloads).filter { $0.relpath == rel })
+        let rootURL = URL(fileURLWithPath: root)
+        for f in expected where !f.relpath.isEmpty {
+            let url = rootURL.appendingPathComponent(f.relpath)
+            guard let attrs = try? FileManager.default.attributesOfItem(atPath: url.path) else { return true }
+            if f.size >= 0, let size = (attrs[.size] as? NSNumber)?.int64Value, size != f.size { return true }
+            if f.mtime > 0, let date = attrs[.modificationDate] as? Date,
+               abs(date.timeIntervalSince1970 - f.mtime) > 2 { return true }
+        }
+        return false
     }
 
     func isTrashed(_ rel: String) -> Bool { trashed.contains(rel) }
