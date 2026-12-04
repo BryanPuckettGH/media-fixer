@@ -28,7 +28,9 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
+import sys
 import tempfile
 import threading
 from concurrent.futures import Future, ThreadPoolExecutor
@@ -41,6 +43,7 @@ __all__ = [
     "find_ffprobe", "compute_tier", "parse_ffprobe_json", "short_ffprobe_error",
     "probe_file", "cache_key", "ProbeCache", "probe_many",
     "ERR_NO_VIDEO", "ERR_NO_SIZE", "ERR_TIMEOUT", "ERR_CANNOT_RUN", "ERR_NOT_JSON",
+    "ERR_STOPPED", "stop_running_probes", "install_stop_signals",
 ]
 
 # Error texts (prefixes) that other modules may compare against.
@@ -49,6 +52,7 @@ ERR_NO_SIZE = "video stream has no picture size"
 ERR_TIMEOUT = "ffprobe timeout"
 ERR_CANNOT_RUN = "could not run ffprobe"
 ERR_NOT_JSON = "ffprobe output was not JSON"
+ERR_STOPPED = "ffprobe stopped"
 
 # Video "streams" that are really pictures (cover art inside mkv/mp4).
 _PICTURE_CODECS = {"mjpeg", "png", "bmp"}
@@ -349,25 +353,194 @@ def _run_kwargs() -> Dict[str, Any]:
     return {}
 
 
+# ---------------------------------------------------------------------------
+# The ffprobe programs running right now (so Stop can end them)
+# ---------------------------------------------------------------------------
+
+class _Run:
+    """One probe_many call. Once stopped, its worker threads start no new ffprobe."""
+    __slots__ = ("stopped",)
+
+    def __init__(self) -> None:
+        self.stopped = False
+
+
+_LOCAL = threading.local()                  # .run: the probe_many a worker thread works for
+
+
+def _join_run(run: _Run) -> None:           # ThreadPoolExecutor initializer
+    _LOCAL.run = run
+
+
+class _Children:
+    """Every ffprobe probe_file has started and not yet collected.
+
+    Each runs in its own process group (POSIX), so killing it also ends anything it
+    started. stop_running_probes() also marks every probe_many running now as stopped,
+    so a worker that had just taken a file off the queue cannot start a new ffprobe
+    after the others were killed. (A probe_file call of its own, outside probe_many,
+    is not held back.)
+    """
+
+    def __init__(self) -> None:
+        self.lock = threading.RLock()       # RLock: a signal handler may call in on the same thread
+        self.procs: "set[subprocess.Popen]" = set()
+        self.runs: "set[_Run]" = set()
+
+    def start(self, cmd: List[str]) -> Optional["subprocess.Popen"]:
+        """Popen `cmd` and remember it; None when its probe_many was stopped."""
+        run = getattr(_LOCAL, "run", None)
+        with self.lock:
+            if run is not None and run.stopped:
+                return None
+            kwargs = _run_kwargs()
+            if os.name != "nt":
+                kwargs["start_new_session"] = True   # its own process group: killpg ends it all
+            proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                    stderr=subprocess.PIPE, **kwargs)
+            self.procs.add(proc)
+            return proc
+
+    def forget(self, proc: "subprocess.Popen") -> None:
+        with self.lock:
+            self.procs.discard(proc)
+
+    def stopped(self) -> bool:
+        run = getattr(_LOCAL, "run", None)
+        return run is not None and run.stopped
+
+    def kill_all(self) -> int:
+        with self.lock:
+            for run in self.runs:
+                run.stopped = True
+            procs = list(self.procs)
+        for proc in procs:
+            _kill_tree(proc)
+        return len(procs)
+
+
+_CHILDREN = _Children()
+
+
+def _kill_tree(proc: "subprocess.Popen") -> None:
+    """End one ffprobe and anything it started (its process group). Never raises."""
+    if proc.poll() is not None:
+        return
+    if os.name != "nt":
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)   # pgid == pid (start_new_session)
+            return
+        except (OSError, AttributeError):
+            pass
+    try:
+        proc.kill()
+    except OSError:
+        pass
+
+
+def stop_running_probes() -> int:
+    """Kill every ffprobe that probe_file is running right now (and what they started); the
+    probe_many calls running now start no new one. Returns how many were running.
+
+    Safe to call from a signal handler or any thread; probe_file then returns a
+    "stopped" result for those files at once. Other tools that run probe_many
+    (intake, TV) call this when they are told to stop.
+    """
+    return _CHILDREN.kill_all()
+
+
+def running_probe_count() -> int:
+    """How many ffprobe programs are running right now (for tests and diagnostics)."""
+    with _CHILDREN.lock:
+        return sum(1 for p in _CHILDREN.procs if p.poll() is None)
+
+
+def install_stop_signals(hard_stop_on_second: bool = True,
+                         exit_code: int = 130) -> Callable[[], None]:
+    """Make SIGTERM (how an app stops a helper) end a scan cleanly, with no ffprobe left behind.
+
+    The first SIGTERM kills the running ffprobe programs and then does what Ctrl-C does
+    (calls the SIGINT handler: a stop flag, or KeyboardInterrupt). With
+    hard_stop_on_second, a second SIGTERM kills them again and ends the process at once
+    (os._exit(exit_code)): only for commands that change nothing, never in the middle of
+    moves. Main thread only (elsewhere it does nothing). Returns a function that puts
+    the old handler back.
+    """
+    if threading.current_thread() is not threading.main_thread() or \
+            not hasattr(signal, "SIGTERM"):
+        return lambda: None
+    count = [0]
+
+    def handler(signum: int, frame: Any) -> None:  # noqa: ARG001
+        count[0] += 1
+        stop_running_probes()
+        if hard_stop_on_second and count[0] > 1:
+            try:
+                sys.stderr.write("\nStopped at once.\n")
+                sys.stderr.flush()
+            except Exception:  # noqa: BLE001 - nothing may stop the hard stop
+                pass
+            os._exit(exit_code)
+        current = signal.getsignal(signal.SIGINT)
+        if callable(current):
+            current(signal.SIGINT, frame)   # a stop flag, or KeyboardInterrupt
+        else:
+            raise KeyboardInterrupt
+    try:
+        old = signal.signal(signal.SIGTERM, handler)
+    except (OSError, ValueError):
+        return lambda: None
+
+    def restore() -> None:
+        try:
+            signal.signal(signal.SIGTERM, old)
+        except (OSError, ValueError, TypeError):
+            pass
+    return restore
+
+
 def probe_file(abs_path: str, ffprobe: str, timeout_s: float = 60,
                file_size: Optional[int] = None) -> ProbeInfo:
-    """Run ffprobe on one file and read the result. Never raises (except Ctrl-C)."""
+    """Run ffprobe on one file and read the result. Never raises (except Ctrl-C).
+
+    The ffprobe is registered while it runs, so stop_running_probes() can end it."""
     target = abs_path
     if target.startswith("-"):           # never let a file name look like an option
         target = os.path.join(".", target)
     cmd = [ffprobe, "-v", "error", "-print_format", "json", "-show_format", "-show_streams", target]
     timeout = timeout_s if timeout_s and timeout_s > 0 else None
     try:
-        proc = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True,
-                              timeout=timeout, **_run_kwargs())
-    except subprocess.TimeoutExpired:
-        return ProbeInfo(ok=False, error=f"{ERR_TIMEOUT}: no answer after {timeout_s:g} s")
+        proc = _CHILDREN.start(cmd)
     except (OSError, ValueError) as exc:
         reason = getattr(exc, "strerror", None) or type(exc).__name__
         return ProbeInfo(ok=False, error=f"{ERR_CANNOT_RUN}: {reason}")
     except Exception as exc:  # pragma: no cover - defensive
         return ProbeInfo(ok=False, error=f"{ERR_CANNOT_RUN}: {type(exc).__name__}")
-    return _result_from_output(proc.returncode, proc.stdout, proc.stderr, target, file_size)
+    if proc is None:
+        return ProbeInfo(ok=False, error=f"{ERR_STOPPED}: the scan was stopped")
+    try:
+        try:
+            stdout, stderr = proc.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            _kill_tree(proc)
+            try:
+                proc.communicate(timeout=5)
+            except Exception:  # noqa: BLE001 - it was killed; do not wait for ever
+                pass
+            return ProbeInfo(ok=False, error=f"{ERR_TIMEOUT}: no answer after {timeout_s:g} s")
+        except BaseException:
+            _kill_tree(proc)
+            raise
+    except (OSError, ValueError) as exc:
+        reason = getattr(exc, "strerror", None) or type(exc).__name__
+        return ProbeInfo(ok=False, error=f"{ERR_CANNOT_RUN}: {reason}")
+    except Exception as exc:  # pragma: no cover - defensive
+        return ProbeInfo(ok=False, error=f"{ERR_CANNOT_RUN}: {type(exc).__name__}")
+    finally:
+        _CHILDREN.forget(proc)
+    if _CHILDREN.stopped() and proc.returncode is not None and proc.returncode < 0:
+        return ProbeInfo(ok=False, error=f"{ERR_STOPPED}: the scan was stopped")
+    return _result_from_output(proc.returncode, stdout, stderr, target, file_size)
 
 
 def _result_from_output(returncode: int, stdout: bytes, stderr: bytes, target: str,
@@ -408,7 +581,8 @@ def _is_cacheable(info: ProbeInfo) -> bool:
     if info.ok:
         return True
     err = info.error or ""
-    return not (err.startswith(ERR_TIMEOUT) or err.startswith(ERR_CANNOT_RUN))
+    return not (err.startswith(ERR_TIMEOUT) or err.startswith(ERR_CANNOT_RUN)
+                or err.startswith(ERR_STOPPED))
 
 
 _PROBE_FIELDS = {f.name for f in dataclasses.fields(ProbeInfo)}
@@ -558,7 +732,11 @@ def probe_many(jobs: List[Tuple[str, int, float]], ffprobe: str, workers: int = 
         else:
             pending_paths.append(path)
 
-    executor = ThreadPoolExecutor(max_workers=max(1, int(workers or 1)), thread_name_prefix="ffprobe")
+    run = _Run()
+    with _CHILDREN.lock:
+        _CHILDREN.runs.add(run)
+    executor = ThreadPoolExecutor(max_workers=max(1, int(workers or 1)), thread_name_prefix="ffprobe",
+                                  initializer=_join_run, initargs=(run,))
     finished_cleanly = False
     try:
         futures = {executor.submit(probe_file, p, ffprobe, timeout_s, unique[p][0]): p
@@ -580,7 +758,14 @@ def probe_many(jobs: List[Tuple[str, int, float]], ffprobe: str, workers: int = 
                 progress(done, total)
         finished_cleanly = True
     finally:
+        if not finished_cleanly:
+            # Ctrl-C / Stop: end the ffprobe programs first. Otherwise each worker thread
+            # waits for its ffprobe (minutes on slow storage), Python waits for the
+            # threads at exit, and a hard stop then leaves the ffprobes running on their own.
+            stop_running_probes()
         executor.shutdown(wait=finished_cleanly, cancel_futures=not finished_cleanly)
+        with _CHILDREN.lock:
+            _CHILDREN.runs.discard(run)       # stays stopped for any worker still finishing
         if cache is not None and cache.dirty:
             cache.save()
     return {p: results[p] for p in order if p in results}

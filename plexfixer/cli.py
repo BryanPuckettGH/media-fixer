@@ -1306,10 +1306,9 @@ def run_apply_command(args: argparse.Namespace, details: Optional[Dict[str, Any]
                                         details=details,
                                         progress=_progress_fn("apply", "Moving items to the "
                                                                        "holding folder"))
-        if os.path.isfile(os.path.join(args.run, TV_JOURNAL_NAME)):
-            raise apply_mod.ApplyError(
-                "This folder is from a TV shows run. Undo it with:\n  python3 -m plexfixer.tv "
-                "undo \"{}\"{}".format(args.run, " --yes" if args.yes else ""))
+        other = _other_run_kind(args.run)
+        if other is not None:
+            return _undo_other_kind(other, args, json_mode, details)
         _EVENTS.phase("undo", "Checking the undo list")
         return apply_mod.undo_run(args.run, yes=args.yes, library=args.library, out=out,
                                   details=details,
@@ -1328,6 +1327,50 @@ def run_apply_command(args: argparse.Namespace, details: Optional[Dict[str, Any]
         if os.environ.get(DEBUG_ENV):
             traceback.print_exc()
         return code
+
+
+# `plexfixer undo` of a run that another part of Plex Fixer made: the module that made it
+# puts it back (kind -> module). Clean-up and tidy-up runs are undone above.
+_UNDO_MODULES = {"tv": "plexfixer.tv", "artwork": "plexfixer.artwork",
+                 "split": "plexfixer.split", "intake": "plexfixer.intake",
+                 "nfo": "plexfixer.nfo_write"}
+
+
+def _other_run_kind(run: str) -> Optional[str]:
+    """The kind of run ("tv", "artwork", "split", "intake", "nfo") whose undo list is in the
+    run folder `run` (or is `run` itself), when it is not a clean-up run; else None."""
+    if os.path.isfile(run):
+        name = os.path.basename(run)
+        return next((kind for kind, journal, _ in _RUN_KINDS
+                     if journal == name and kind in _UNDO_MODULES), None)
+    if not os.path.isdir(run):
+        return None
+    if os.path.isfile(os.path.join(run, "plex-fixer-undo.jsonl")):
+        return None                                   # a clean-up run: undone here
+    return next((kind for kind, journal, _ in _RUN_KINDS
+                 if kind in _UNDO_MODULES and os.path.isfile(os.path.join(run, journal))), None)
+
+
+def _undo_other_kind(kind: str, args: argparse.Namespace, json_mode: bool,
+                     details: Dict[str, Any]) -> int:
+    """Undo a TV / artwork / TV split / intake / info files run with the module that made it.
+
+    With --json-progress only the command to use is given (the Mac app runs that module
+    itself, and two "done" events on one line of output would confuse it)."""
+    module = _UNDO_MODULES[kind]
+    library = getattr(args, "library", None) if kind == "tv" else None
+    argv = ["undo", args.run] + (["--library", library] if library else []) \
+        + (["--yes"] if args.yes else [])
+    if json_mode:
+        what = _RUN_LABELS.get(kind, kind)
+        line = 'python3 -m {} undo "{}"{}{}'.format(
+            module, args.run, ' --library "{}"'.format(library) if library else "",
+            " --yes" if args.yes else "")
+        raise UsageError("This folder is from {} {} run. Undo it with:\n  {}".format(
+            "an" if what[:1] in "aeiou" else "a", what, line))
+    code = importlib.import_module("plexfixer.tv.cli" if kind == "tv" else module).main(argv)
+    details["finished"] = True
+    return int(code or 0)
 
 
 # ---------------------------------------------------------------------------
@@ -1355,18 +1398,32 @@ def _int(value: Any) -> int:
     return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
+def _undo_state(items: int, put_back: int, unfinished: int = 0) -> Dict[str, Any]:
+    """"undone" / "undone_items" / "nothing_to_undo" for a run's history entry.
+
+    A run that changed nothing (no item, and no step left half-way that undo would
+    have to check on the drive) has nothing to undo: it reads as undone, so it never
+    stands in the way of undoing the runs before it (newest first)."""
+    empty = items == 0 and unfinished == 0
+    return {"undone": empty or (items > 0 and put_back >= items), "undone_items": put_back,
+            "nothing_to_undo": empty}
+
+
 def _cleanup_run(run_dir: str, journal_path: str) -> Dict[str, Any]:
     from . import apply as apply_mod
     journal = apply_mod.read_journal(journal_path)
     items = [r for r in journal.moves if r.get("action") != "copy" and not r.get("pending")]
     copies = [r for r in journal.moves if r.get("action") == "copy" and not r.get("pending")]
     put_back = sum(1 for r in items if r.get("i") in journal.undone)
-    return {"created_at": journal.header.get("created_at") or "",
-            "library": journal.header.get("library") or "",
-            "plan": journal.header.get("plan") or "",
-            "items": len(items), "bytes": sum(_int(r.get("size")) for r in items),
-            "undone": bool(items) and put_back == len(items), "undone_items": put_back,
-            "subtitle_copies": len(copies)}
+    # a move whose "move" line is missing (the run was cut off) may still have happened
+    unfinished = sum(1 for r in journal.moves if r.get("pending")
+                     and r.get("i") not in journal.undone) + len(copies)
+    return dict({"created_at": journal.header.get("created_at") or "",
+                 "library": journal.header.get("library") or "",
+                 "plan": journal.header.get("plan") or "",
+                 "items": len(items), "bytes": sum(_int(r.get("size")) for r in items),
+                 "subtitle_copies": len(copies)},
+                **_undo_state(len(items), put_back, unfinished))
 
 
 def _tidy_run(run_dir: str, journal_path: str) -> Dict[str, Any]:
@@ -1392,7 +1449,8 @@ def _tidy_run(run_dir: str, journal_path: str) -> Dict[str, Any]:
             "library": journal.header.get("library") or "",
             "plan": journal.header.get("plan") or "",
             "items": len(renamed) + len(parked), "bytes": sum(_int(e.get("size")) for e in parked),
-            "undone": bool(relevant) and put_back == len(relevant), "undone_items": put_back,
+            "undone": not relevant or put_back == len(relevant), "undone_items": put_back,
+            "nothing_to_undo": not relevant,
             "movies": len({e.get("unit") for e in renamed}), "renamed": len(renamed),
             "parked": len(parked)}
 
@@ -1437,13 +1495,17 @@ def _tv_run(run_dir: str, journal_path: str) -> Dict[str, Any]:
             if (r.get("action") or r.get("op")) in ("to_holding", "park") or r.get("hold_rel")]
     size = header.get("bytes")
     put_back = len(set(items) & undone)
-    return {"created_at": header.get("created_at") or "",
-            "library": header.get("library") or header.get("root") or "",
-            "plan": header.get("plan") or "",
-            "items": len(items),
-            "bytes": _int(size) if _int(size) else sum(_int(r.get("size", r.get("size_bytes")))
-                                                         for r in held),
-            "undone": bool(items) and put_back == len(items), "undone_items": put_back}
+    unfinished = sum(1 for i, r in intents.items()
+                     if i not in finished and i not in abandoned and i not in undone
+                     and (r.get("action") or r.get("op")) not in _FOLDER_ACTIONS)
+    return dict({"created_at": header.get("created_at") or "",
+                 "library": header.get("library") or header.get("root") or "",
+                 "plan": header.get("plan") or "",
+                 "items": len(items),
+                 "bytes": _int(size) if _int(size) else sum(_int(r.get("size",
+                                                                         r.get("size_bytes")))
+                                                              for r in held)},
+                **_undo_state(len(items), put_back, unfinished))
 
 
 def _artwork_run(run_dir: str, journal_path: str) -> Dict[str, Any]:
@@ -1477,12 +1539,14 @@ def _artwork_run(run_dir: str, journal_path: str) -> Dict[str, Any]:
                 undone.add(i)
     items = {i: r for i, r in created.items() if i not in abandoned}
     put_back = len(set(items) & undone)
-    return {"created_at": header.get("created_at") or "",
-            "library": header.get("library") or header.get("root") or "",
-            "plan": header.get("plan") or "",
-            "items": len(items),
-            "bytes": sum(_int(r.get("size")) for r in items.values()),
-            "undone": bool(items) and put_back == len(items), "undone_items": put_back}
+    unfinished = sum(1 for i in intents
+                     if i not in created and i not in abandoned and i not in undone)
+    return dict({"created_at": header.get("created_at") or "",
+                 "library": header.get("library") or header.get("root") or "",
+                 "plan": header.get("plan") or "",
+                 "items": len(items),
+                 "bytes": sum(_int(r.get("size")) for r in items.values())},
+                **_undo_state(len(items), put_back, unfinished))
 
 
 def _split_run(run_dir: str, journal_path: str) -> Dict[str, Any]:
@@ -1524,7 +1588,7 @@ def _split_run(run_dir: str, journal_path: str) -> Dict[str, Any]:
             "items": len(items),
             "shows": len({r.get("item") or r.get("src") for r in items.values()}),
             "bytes": sum(_int(r.get("size")) for r in items.values()),
-            "undone": bool(items) and put_back == len(items), "undone_items": put_back}
+            **_undo_state(len(items), put_back)}
 
 
 def _intake_run(run_dir: str, journal_path: str) -> Dict[str, Any]:
@@ -1562,14 +1626,18 @@ def _intake_run(run_dir: str, journal_path: str) -> Dict[str, Any]:
              if i in done and i not in abandoned and (r.get("action") or "move") == "move"
              and r.get("src") and r.get("dst")}
     put_back = len(set(items) & undone)
-    return {"created_at": header.get("created_at") or "",
-            "library": header.get("library") or "",
-            "plan": header.get("plan") or "",
-            "inbox": header.get("inbox") or "",
-            "items": len(items),
-            "movies": len({r.get("item") or r.get("dst") for r in items.values()}),
-            "bytes": sum(_int(r.get("size")) for r in items.values()),
-            "undone": bool(items) and put_back == len(items), "undone_items": put_back}
+    # a step without its "done" line (the run was cut off) may still have happened
+    unfinished = sum(1 for i, r in intents.items()
+                     if i not in done and i not in abandoned and i not in undone
+                     and (r.get("action") or "move") not in _FOLDER_ACTIONS)
+    return dict({"created_at": header.get("created_at") or "",
+                 "library": header.get("library") or "",
+                 "plan": header.get("plan") or "",
+                 "inbox": header.get("inbox") or "",
+                 "items": len(items),
+                 "movies": len({r.get("item") or r.get("dst") for r in items.values()}),
+                 "bytes": sum(_int(r.get("size")) for r in items.values())},
+                **_undo_state(len(items), put_back, unfinished))
 
 
 def _nfo_run(run_dir: str, journal_path: str) -> Dict[str, Any]:
@@ -1601,7 +1669,8 @@ def collect_runs(holding: str, library: Optional[str] = None) -> List[Dict[str, 
     | "nfo", "created_at", "items",
     "bytes", "undone", "journal", ...}. "undone" is True when undo already put
     back every item the run moved (undo notes each one in the undo list);
-    "undone_items" says how many it put back so far. Runs of other movie
+    "undone_items" says how many it put back so far. A run that changed nothing
+    has "nothing_to_undo": True and reads as undone. Runs of other movie
     folders sharing the holding folder are left out (compared by folder name,
     which also works after the drive was renamed).
     """
@@ -1655,7 +1724,8 @@ def print_history(library: str, holding: str, runs: Sequence[Dict[str, Any]]) ->
         what = "{:,} items".format(run.get("items", 0))
         if run.get("bytes"):
             what += " ({})".format(human_size(int(run["bytes"])))
-        state = "put back" if run.get("undone") else (
+        state = "nothing to undo" if run.get("nothing_to_undo") else \
+            "put back" if run.get("undone") else (
             "partly put back" if run.get("undone_items") else "not undone")
         line = "  {}  {:<10} {:<22} {:<16} {}".format(when, labels.get(run["kind"], run["kind"]),
                                                    what, state, run["name"])
@@ -1748,30 +1818,14 @@ def _run(args_list: List[str], details: Dict[str, Any]) -> int:
         return code
 
 
-def _sigterm_like_ctrl_c() -> Callable[[], None]:
-    """While --json-progress runs, SIGTERM (how an app usually stops a helper) does what
-    Ctrl-C does: stop between two moves. Returns a function that undoes this."""
-    if threading.current_thread() is not threading.main_thread() or \
-            not hasattr(signal, "SIGTERM"):
-        return lambda: None
-
-    def handler(signum: int, frame: Any) -> None:  # noqa: ARG001
-        current = signal.getsignal(signal.SIGINT)
-        if callable(current):
-            current(signal.SIGINT, frame)   # the moves' stop flag, or KeyboardInterrupt
-        else:
-            raise KeyboardInterrupt
-    try:
-        old = signal.signal(signal.SIGTERM, handler)
-    except (OSError, ValueError):
-        return lambda: None
-
-    def restore() -> None:
-        try:
-            signal.signal(signal.SIGTERM, old)
-        except (OSError, ValueError, TypeError):
-            pass
-    return restore
+def _sigterm_like_ctrl_c(command: Optional[str] = None) -> Callable[[], None]:
+    """SIGTERM (how an app usually stops a helper) does what Ctrl-C does: stop between two
+    moves, or stop a scan. Any ffprobe still running is killed at once, so none is left
+    behind. For a command that changes nothing (a scan), a second SIGTERM ("Stop Now")
+    ends the process at once. Returns a function that undoes this."""
+    changes_files = command in ("apply", "tidy", "undo")
+    return probe_mod.install_stop_signals(hard_stop_on_second=not changes_files,
+                                          exit_code=EXIT_INTERRUPTED)
 
 
 def _run_with_events(args_list: List[str]) -> int:
@@ -1782,7 +1836,7 @@ def _run_with_events(args_list: List[str]) -> int:
     saved = _EVENTS
     details: Dict[str, Any] = {}
     _EVENTS = emitter
-    restore = _sigterm_like_ctrl_c()
+    restore = _sigterm_like_ctrl_c(_guess_command(args_list))
     code = EXIT_ERROR
     try:
         with contextlib.redirect_stdout(sys.stderr):
@@ -1816,7 +1870,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     args_list = list(sys.argv[1:] if argv is None else argv)
     if JSON_PROGRESS_FLAG in args_list:
         return _run_with_events(args_list)
-    return _run(args_list, {})
+    restore = _sigterm_like_ctrl_c(_guess_command(args_list))
+    try:
+        return _run(args_list, {})
+    finally:
+        restore()
 
 
 if __name__ == "__main__":  # pragma: no cover
