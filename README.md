@@ -34,8 +34,8 @@ your files can be undone.
 New in 2.1: **Add New Downloads** files finished downloads into your library with the same tidy
 names, Media Fixer can **ask your media server to rescan** after each fix, and there are **Library
 Stats**, a **check for damaged videos**, **Missing Episodes** for TV, **info files (.nfo)** for
-Kodi, Jellyfin and Emby, an **update check**, and smaller downloads for each kind of Mac. See the
-[changelog](CHANGELOG.md).
+Kodi, Jellyfin and Emby, an **update check**, and a smaller download made for your Mac's chip. See
+the [changelog](CHANGELOG.md).
 
 Made by Bryan at South Florida Media.
 
@@ -65,8 +65,10 @@ get the disk image for your Mac's chip:
 | Intel | `Media-Fixer-x86_64.dmg` | about 40 MB |
 | Not sure | `Media-Fixer.dmg` (works on both) | about 68 MB |
 
-Open it and **drag Media Fixer onto Applications
-before you open it**. Opened straight from the disk image or from Downloads, macOS runs it from a
+To check, choose **Apple menu > About This Mac**: a Mac with Apple silicon lists a **Chip** (such
+as Apple M2), an Intel Mac lists a **Processor**.
+
+Open the disk image and **drag Media Fixer onto Applications before you open it**. Opened straight from the disk image or from Downloads, macOS runs it from a
 hidden temporary copy (App Translocation), and it may ask for the same permissions again and again.
 
 ### Opening it the first time
@@ -178,8 +180,8 @@ from measuring the video. Your media server ignores it, and you can turn it off.
 
 | | |
 | --- | --- |
-| **Add New Downloads** | **File > Add New Downloads…** or the Welcome screen. Pick your downloads folder: finished movie downloads get the names a tidy-up would give them and go into your movie library (moved on the same drive; on another drive copied, checked, and the originals put in the holding folder there). Preview first, tick what to add, undo from **History & Undo**. Movies only; unfinished downloads and samples stay where they are. |
-| **Media server rescan** | Settings > General > **Media server**: set up Plex, Jellyfin, Emby or Kodi (off until you turn it on). After each fix Media Fixer asks it to rescan, or press the button in the window that shows the result. With Plex you can then **Empty Trash in Plex**, after a warning. The token or API key is kept in your Keychain. |
+| **Add New Downloads** | **File > Add New Downloads…** or the Welcome screen. Pick your downloads folder: finished movie downloads get the same tidy names and go into your movie library. From the same drive they are moved; from another drive they are copied and checked first, and the originals go to the holding folder on that drive. You see a preview first, tick what to add, and can undo it in **History & Undo**. Movies only; unfinished downloads and sample clips stay where they are. |
+| **Media server rescan** | Settings > General > **Media server**: set up Plex, Jellyfin, Emby or Kodi (off until you turn it on). After each fix Media Fixer asks it to rescan, or you press the button in the window that shows the result. With Plex you can then **Empty Trash in Plex**, after a warning. The Plex token, Jellyfin or Emby API key, or Kodi password is kept in your Keychain. |
 | **Info files (.nfo)** | **File > Write Info Files (.nfo)…** for Kodi, Jellyfin and Emby (Plex doesn't use them). Writes an `.nfo` with the movie's IMDb or TMDB ID next to tidied movies. New files only, never overwrites one, undoable. |
 | **Library Stats** | How many movies and hours you have, video and sound formats, HDR, movies by decade, the biggest files, space hogs and movies worth upgrading, plus a few highlights. Read-only. |
 | **Damaged videos** | **Check for Damaged Videos** (Quality) plays a few seconds from the start, middle and end of every movie to find broken or incomplete downloads. Read-only. Needs ffmpeg (`brew install ffmpeg`). |
@@ -213,8 +215,9 @@ More about each screen is in the [Mac app guide](docs/MAC-APP-GUIDE.md).
 >   once is never removed. Unfinished downloads are never touched.
 > - **Everything can be undone.** Clean-ups, renames, new downloads, artwork, info files and TV
 >   moves each keep an undo list, written before each change. Running undo twice is harmless.
->   Only two things are final, and both ask first: **Move to Trash** on a finished fix in History,
->   and **Empty Trash in Plex**.
+>   A few things can't be undone in Media Fixer, and each asks first: **Move to Trash…** (on a
+>   movie, or on a finished fix in History) puts it in your Mac's Trash, and **Empty Trash in Plex**
+>   makes Plex forget movies whose files are gone.
 
 ---
 
