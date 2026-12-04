@@ -1,6 +1,6 @@
 # Media Fixer for Mac: user guide
 
-For Media Fixer 2.1.1. Media Fixer used to be called Plex Fixer. It is not made by Plex, Jellyfin,
+For Media Fixer 2.2.0. Media Fixer used to be called Plex Fixer. It is not made by Plex, Jellyfin,
 Emby, Kodi or Infuse, and is not connected to them.
 
 **Contents**

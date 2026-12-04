@@ -2,6 +2,15 @@
 
 All notable changes to Media Fixer (formerly Plex Fixer) are listed here.
 
+## 2.2.0 — not released yet
+
+### Added
+
+- **Media Fixer now speaks Spanish.** When your Mac is set to Spanish (Español), every window,
+  button and message in the app is in Spanish, written in plain, everyday Latin American Spanish.
+  To use it in Spanish on a Mac set to another language, open System Settings > General >
+  Language & Region > Applications, add Media Fixer and choose Español.
+
 ## 2.1.1 — 2026-12-03
 
 ### Fixed
