@@ -1,0 +1,11 @@
+/* Media Fixer: texto de Info.plist que muestra macOS (nombre de la app, avisos de privacidad). */
+
+"CFBundleDisplayName" = "Media Fixer";
+"CFBundleName" = "Media Fixer";
+"NSHumanReadableCopyright" = "© 2026 South Florida Media. Hecho por Bryan en South Florida Media.";
+"NSLocalNetworkUsageDescription" = "Media Fixer se conecta al servidor multimedia que configuraste en Configuración (Plex, Jellyfin, Emby o Kodi) en tu red, para pedirle que vuelva a escanear tu biblioteca después de un arreglo.";
+"NSDesktopFolderUsageDescription" = "Media Fixer necesita acceso a tu carpeta Escritorio para revisar y ordenar las carpetas de películas y series que elijas ahí.";
+"NSDocumentsFolderUsageDescription" = "Media Fixer necesita acceso a tu carpeta Documentos para revisar y ordenar las carpetas de películas y series que elijas ahí.";
+"NSDownloadsFolderUsageDescription" = "Media Fixer necesita acceso a tu carpeta Descargas para revisar y ordenar las carpetas de películas y series que elijas ahí.";
+"NSNetworkVolumesUsageDescription" = "Media Fixer necesita acceso a tu disco de red para revisar y ordenar las carpetas de películas y series que elijas.";
+"NSRemovableVolumesUsageDescription" = "Media Fixer necesita acceso a tu disco externo para revisar y ordenar las carpetas de películas y series que elijas.";
