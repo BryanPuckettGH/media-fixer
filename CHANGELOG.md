@@ -2,7 +2,7 @@
 
 All notable changes to Media Fixer (formerly Plex Fixer) are listed here.
 
-## 2.2.0 — not released yet
+## 2.2.0 — 2026-12-03
 
 ### Added
 
