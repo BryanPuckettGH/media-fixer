@@ -22,7 +22,7 @@ struct MissingEpisodesView: View {
         if !onlineLookup {
             EmptyStateView(symbol: "network.slash", title: "Online lookup is off",
                            message: "Media Fixer finds missing episodes by comparing your shows with TVmaze's free episode lists. "
-                           + "Turn on online lookup in Settings to check. Only show names are sent; nothing in your library is changed.")
+                           + "Turn on online lookup in Settings to check. Only show names (and any show ID numbers already in your folders) are sent; nothing in your library is changed.")
                 .overlay(alignment: .bottom) { SettingsLink { Text("Open Settings…") }.padding(.bottom, 40) }
         } else if let report = store.missing {
             ReportList(report: report, store: store, includeSpecials: includeSpecials, copied: $copied,
