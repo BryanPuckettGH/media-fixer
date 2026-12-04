@@ -21,13 +21,21 @@
 | :---: | :---: |
 | ![Duplicates](docs/screenshots/duplicates.png)<br>**Duplicates**: which copy is kept, and why | ![Rename & Organize](docs/screenshots/rename.png)<br>**Rename & Organize**: old and new names side by side |
 | ![Collections](docs/screenshots/collections.png)<br>**Collections**: series folders like `Harry Potter/` | ![Clean-up](docs/screenshots/cleanup.png)<br>**Clean-up**: junk, samples and leftovers, each with a tick box |
-| ![Settings](docs/screenshots/settings.png)<br>**Settings**: plain-English choices | |
+| ![Library Stats](docs/screenshots/library-stats.png)<br>**Library Stats**: what you have, highlights and space hogs | ![Missing Episodes](docs/screenshots/tv-missing-episodes.png)<br>**TV: Missing Episodes**: aired episodes you don't have yet |
+| ![Settings](docs/screenshots/settings.png)<br>**Settings**: tell your media server to rescan after each fix | |
 
 Media Fixer is a free Mac app that finds duplicate copies, junk and sample files, files that won't
 play and messy names in your movie and TV library. It supports **Plex, Jellyfin, Emby, Kodi and
 Infuse**, or plain tidy names for any other player: on first launch you choose **Optimize for**
 and Media Fixer names folders, editions and ID tags the way that player reads them. It shows you a
-plan and changes nothing until you say so. Nothing is ever deleted, and every change can be undone.
+plan and changes nothing until you say so. Nothing is ever deleted, and every change it makes to
+your files can be undone.
+
+New in 2.1: **Add New Downloads** files finished downloads into your library with the same tidy
+names, Media Fixer can **ask your media server to rescan** after each fix, and there are **Library
+Stats**, a **check for damaged videos**, **Missing Episodes** for TV, **info files (.nfo)** for
+Kodi, Jellyfin and Emby, an **update check**, and a smaller download made for your Mac's chip. See
+the [changelog](CHANGELOG.md).
 
 Made by Bryan at South Florida Media.
 
@@ -49,9 +57,18 @@ brew install --cask bryanpuckettgh/tap/media-fixer
 ```
 
 **Download**: from the [latest release](https://github.com/BryanPuckettGH/media-fixer/releases/latest)
-get `Media-Fixer-arm64.dmg` (Apple silicon, the smallest download), `Media-Fixer-x86_64.dmg`
-(Intel) or `Media-Fixer.dmg` (works on both). Open it and **drag Media Fixer onto Applications
-before you open it**. Opened straight from the disk image or from Downloads, macOS runs it from a
+get the disk image for your Mac's chip:
+
+| Your Mac | File | Size |
+| --- | --- | --- |
+| Apple silicon (M1 and later) | `Media-Fixer-arm64.dmg` | about 33 MB |
+| Intel | `Media-Fixer-x86_64.dmg` | about 40 MB |
+| Not sure | `Media-Fixer.dmg` (works on both) | about 68 MB |
+
+To check, choose **Apple menu > About This Mac**: a Mac with Apple silicon lists a **Chip** (such
+as Apple M2), an Intel Mac lists a **Processor**.
+
+Open the disk image and **drag Media Fixer onto Applications before you open it**. Opened straight from the disk image or from Downloads, macOS runs it from a
 hidden temporary copy (App Translocation), and it may ask for the same permissions again and again.
 
 ### Opening it the first time
@@ -157,6 +174,21 @@ from measuring the video. Your media server ignores it, and you can turn it off.
 | **TV shows** | `Show (Year)/Season 01/Show (Year) - s01e01 - Title.mkv`, specials in `Season 00`, double episodes as `s01e01-e02`. |
 | **4K and 1080p** | Keeps the 4K copy, or keeps both as "versions" in one folder: `Avatar (2009) - 4K HDR.mkv` and `Avatar (2009) - 1080p.mkv`. |
 | **Online lookup** | Optional. Identifies hard-to-read names for free (IMDb suggestions, Cinemeta, Wikidata, TVmaze) or with your own TMDB key. |
+| **Artwork** | **Download Missing Artwork…** (Library menu) adds missing posters, backgrounds and clear logos. It only adds new files, never replaces a picture you have. |
+
+### New in 2.1
+
+| | |
+| --- | --- |
+| **Add New Downloads** | **File > Add New Downloads…** or the Welcome screen. Pick your downloads folder: finished movie downloads get the same tidy names and go into your movie library. From the same drive they are moved; from another drive they are copied and checked first, and the originals go to the holding folder on that drive. You see a preview first, tick what to add, and can undo it in **History & Undo**. Movies only; unfinished downloads and sample clips stay where they are. |
+| **Media server rescan** | Settings > General > **Media server**: set up Plex, Jellyfin, Emby or Kodi (off until you turn it on). After each fix Media Fixer asks it to rescan, or you press the button in the window that shows the result. With Plex you can then **Empty Trash in Plex**, after a warning. The Plex token, Jellyfin or Emby API key, or Kodi password is kept in your Keychain. |
+| **Info files (.nfo)** | **File > Write Info Files (.nfo)…** for Kodi, Jellyfin and Emby (Plex doesn't use them). Writes an `.nfo` with the movie's IMDb or TMDB ID next to tidied movies. New files only, never overwrites one, undoable. |
+| **Library Stats** | How many movies and hours you have, video and sound formats, HDR, movies by decade, the biggest files, space hogs and movies worth upgrading, plus a few highlights. Read-only. |
+| **Damaged videos** | **Check for Damaged Videos** (Quality) plays a few seconds from the start, middle and end of every movie to find broken or incomplete downloads. Read-only. Needs ffmpeg (`brew install ffmpeg`). |
+| **TV: Missing Episodes** | Compares your shows with TVmaze's free episode lists and lists aired episodes you don't have, only when you press the button (online lookup must be on). Read-only. |
+| **TV: Needs Attention** | Episodes Media Fixer isn't sure about wait here. Approve them one by one; the rest stay as they are. |
+| **TV in your Movies folder** | Needs Attention offers to move TV episodes that sit in your Movies folder into your TV folder (same drive), in one undoable step. |
+| **Update check** | Asks GitHub once a day whether a newer version is out (see [Updates](#updates)). |
 
 ### How to use it
 
@@ -166,9 +198,10 @@ from measuring the video. Your media server ignores it, and you can turn it off.
 3. Look through the results. Untick anything you want left alone.
 4. Click **Clean Up…**, **Rename & Organize…** or **Fix Everything…**. For a TV folder there is
    one fix, **Fix Everything…**. **Show Exactly What Will Happen…** lists every item first.
-5. In your media server, rescan the library (in Plex: **Scan Library Files**). Changed your mind? Open **History & Undo**.
+5. Rescan the library in your media server (in Plex: **Scan Library Files**), or let Media Fixer
+   do it for you (Settings > General > **Media server**). Changed your mind? Open **History & Undo**.
 
-The full guide, with every screen explained, is in [docs/MAC-APP-GUIDE.md](docs/MAC-APP-GUIDE.md).
+More about each screen is in the [Mac app guide](docs/MAC-APP-GUIDE.md).
 
 > **Safe by design**
 >
@@ -180,8 +213,11 @@ The full guide, with every screen explained, is in [docs/MAC-APP-GUIDE.md](docs/
 >   or in the way is left alone.
 > - **When in doubt, it leaves it alone.** Unsure duplicates wait for your OK. A movie you have only
 >   once is never removed. Unfinished downloads are never touched.
-> - **Everything can be undone.** The undo list is written before each move. Running undo twice is
->   harmless.
+> - **Everything can be undone.** Clean-ups, renames, new downloads, artwork, info files and TV
+>   moves each keep an undo list, written before each change. Running undo twice is harmless.
+>   A few things can't be undone in Media Fixer, and each asks first: **Move to Trash…** (on a
+>   movie, or on a finished fix in History) puts it in your Mac's Trash, and **Empty Trash in Plex**
+>   makes Plex forget movies whose files are gone.
 
 ---
 
@@ -202,6 +238,8 @@ The full guide, with every screen explained, is in [docs/MAC-APP-GUIDE.md](docs/
 | TVDB ID in show folder names (TV) | None, TVDB (`{tvdb-…}` or `[tvdbid-…]`, as above) | `plexfixer.tv scan --id-tag tvdb --target …` |
 | Look up movies online | Off; Automatic, Free, TMDB | `--online`, `--online-source auto\|free\|tmdb` |
 | Check every video file with ffprobe | On, Off | `--no-probe` |
+| Connect to my media server | Off; Plex, Jellyfin, Emby or Kodi, its address and token or API key, rescan automatically after each fix | `python3 -m plexfixer.plexserver refresh` |
+| Check for updates automatically | On, Off | (none) |
 
 ---
 
@@ -211,9 +249,10 @@ The full guide, with every screen explained, is in [docs/MAC-APP-GUIDE.md](docs/
 <summary><b>Is anything deleted?</b></summary>
 
 No. Everything Media Fixer removes goes into `_Plex Fixer Holding`, next to your library folder.
-Each fix has its own dated folder there, with its undo list. Media Fixer never empties it. When you
-are happy, drag the folders you no longer need to the Trash. Once a folder is gone, that fix can't
-be undone.
+Each fix has its own dated folder there, with its undo list. Media Fixer never empties it on its
+own. When you are happy, pick a finished fix in **History & Undo** and choose **Move to Trash…**
+(it asks first), or drag the folders you no longer need to the Trash yourself. Once a folder is
+gone, that fix can't be undone.
 </details>
 
 <details>
@@ -229,7 +268,8 @@ In Plex, use **Empty Trash** only after your movies show up again.
 <summary><b>How do I undo a fix?</b></summary>
 
 Open **History & Undo**, pick the fix and click **Undo**. Undo the newest one first. Undo puts
-moved things back and gives renamed files their old names.
+moved things back and gives renamed files their old names. History lists every kind of run: fixes,
+new downloads, artwork, info files and TV shows moved out of the Movies folder.
 </details>
 
 <details>
@@ -351,10 +391,13 @@ TV scan options: `--keep`, `--online` (TVmaze, free), `--no-episode-titles`, `--
 `--id-tag none|tvdb`, `--target plex|jellyfin|emby|kodi|infuse|generic`, `--no-probe`, `--ffprobe PATH`, `--out DIR`. Apply: `--exclude FILE`,
 `--approve FILE` (review items to do as well).
 
-**Extra tools** (not in the app yet; add `--help` to each):
+**More tools** (the app runs these for you; add `--help` to each):
 
 | Command | What it does |
 | --- | --- |
+| `python3 -m plexfixer.intake scan "<downloads>" --library "<movies>"` | Add New Downloads: plans tidy names for finished movie downloads. Then `intake apply "<report>" --yes`, `intake undo "<run>"`. |
+| `python3 -m plexfixer.nfo_write fetch "<report>"` | Writes `.nfo` info files for Kodi, Jellyfin and Emby. New files only; `--yes` to do it, `nfo_write undo "<run>"`. |
+| `python3 -m plexfixer.plexserver refresh "<library folder>"` | Asks your media server to rescan (`--server plex\|jellyfin\|emby\|kodi`, `--empty-trash` for Plex). `check` tests the connection. |
 | `python3 -m plexfixer.artwork fetch "<report>"` | Downloads missing posters, backgrounds and clear logos. Adds new files only; `--yes` to do it, `artwork undo "<run>"` to take them back out. |
 | `python3 -m plexfixer.split scan "<movies>" --tv-dest "<TV folder>"` | Moves TV shows out of a movie folder into the TV folder (same drive). Then `split apply`, `split undo`. |
 | `python3 -m plexfixer.health check "<report>"` | Deep check for damaged videos: plays the start, middle and end of each with ffmpeg. Read-only. |
@@ -383,8 +426,7 @@ API keys go in `config.local.json` (`"tmdb_api_key"`, `"fanart_api_key"`) or in
 
 - `plexfixer/` is the engine and `plexfixer/tv/` handles TV shows. `MacApp/` holds the SwiftUI app
   (macOS 14+, no third-party packages). The app runs the bundled engine and never moves files itself.
-- Python tests: `python3 -B -m unittest discover -s tests -t .` (1,074 tests at the time of
-  writing). Tests that need ffmpeg or a private file listing are skipped without them.
+- Python tests: `python3 -B -m unittest discover -s tests -t .` (more than 1,300 tests). Tests that need ffmpeg or a private file listing are skipped without them.
 - Swift tests: `swift test --package-path MacApp --scratch-path "$TMPDIR/plexfixer-build"`.
 - Build the app (Xcode or Command Line Tools with Swift 6). The build bundles the project's
   `fixes.json` as new users' starting file, so use an empty one, never your personal file:
