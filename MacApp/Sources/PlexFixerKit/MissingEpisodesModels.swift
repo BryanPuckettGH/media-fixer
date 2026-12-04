@@ -277,3 +277,55 @@ public struct MissingEpisodesReport: Decodable, Sendable {
         return lines.joined(separator: "\n")
     }
 }
+
+/// The sections of the Missing Episodes screen. One show can sit in several of them
+/// (missing episodes, episodes not aired yet and files TVmaze does not know).
+public enum MissingEpisodesSection: String, Sendable, CaseIterable {
+    case missing, upcoming, misnumbered, notSure
+}
+
+/// One show in one section of the Missing Episodes screen. Its id includes the section:
+/// the screen is one List, and a show that appears in two sections under the same id
+/// made SwiftUI reuse the first row (every section showed "506 missing · have 0 of 506").
+public struct MissingEpisodesRow: Identifiable, Hashable, Sendable {
+    public let section: MissingEpisodesSection
+    public let show: MissingEpisodesShow
+
+    public init(section: MissingEpisodesSection, show: MissingEpisodesShow) {
+        self.section = section
+        self.show = show
+    }
+
+    public var id: String { "\(section.rawValue)|\(show.id)" }
+
+    /// The short text at the right of the row.
+    public var detail: String {
+        switch section {
+        case .missing:
+            return "\(show.missingAired.formatted()) missing · have \(show.have.formatted()) of \(show.totalAired.formatted())"
+        case .upcoming:
+            return "\(show.upcoming.count.formatted()) coming up"
+        case .misnumbered:
+            return "\(show.unknownPresent.count.formatted()) to check"
+        case .notSure:
+            return show.message
+        }
+    }
+
+    /// An id for a nested row (a season or an episode) that is unique in the whole List.
+    public func childID(_ child: String) -> String { "\(id)|\(child)" }
+}
+
+extension MissingEpisodesReport {
+    /// The shows of one section, each with a section-scoped id.
+    public func rows(in section: MissingEpisodesSection) -> [MissingEpisodesRow] {
+        let list: [MissingEpisodesShow]
+        switch section {
+        case .missing: list = incompleteShows
+        case .upcoming: list = upcomingShows
+        case .misnumbered: list = misnumberedShows
+        case .notSure: list = notSureShows
+        }
+        return list.map { MissingEpisodesRow(section: section, show: $0) }
+    }
+}

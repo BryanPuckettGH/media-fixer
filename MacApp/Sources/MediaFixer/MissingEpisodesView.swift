@@ -87,10 +87,12 @@ private struct ReportList: View {
     let checkAgain: () -> Void
 
     var body: some View {
-        let incomplete = report.incompleteShows.filter(matches)
-        let upcoming = report.upcomingShows.filter(matches)
-        let misnumbered = report.misnumberedShows.filter(matches)
-        let notSure = report.notSureShows.filter(matches)
+        // Section-scoped rows: one show can be in several sections of this one List, and
+        // a shared id made SwiftUI reuse the first section's row in the others.
+        let incomplete = report.rows(in: .missing).filter(matches)
+        let upcoming = report.rows(in: .upcoming).filter(matches)
+        let misnumbered = report.rows(in: .misnumbered).filter(matches)
+        let notSure = report.rows(in: .notSure).filter(matches)
         VStack(spacing: 0) {
             header
             Divider()
@@ -117,16 +119,16 @@ private struct ReportList: View {
                         .foregroundStyle(report.summary.matched > 0 ? .green : .secondary)
                 } else {
                     Section("Missing episodes") {
-                        ForEach(incomplete) { show in ShowMissingGroup(show: show) }
+                        ForEach(incomplete) { row in ShowMissingGroup(row: row) }
                     }
                 }
                 if !upcoming.isEmpty {
                     Section("Not aired yet") {
-                        ForEach(upcoming) { show in
+                        ForEach(upcoming) { row in
                             DisclosureGroup {
-                                ForEach(show.upcoming) { ep in EpisodeLine(episode: ep) }
+                                ForEach(scoped(row.show.upcoming, in: row), id: \.id) { e in EpisodeLine(episode: e.item) }
                             } label: {
-                                ShowLabel(show: show, detail: "\(show.upcoming.count.formatted()) coming up", tint: .blue)
+                                ShowLabel(show: row.show, detail: row.detail, tint: .blue)
                             }
                         }
                     }
@@ -135,30 +137,30 @@ private struct ReportList: View {
                     Section("Possible misnumbering") {
                         Text("TVmaze does not know these season or episode numbers. The file may be numbered differently from TVmaze's list.")
                             .font(.caption).foregroundStyle(.secondary)
-                        ForEach(misnumbered) { show in
+                        ForEach(misnumbered) { row in
                             DisclosureGroup {
-                                ForEach(show.unknownPresent) { u in
+                                ForEach(scoped(row.show.unknownPresent, in: row), id: \.id) { e in
                                     VStack(alignment: .leading, spacing: 2) {
-                                        Text(u.code).font(.callout.monospaced().weight(.semibold))
-                                        ForEach(u.files, id: \.self) { f in PathText(path: f, font: .caption) }
+                                        Text(e.item.code).font(.callout.monospaced().weight(.semibold))
+                                        ForEach(e.item.files, id: \.self) { f in PathText(path: f, font: .caption) }
                                     }
                                     .padding(.vertical, 2)
                                 }
                             } label: {
-                                ShowLabel(show: show, detail: "\(show.unknownPresent.count.formatted()) to check", tint: .orange)
+                                ShowLabel(show: row.show, detail: row.detail, tint: .orange)
                             }
                         }
                     }
                 }
                 if !notSure.isEmpty {
                     Section("Not sure") {
-                        ForEach(notSure) { show in
+                        ForEach(notSure) { row in
                             VStack(alignment: .leading, spacing: 3) {
                                 HStack {
                                     Image(systemName: "questionmark.circle").foregroundStyle(.orange)
-                                    Text(show.displayTitle).font(.headline)
+                                    Text(row.show.displayTitle).font(.headline)
                                 }
-                                Text(show.message).font(.caption).foregroundStyle(.secondary)
+                                Text(row.detail).font(.caption).foregroundStyle(.secondary)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                             .padding(.vertical, 3)
@@ -208,19 +210,21 @@ private struct ReportList: View {
         return parts.joined(separator: " · ")
     }
 
-    private func matches(_ show: MissingEpisodesShow) -> Bool {
-        SearchKey.matches(SearchKey.make([show.title, show.tvmazeName ?? ""]), query: model.search)
+    private func matches(_ row: MissingEpisodesRow) -> Bool {
+        SearchKey.matches(SearchKey.make([row.show.title, row.show.tvmazeName ?? ""]), query: model.search)
     }
 }
 
 private struct ShowMissingGroup: View {
-    let show: MissingEpisodesShow
+    let row: MissingEpisodesRow
+    private var show: MissingEpisodesShow { row.show }
 
     var body: some View {
         DisclosureGroup {
-            ForEach(show.seasonsWithGaps) { season in
+            ForEach(scoped(show.seasonsWithGaps, in: row), id: \.id) { s in
+                let season = s.item
                 DisclosureGroup {
-                    ForEach(season.missing) { ep in EpisodeLine(episode: ep) }
+                    ForEach(scoped(season.missing, in: row, prefix: "s\(season.season)"), id: \.id) { e in EpisodeLine(episode: e.item) }
                 } label: {
                     HStack {
                         Text(season.label).font(.callout.weight(.semibold))
@@ -232,7 +236,7 @@ private struct ShowMissingGroup: View {
                 }
             }
         } label: {
-            ShowLabel(show: show, detail: "\(show.missingAired.formatted()) missing · have \(show.have.formatted()) of \(show.totalAired.formatted())", tint: .orange)
+            ShowLabel(show: show, detail: row.detail, tint: .orange)
         }
     }
 }
@@ -269,4 +273,12 @@ private struct EpisodeLine: View {
         }
         .padding(.vertical, 1)
     }
+}
+
+/// Nested rows (seasons, episodes, files) with ids scoped to their section row, so no
+/// two rows anywhere in the List share an id (the same episode can be listed under a
+/// season and under "Not aired yet", and every show has a "Season 1").
+private func scoped<T: Identifiable>(_ items: [T], in row: MissingEpisodesRow,
+                                     prefix: String = "") -> [(id: String, item: T)] {
+    items.map { (id: row.childID("\(prefix)|\($0.id)"), item: $0) }
 }
