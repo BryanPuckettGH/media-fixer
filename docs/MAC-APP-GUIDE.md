@@ -91,9 +91,9 @@ There are three ways to install. Pick one.
    ```
 
 It downloads the newest Media Fixer for your Mac's chip, checks it against the checksum GitHub
-publishes, and puts it in your **Applications** folder. If you already have an older copy, the
-new one is put in place first and the old one then goes to the Trash. If something goes wrong,
-the old copy is put back.
+publishes, puts it in your **Applications** folder and opens it. If you already have an older
+copy, quit Media Fixer first: the new copy is put in place and the old one then goes to the
+Trash. If something goes wrong, the old copy is put back.
 
 ### Way 2: Homebrew
 
@@ -131,7 +131,8 @@ Then:
 ### Opening it the first time ("Open Anyway")
 
 Media Fixer is not from the App Store, so macOS blocks it the first time. That is normal. You only
-do this once.
+do this once. (If you installed with the Terminal line, it already took care of this, so you can
+usually skip this part.)
 
 **macOS 15 (Sequoia) and later:**
 
@@ -470,7 +471,8 @@ episodes that have aired but are not in your library. It only runs when you pres
 it changes nothing in your library.
 
 - It needs **online lookup** to be on (**Settings → Naming → Online**). If it is off, this section
-  says so and offers **Open Settings…**. Only show names are sent.
+  says so and offers **Open Settings…**. Only the show names (or ID numbers your files already
+  have) are sent.
 - The results show, per show and season, what is **missing**, what is **not aired yet**, and
   **possible misnumbering** (episodes TVmaze does not know by that number, so the file may be
   numbered differently).
@@ -696,7 +698,9 @@ movies again.
 them). It works on a movie report made for one of those players.
 
 It adds a small `.nfo` file next to each movie that has an IMDb or TMDB number, so your player
-always matches the right movie (remakes and foreign titles too). It only adds new files: it never
+always matches the right movie (remakes and foreign titles too). Only movies that already have
+their tidy names and a folder of their own get one, so run Rename & Organize first and scan
+again. It only adds new files: it never
 changes, renames or replaces anything, and movies that already have an `.nfo` are left alone. You
 can undo it in **History & Undo** (as **Wrote info files**).
 
@@ -858,8 +862,8 @@ Most settings change what the next scan plans. **After you change one, scan agai
 ### General
 
 **Optimize for**: Plex, Jellyfin, Emby, Kodi, Infuse or Just tidy my files. See
-[section 3](#how-do-you-watch-your-movies-and-shows-optimize-for). After a change it says "Saved. Scan again (⌘R) to apply it to your
-library."
+[section 3](#how-do-you-watch-your-movies-and-shows-optimize-for). After a change it says
+"Saved. Scan again (⌘R) to apply it to your library."
 
 **Media server**: see [section 13](#13-your-media-server).
 
@@ -919,7 +923,7 @@ if you only want to see the really poor ones.
   `Bluey (2018) - s01e01 - Magic Xylophone.mkv`. Off: `Bluey (2018) - s01e01.mkv`. Turn on online
   lookup too, so missing titles can be found.
 - **TV show ID in folder names**: **None** or **TVDB**, like `Bluey (2018) {tvdb-353546}`
-  (Jellyfin and Emby: `[tvdbid-353546]`).
+  (Jellyfin and Emby: `[tvdbid-353546]`). Kodi and Just tidy never add one.
 
 **Online**
 
@@ -1130,7 +1134,7 @@ ask. It never changes what is inside a video.
 
 **What does it send over the internet?**
 Nothing about your library unless you turn something on. With online lookup on, it sends the
-titles, years and ID numbers it is looking up. Missing Episodes sends show names to TVmaze. Artwork
+titles, years and ID numbers it is looking up. Missing Episodes sends show names (or their ID numbers) to TVmaze. Artwork
 download asks picture services by ID number. The update check only asks GitHub which version is
 newest. A connected media server is only asked to rescan.
 
