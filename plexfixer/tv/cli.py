@@ -262,6 +262,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         ev.error(EXIT_USAGE, "Choose a command: scan, apply or undo.")
         return EXIT_USAGE
     runner = {"scan": run_scan, "apply": run_apply, "undo": run_undo}[args.command]
+    # SIGTERM (the app's Stop) does what Ctrl-C does, and kills any ffprobe still running;
+    # during a scan (which changes nothing) a second SIGTERM ends the process at once.
+    restore = probe_mod.install_stop_signals(hard_stop_on_second=args.command == "scan",
+                                             exit_code=EXIT_INTERRUPTED)
     try:
         return runner(args, ev)
     except UsageError as exc:
@@ -278,3 +282,5 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         ev.error(EXIT_ERROR, "Something unexpected went wrong: {}: {}".format(
             type(exc).__name__, exc))
         return EXIT_ERROR
+    finally:
+        restore()

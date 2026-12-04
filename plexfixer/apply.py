@@ -838,12 +838,14 @@ def _holding_readme(holding: str) -> None:
     text = (
         "This folder was made by Plex Fixer.\n\n"
         "It holds duplicate copies, junk and sample files that were moved out of your movie\n"
-        "folder. Nothing was deleted. Each run has its own dated folder with an undo list\n"
-        "(" + JOURNAL_NAME + ").\n\n"
+        "folder. Nothing was deleted. Each run (a clean-up, tidy-up, TV, artwork, TV split,\n"
+        "intake or info files run) has its own dated folder with an undo list\n"
+        "(" + JOURNAL_NAME + " for a clean-up, plex-fixer-<kind>-undo.jsonl for the others).\n\n"
         "1. Check that your movies still play in Plex.\n"
-        "2. To put everything from a run back, run this in Terminal:\n"
+        "2. To put everything from a run back (any kind), run this in Terminal:\n"
         "   " + command_line("undo", "<that run's folder>", "--yes") + "\n"
-        "   (or double-click 'Undo a clean-up.command' in the Plex Fixer folder)\n"
+        "   (or double-click 'Undo a clean-up.command' in the Plex Fixer folder and choose\n"
+        "   that run's folder). Undo the newest run first.\n"
         "3. When you are happy, delete the run folder yourself to free the space.\n")
     try:
         with open(path, "w", encoding="utf-8") as fh:
@@ -1520,6 +1522,34 @@ def _newer_runs(journal: Journal) -> _Newer:
     return found
 
 
+def _later_runs_hint(journal: Journal) -> str:
+    """"undo the later runs (tidy-up / clean-up) first", naming the later runs of this
+    movie folder that are still in the holding folder and not undone (any kind)."""
+    generic = "undo the later runs (tidy-up / clean-up) first"
+    try:
+        from .cli import _RUN_LABELS, _stamp_of, collect_runs
+        mine = (_run_order(journal)[0] or _stamp_of(journal.run_dir))[:19]
+        holding = os.path.dirname(journal.run_dir)
+        own = _fold(journal.run_dir)
+        later = []
+        for run in collect_runs(holding, journal.header.get("library") or None):
+            if _fold(run["run_dir"]) == own or run.get("undone"):
+                continue
+            when = str(run.get("created_at") or "")[:19]
+            if mine and when and when < mine:
+                continue                      # an older run
+            later.append("the {} \"{}\"".format(_RUN_LABELS.get(run["kind"], run["kind"]),
+                                                 run["name"]))
+    except Exception:  # noqa: BLE001 - only a hint
+        return generic
+    if not later:
+        return generic
+    names = later[:3]                         # newest first, the order to undo them in
+    more = len(later) - len(names)
+    return "undo the later runs first (newest first): {}{}".format(
+        ", ".join(names), " and {} more".format(more) if more else "")
+
+
 def _leftovers(run_dir: str) -> List[str]:
     """Items still in a run folder apart from Plex Fixer's own files."""
     keep = {JOURNAL_NAME, RESULT_NAME}
@@ -1618,6 +1648,7 @@ def undo_run(path: str, yes: bool = False, library: Optional[str] = None,
     move_rels = {rec["rel"].casefold() for rec in journal.moves if rec.get("action") != "copy"}
     state: Dict[str, str] = {}                # this run's items: back / todo / stuck / gone
     held: Dict[str, str] = {}                 # where a "todo" item is in the run folder
+    hint: Optional[str] = None                # "undo the later runs first ..." (read once)
 
     def owner_of(rec: Dict[str, Any]) -> Optional[str]:
         """The removed copy (an item of this run) the subtitle copy belongs to."""
@@ -1708,8 +1739,10 @@ def undo_run(path: str, yes: bool = False, library: Optional[str] = None,
             problems.append((rec["rel"], "something with that name is back in the movie folder"))
             state[rel] = "stuck"
         elif not os.path.isdir(os.path.dirname(src)):
-            problems.append((rec["rel"], "its folder is no longer in the movie folder (undo the "
-                                         "later clean-up first, or put that folder back)"))
+            if hint is None:                  # read the other runs once, and only when needed
+                hint = _later_runs_hint(journal)
+            problems.append((rec["rel"], "its folder is no longer in the movie folder ({}, or "
+                                         "put that folder back)".format(hint)))
             state[rel] = "stuck"
         else:
             todo.append((src, dst, rec))
