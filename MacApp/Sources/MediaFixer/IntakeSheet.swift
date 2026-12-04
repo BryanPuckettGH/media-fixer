@@ -16,6 +16,13 @@ struct IntakeSheet: View {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             Divider()
+            if let notice = store.notice {
+                Label(notice, systemImage: "exclamationmark.triangle.fill")
+                    .font(.callout)
+                    .foregroundStyle(.orange)
+                    .padding(.horizontal, 22)
+                    .padding(.top, 8)
+            }
             footer.padding(.horizontal, 22).padding(.vertical, 14)
         }
         .frame(minWidth: 760, idealWidth: 820, minHeight: 560, idealHeight: 680)
@@ -227,12 +234,12 @@ struct IntakeSheet: View {
                 Button(n == 0 ? "Add" : "Add \(Format.count(n, "Movie"))") { store.apply() }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
-                    .disabled(n == 0 || store.isBusy || store.readOnly)
+                    .disabled(n == 0 || store.isBusy || store.readOnly || store.isBlocked())
             case .finished:
                 if store.resultRunDir != nil {
                     Button("Show Undo Folder") { store.revealRunFolder() }
                     if !store.undoDone, !(store.result?.added.isEmpty ?? true) {
-                        Button("Undo") { store.undoLastRun() }.disabled(store.readOnly)
+                        Button("Undo") { store.undoLastRun() }.disabled(store.readOnly || store.isBlocked())
                     }
                 }
                 Spacer()

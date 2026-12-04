@@ -311,7 +311,11 @@ final class LibraryToolsStore {
             self.splitOutcome = SplitOutcome(moved: s["moved"]?.int ?? 0, skipped: s["skipped"]?.int ?? 0,
                                               failed: s["failed"]?.int ?? 0, bytes: s["bytes"]?.int64 ?? 0,
                                               runDir: exit.done?.runDir)
-            if self.splitOutcome.moved > 0 { self.model?.reportIsStale = true }
+            // Anything moved (or a finished run with a run folder): the report and History are out of date.
+            if exit.done != nil || self.splitOutcome.moved > 0 {
+                if self.splitOutcome.moved > 0 { self.model?.reportIsStale = true }
+                self.model?.historyChanged()
+            }
             if exit.done != nil && (exit.succeeded || self.splitOutcome.moved > 0) {
                 self.splitPhase = .done
             } else {
@@ -332,6 +336,7 @@ final class LibraryToolsStore {
             self.splitOutcome.putBack = s["put_back"]?.int ?? 0
             self.splitOutcome.problems = s["problems"]?.int ?? 0
             self.model?.reportIsStale = true
+            if exit.done != nil || self.splitOutcome.putBack > 0 { self.model?.historyChanged() }
             self.splitPhase = exit.succeeded ? .undone : .failed(exit.errorMessage ?? "Some items could not be put back. See the log.")
         }
     }

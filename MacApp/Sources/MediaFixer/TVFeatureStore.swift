@@ -183,10 +183,20 @@ final class TVFeatureStore {
         }
     }
 
-    func cancelMissingCheck() {
-        process?.interrupt(escalateAfter: 3)
+    /// Stops a running check. With `waitUpTo` (for quitting) it also waits that long for
+    /// the python process to end, and ends it hard (SIGTERM) if it has not: the check only
+    /// reads, so nothing is lost, and nothing is left running after the app has gone.
+    func cancelMissingCheck(waitUpTo seconds: TimeInterval? = nil) {
+        let proc = process
+        proc?.interrupt(escalateAfter: 3)
         process = nil
         if isCheckingMissing { missingState = missing == nil ? .idle : .loaded }
+        if let seconds, let proc {
+            if !proc.waitForExit(timeout: seconds) {
+                proc.terminate()
+                proc.waitForExit(timeout: 1)
+            }
+        }
     }
 
     private func handle(_ ev: EngineEvent, for dir: URL) {

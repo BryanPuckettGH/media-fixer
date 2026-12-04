@@ -69,6 +69,20 @@ final class IntakeStore {
 
     @ObservationIgnored private var process: EngineProcess?
 
+    /// Set once an Add or an undo ran and may have changed the library (it finished, it
+    /// has a run folder, or it stopped part-way). Stays set after "Look Again" or a
+    /// failure, so closing the sheet still marks the loaded report out of date.
+    private(set) var changedLibrary = false
+    /// The library the last Add / undo changed.
+    private(set) var changedLibraryFolder: String?
+
+    /// Set by AppModel: true while a main-window job (started from the menu bar while the
+    /// sheet is open) or a TV split is running. Scan and Add refuse to start then.
+    @ObservationIgnored var isBlocked: () -> Bool = { false }
+    static let blockedMessage = "Media Fixer is busy with another job. Wait for it to finish, then try again."
+    /// A short note shown in the sheet (for example why Add did not start).
+    var notice: String?
+
     /// - Parameters:
     ///   - home: the app's data folder (AppModel.home)
     ///   - paths: AppModel.paths (nil = the engine was not found; every run then fails politely)
@@ -92,7 +106,25 @@ final class IntakeStore {
     var hasDownloadsFolder: Bool { !downloadsFolder.isEmpty }
 
     var canScan: Bool {
-        !isBusy && paths != nil && hasDownloadsFolder && !(libraryFolder ?? "").isEmpty
+        !isBusy && !isBlocked() && paths != nil && hasDownloadsFolder && !(libraryFolder ?? "").isEmpty
+    }
+
+    /// Refuses (with a note in the sheet) while another job runs. True when blocked.
+    private func refuseIfBlocked() -> Bool {
+        guard isBlocked() else { return false }
+        notice = Self.blockedMessage
+        return true
+    }
+
+    /// An Add or undo has ended: did it (maybe) change the library?
+    /// Only a run that never got going (status -1: Python did not start; no done event,
+    /// nothing moved) leaves the flag alone. A run that finished, stopped part-way or
+    /// failed half-way may have moved movies, so it sets the flag.
+    private func noteLibraryChange(_ exit: EngineExit, moved: Int = 0, library: String?) {
+        if exit.done != nil || moved > 0 || exit.status != -1 {
+            changedLibrary = true
+            if let library { changedLibraryFolder = library }
+        }
     }
 
     var progressFraction: Double? {
@@ -150,7 +182,9 @@ final class IntakeStore {
     // MARK: - Scan
 
     func scan(noProbe: Bool = false) {
+        if refuseIfBlocked() { return }
         guard canScan, let library = libraryFolder else { return }
+        notice = nil
         let out = home.appendingPathComponent("reports")
             .appendingPathComponent("\(DateParsing.folderStamp()) intake")
         let options = ScanOptions(defaults: defaults)
@@ -197,6 +231,8 @@ final class IntakeStore {
 
     func apply() {
         guard let plan, let reportDir, !isBusy, !chosenItems.isEmpty else { return }
+        if refuseIfBlocked() { return }
+        notice = nil
         guard !readOnly else {
             phase = .failed("Media Fixer is in read-only mode (PLEXFIXER_APP_READONLY), so nothing was added.")
             return
@@ -215,8 +251,11 @@ final class IntakeStore {
                                           includeFile: includeFile?.path, excludeFile: excludeFile?.path)
         phase = .applying
         progressTitle = plan.differentDrives ? "Copying movies into your library" : "Adding movies to your library"
+        let library = plan.library.isEmpty ? libraryFolder : plan.library
         run(args, label: "intake apply") { [weak self] exit in
             guard let self else { return }
+            let loaded = exit.done?.result.flatMap { try? IntakeResult.load(URL(fileURLWithPath: $0)) }
+            self.noteLibraryChange(exit, moved: loaded?.added.count ?? 0, library: library)
             if let path = exit.done?.result, let r = try? IntakeResult.load(URL(fileURLWithPath: path)) {
                 self.result = r
                 self.resultRunDir = r.runDir ?? exit.done?.runDir
@@ -236,10 +275,14 @@ final class IntakeStore {
 
     func undoLastRun() {
         guard let runDir = resultRunDir, !isBusy, !readOnly else { return }
+        if refuseIfBlocked() { return }
+        notice = nil
         phase = .undoing
         progressTitle = "Putting the downloads back"
+        let library = plan?.library.isEmpty == false ? plan?.library : libraryFolder
         run(EngineArgs.intakeUndo(runDir: runDir), label: "intake undo") { [weak self] exit in
             guard let self else { return }
+            self.noteLibraryChange(exit, library: library)
             if exit.succeeded {
                 self.undoDone = true
                 self.phase = .finished

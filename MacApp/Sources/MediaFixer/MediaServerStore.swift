@@ -57,6 +57,10 @@ final class MediaServerStore {
     /// The library of the last successful rescan; "Empty Trash in Plex" is offered only then.
     private(set) var lastRefreshed: (library: URL, type: LibraryType)?
     private(set) var trash: Status = .idle
+    /// Bumped by every rescan request and every new run: an answer that comes back after
+    /// a newer request (or after a new run started) is dropped, so the outcome sheet never
+    /// shows an older run's rescan status or offers "Empty Trash in Plex" for it.
+    @ObservationIgnored private(set) var generation = 0
 
     /// Where the engine is (set by the app once setup has found Python).
     @ObservationIgnored private var paths: EnginePaths?
@@ -142,11 +146,16 @@ final class MediaServerStore {
     @discardableResult
     func refreshAfterFix(changedSubpaths: [String], library: URL, type: LibraryType) async -> MediaServerResult? {
         guard isConfigured, let ctx = context() else { return nil }
+        generation += 1
+        let mine = generation
         refresh = .working("Asking \(serverName) to rescan…")
         trash = .idle
+        lastRefreshed = nil
         let args = EngineArgs.mediaServerRefresh(kind: kind, url: url, library: library.path, type: type,
                                                  changedSubpaths: changedSubpaths)
         let result = await run(args, ctx: ctx, timeout: 120)
+        // A newer rescan (or a new run) has started since: this answer is out of date.
+        guard mine == generation else { return result }
         if result.ok {
             refresh = .succeeded(result.message)
             lastRefreshed = (library, type)
@@ -162,10 +171,12 @@ final class MediaServerStore {
     @discardableResult
     func emptyTrash() async -> MediaServerResult? {
         guard canEmptyTrash, let last = lastRefreshed, let ctx = context() else { return nil }
+        let mine = generation
         trash = .working("Waiting for Plex to finish scanning, then emptying the trash…")
         let args = EngineArgs.mediaServerRefresh(kind: kind, url: url, library: last.library.path,
                                                  type: last.type, emptyTrash: true)
         let result = await run(args, ctx: ctx, timeout: 400)
+        guard mine == generation else { return result }
         if result.ok && result.trashEmptied == true {
             trash = .succeeded(result.message)
         } else {
@@ -196,7 +207,14 @@ final class MediaServerStore {
         }.value
     }
 
+    /// A new job starts (a fix, an undo, writing info files): forget the last run's rescan
+    /// and trash status, and drop any answer still on its way for it.
+    func beginRun() {
+        resetRefresh()
+    }
+
     private func resetRefresh() {
+        generation += 1
         refresh = .idle
         trash = .idle
         lastRefreshed = nil

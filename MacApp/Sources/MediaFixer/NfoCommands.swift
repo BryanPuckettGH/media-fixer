@@ -12,7 +12,8 @@ struct NfoCommands: Commands {
         CommandGroup(after: .importExport) {
             Divider()
             Button("Write Info Files (.nfo)…") { store.requestWrite(model) }
-                .disabled(!store.canWrite(model))
+                // Never while "Add New Downloads" is open (it may scan or add at the same time).
+                .disabled(model.intake != nil || !store.canWrite(model))
         }
     }
 }
