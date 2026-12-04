@@ -2,7 +2,7 @@
 
 All notable changes to Media Fixer (formerly Plex Fixer) are listed here.
 
-## 2.1.1 — not released yet
+## 2.1.1 — 2026-12-03
 
 ### Fixed
 
@@ -43,7 +43,7 @@ All notable changes to Media Fixer (formerly Plex Fixer) are listed here.
   release check fails on a crash, a launch failure or a hang, and per-chip images must contain
   every chip they promise.
 
-## 2.1.0 — not released yet
+## 2.1.0 — 2026-12-03
 
 ### New
 
