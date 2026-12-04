@@ -1,7 +1,7 @@
 # Packaging Media Fixer for Mac
 
 `MacApp/scripts/build-app.sh` turns the SwiftUI app in `MacApp/` and the Python engine in
-`plexfixer/` into **Media Fixer.app** (bundle id `com.southfloridamedia.mediafixer`, version 2.0),
+`plexfixer/` into **Media Fixer.app** (bundle id `com.southfloridamedia.mediafixer`, version 2.1.0),
 and optionally into a disk image to share.
 
 ## Build, install, share
@@ -46,6 +46,56 @@ Optional settings (environment variables):
 - `PLEXFIXER_DMG_STYLE=0`: a plain disk image, with no Finder scripting.
 - `PLEXFIXER_INSTALL_DIR`: for example `~/Applications` if your account is not an administrator.
 - `PLEXFIXER_BUILD_DIR`, `PLEXFIXER_PACKAGE_PATH` and `PLEXFIXER_DIST_DIR`.
+
+## Making a release
+
+1. Set `CFBundleShortVersionString` (and `CFBundleVersion`) in `Info.plist` and add the
+   `CHANGELOG.md` entry.
+2. `MacApp/scripts/build-app.sh --dmg` on an Apple silicon Mac, logged in to the desktop. It stops
+   (and makes no image) when either chip type fails to build, when the app crashes or never draws
+   its About window in the release check, or when a disk image does not check out. Images from an
+   earlier build are first moved out of `dist/` to `$PLEXFIXER_SCRATCH/packaging/old-dmgs/`, so
+   `dist/` then holds exactly `Media-Fixer.dmg`, `Media-Fixer-arm64.dmg` and
+   `Media-Fixer-x86_64.dmg`, each with a Read Me that names the Macs it runs on.
+3. Make the GitHub release `v<version>` and upload all three images under exactly those names.
+   GitHub then publishes each asset's SHA-256 (`digest`), which install.sh requires.
+4. Write down the published digests (`shasum -a 256 dist/Media-Fixer-*.dmg` must match them).
+5. Bump the Homebrew cask. It lives in the tap repository (`homebrew-tap`, `Casks/media-fixer.rb`),
+   not in this one. Install the per-chip images, not the universal one:
+
+   ```ruby
+   cask "media-fixer" do
+     arch arm: "arm64", intel: "x86_64"
+
+     version "2.1.0"
+     sha256 arm:   "<sha256 of Media-Fixer-arm64.dmg>",
+            intel: "<sha256 of Media-Fixer-x86_64.dmg>"
+
+     url "https://github.com/BryanPuckettGH/media-fixer/releases/download/v#{version}/Media-Fixer-#{arch}.dmg"
+     name "Media Fixer"
+     desc "Tidies messy movie and TV folders for Plex, Jellyfin, Emby, Kodi and Infuse"
+     homepage "https://github.com/BryanPuckettGH/media-fixer"
+
+     depends_on macos: ">= :sonoma"
+
+     app "Media Fixer.app"
+
+     postflight do
+       system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{appdir}/Media Fixer.app"], sudo: false
+     end
+
+     zap trash: [
+       "~/Library/Application Support/Media Fixer",
+       "~/Library/Caches/Media Fixer",
+       "~/Library/Preferences/com.southfloridamedia.mediafixer.plist",
+     ]
+   end
+   ```
+
+   Every release: set `version`, and both `sha256` values from step 4 (`arm` = arm64 image,
+   `intel` = x86_64 image). Keep `zap` in step with where the app keeps files
+   (`~/Library/Caches/Media Fixer` holds the engine's bytecode cache). Then
+   `brew audit --cask --strict media-fixer` and `brew install --cask media-fixer` on a test Mac.
 
 ## What is inside the app
 

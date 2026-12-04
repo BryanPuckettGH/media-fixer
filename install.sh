@@ -18,6 +18,10 @@
 #   MEDIAFIXER_INSTALL_NO_FINDER=1           move the old copy to ~/.Trash directly, without Finder
 #   MEDIAFIXER_INSTALL_NO_OPEN=1             do not open Media Fixer at the end
 #   MEDIAFIXER_ALLOW_UNVERIFIED=1            install even when GitHub publishes no checksum
+#   MEDIAFIXER_INSTALL_SYSTEM_DIR=<folder>   the shared Applications folder (default /Applications)
+#
+# The checksum comes from GitHub's release API, which allows 60 lookups an hour per network
+# without signing in. When it cannot be had, the installer stops before downloading anything.
 
 main() {
   set -euo pipefail
@@ -34,10 +38,17 @@ main() {
   MAJOR="$(sw_vers -productVersion | cut -d. -f1)"
   [ "${MAJOR:-0}" -ge 14 ] || fail "Media Fixer needs macOS 14 (Sonoma) or newer."
 
-  local DEST="${MEDIAFIXER_INSTALL_DEST:-/Applications}"
+  local SYSTEM_APPS="${MEDIAFIXER_INSTALL_SYSTEM_DIR:-/Applications}"
+  SYSTEM_APPS="${SYSTEM_APPS%/}"
+  local DEST="${MEDIAFIXER_INSTALL_DEST:-$SYSTEM_APPS}"
   DEST="${DEST%/}"
+  local STRANDED=""   # an older copy in the shared folder this account cannot replace
   if [ -z "${MEDIAFIXER_INSTALL_DEST:-}" ] && [ ! -w "$DEST" ]; then
     DEST="$HOME/Applications"
+    if [ -e "$SYSTEM_APPS/$APP_NAME" ] || [ -L "$SYSTEM_APPS/$APP_NAME" ]; then
+      STRANDED="$SYSTEM_APPS/$APP_NAME"
+      warn "Your account cannot change $SYSTEM_APPS, so Media Fixer will be installed in $DEST. An older copy is in $STRANDED and stays there: an administrator must move it to the Trash, or this Mac keeps two copies and Spotlight or Launchpad may open the old one."
+    fi
   fi
   mkdir -p "$DEST" || fail "Could not create $DEST."
 
@@ -67,15 +78,24 @@ main() {
   trap cleanup EXIT
 
   # ---- Which disk image, and its checksum ---------------------------------------------------
-  local ARCH="x86_64"
+  local ARCH="x86_64" API_CODE="" API_PROBLEM=""
   if [ "$(sysctl -n hw.optional.arm64 2>/dev/null || echo 0)" = "1" ]; then ARCH="arm64"; fi
   local JSON="$WORK/release.json"
   if [ -n "${MEDIAFIXER_INSTALL_RELEASE_JSON:-}" ]; then
     cp "$MEDIAFIXER_INSTALL_RELEASE_JSON" "$JSON"
   else
     say "Looking up the latest Media Fixer..."
-    curl -fsSL --max-time 60 -A "$UA" -H "Accept: application/vnd.github+json" -o "$JSON" "$API_URL" \
-      || { rm -f "$JSON"; warn "Could not ask GitHub about the latest release (no internet, or GitHub is busy)."; }
+    API_CODE="$(curl -sSL --max-time 60 -A "$UA" -H "Accept: application/vnd.github+json" -w '%{http_code}' -o "$JSON" "$API_URL")" \
+      || API_CODE="000"
+    if [ "$API_CODE" != 200 ]; then
+      case "$API_CODE" in
+        403 | 429) API_PROBLEM="GitHub's API rate limit was reached (it allows 60 lookups an hour per network without signing in; HTTP $API_CODE)" ;;
+        000) API_PROBLEM="GitHub could not be reached (no internet?) or its API rate limit of 60 lookups an hour per network was reached" ;;
+        *) API_PROBLEM="GitHub's API answered HTTP $API_CODE (busy, or its rate limit of 60 lookups an hour per network was reached)" ;;
+      esac
+      rm -f "$JSON"
+      warn "Could not ask GitHub about the latest release: $API_PROBLEM."
+    fi
   fi
 
   local TAG="" ASSET="" URL="" DIGEST="" UNIVERSAL_URL="" UNIVERSAL_DIGEST=""
@@ -101,6 +121,15 @@ main() {
     ASSET="Media-Fixer.dmg"; URL="$UNIVERSAL_URL"; DIGEST="$UNIVERSAL_DIGEST"
   fi
   [ -n "$URL" ] || URL="https://github.com/${REPO}/releases/latest/download/$ASSET"
+
+  # No checksum means the download could not be verified: stop now, before downloading anything.
+  case "$DIGEST" in sha256:?*) ;; *) DIGEST="" ;; esac
+  if [ -z "$DIGEST" ] && [ "${MEDIAFIXER_ALLOW_UNVERIFIED:-0}" != 1 ]; then
+    if [ -n "$API_PROBLEM" ]; then
+      fail "Could not get GitHub's checksum for $ASSET: $API_PROBLEM. Nothing was downloaded or installed. Wait up to an hour and run the installer again, or download Media Fixer from $RELEASES_PAGE"
+    fi
+    fail "GitHub lists no checksum for $ASSET${TAG:+ in release $TAG}, so its download could not be verified. Nothing was downloaded or installed. Try again later, or download Media Fixer from $RELEASES_PAGE"
+  fi
 
   # ---- Download ------------------------------------------------------------------------------
   local DMG="$WORK/$ASSET"
@@ -164,7 +193,14 @@ main() {
     trash_old "$OLD"
   fi
 
-  if [ "${MEDIAFIXER_INSTALL_NO_OPEN:-0}" = 1 ]; then
+  if [ -n "$STRANDED" ] && { [ -e "$STRANDED" ] || [ -L "$STRANDED" ]; }; then
+    say "Media Fixer ${TAG#v} is installed in $DEST, but an older copy is still in $SYSTEM_APPS."
+    warn "Your account cannot remove $STRANDED. Ask an administrator to move it to the Trash (Finder: select it, then File > Move to Trash), so only the new copy in $DEST is left. Until then, open Media Fixer from $DEST."
+    if [ "${MEDIAFIXER_INSTALL_NO_OPEN:-0}" != 1 ]; then
+      say "Opening the new copy in $DEST..."
+      open "$TARGET" || true
+    fi
+  elif [ "${MEDIAFIXER_INSTALL_NO_OPEN:-0}" = 1 ]; then
     say "Done! Media Fixer ${TAG#v} is in $DEST."
   else
     say "Done! Opening Media Fixer..."
