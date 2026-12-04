@@ -71,6 +71,45 @@ final class TVFeatureTests: XCTestCase {
         XCTAssertEqual(report.shows[0].status, .unknown)
     }
 
+    /// A show with missing, upcoming and unknown-present episodes is in three sections of
+    /// one List: each row needs its own id and its own text (it used to show
+    /// "506 missing · have 0 of 506" in all three).
+    func testMissingEpisodesRowsAreScopedPerSection() throws {
+        let json = #"""
+        {"shows":[
+          {"title":"Doctor Who","year":2005,"tvmaze_id":210,"status":"incomplete","have":0,"total_aired":506,"missing_aired":506,
+           "seasons":[{"season":1,"have":0,"total_aired":2,"status":"not_in_library",
+                       "missing":[{"season":1,"episode":1,"title":"Rose"},{"season":1,"episode":2,"title":"The End of the World"}]}],
+           "upcoming":[{"season":15,"episode":1},{"season":15,"episode":2},{"season":15,"episode":3}],
+           "unknown_present":[{"season":40,"episode":1,"files":["a.mkv"]},{"season":40,"episode":2,"files":["b.mkv"]}]},
+          {"title":"Severance","year":2022,"status":"incomplete","have":8,"total_aired":9,"missing_aired":1,
+           "seasons":[{"season":1,"have":8,"total_aired":9,"missing":[{"season":1,"episode":9}]}],
+           "upcoming":[{"season":3,"episode":1}]},
+          {"title":"Lost Show","status":"not_found","message":"No match on TVmaze."}
+        ]}
+        """#
+        let report = try JSONDecoder().decode(MissingEpisodesReport.self, from: Data(json.utf8))
+        let rows = MissingEpisodesSection.allCases.flatMap { report.rows(in: $0) }
+        XCTAssertEqual(rows.count, 6)
+        XCTAssertEqual(Set(rows.map(\.id)).count, rows.count, "every row in the List needs its own id")
+
+        func detail(_ section: MissingEpisodesSection, _ title: String) -> String? {
+            report.rows(in: section).first { $0.show.title == title }?.detail
+        }
+        XCTAssertEqual(detail(.missing, "Doctor Who"), "506 missing · have 0 of 506")
+        XCTAssertEqual(detail(.upcoming, "Doctor Who"), "3 coming up")
+        XCTAssertEqual(detail(.misnumbered, "Doctor Who"), "2 to check")
+        XCTAssertEqual(detail(.missing, "Severance"), "1 missing · have 8 of 9")
+        XCTAssertEqual(detail(.upcoming, "Severance"), "1 coming up")
+        XCTAssertNil(detail(.misnumbered, "Severance"))
+        XCTAssertEqual(detail(.notSure, "Lost Show"), "No match on TVmaze.")
+
+        // Nested ids are scoped to their row too.
+        let a = report.rows(in: .missing)[0], b = report.rows(in: .upcoming)[0]
+        XCTAssertEqual(a.show.id, b.show.id)
+        XCTAssertNotEqual(a.childID("1"), b.childID("1"))
+    }
+
     func testMissingEpisodesArgs() {
         let a = EngineArgs.missingEpisodes(report: "/r/tv", cacheDir: "/h/cache/tvmaze", includeSpecials: true)
         XCTAssertEqual(Array(a.prefix(4)), ["-B", "-m", "plexfixer.episodes_missing", "/r/tv"])
