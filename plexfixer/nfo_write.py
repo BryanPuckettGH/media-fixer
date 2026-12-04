@@ -988,6 +988,10 @@ def read_journal(path: str) -> Tuple[str, str, Dict[str, Any], List[Dict[str, An
     return os.path.dirname(os.path.abspath(journal)), journal, header, records
 
 
+# Why undo could not take out a file this run made: it is not where the run put it.
+GONE_REASON = ("not there any more (a later run may have moved or renamed its folder; "
+               "undo that run first)")
+
 def undo(args: argparse.Namespace, reporter: Reporter) -> int:
     run_dir, journal_path, header, records = read_journal(args.run_dir)
     root = str(header.get("library") or "")
@@ -1090,7 +1094,13 @@ def undo(args: argparse.Namespace, reporter: Reporter) -> int:
                     path, why = look(rec, name)
                     rel = _join_rel(str(rec.get("folder") or ""), name)
                     if path is None:
-                        if why == NO_ANSWER:
+                        if why == "not there" and i in created and name == rec.get("name"):
+                            # The file this run made is gone from where it put it: most
+                            # likely a newer run moved or renamed the folder. Nothing was
+                            # taken out, so this entry is not undone; try again later.
+                            ok = False
+                            failed.append({"path": rel, "reason": GONE_REASON})
+                        elif why == NO_ANSWER:
                             ok = False
                             failed.append({"path": rel, "reason": why})
                         elif why != "not there":
@@ -1111,7 +1121,7 @@ def undo(args: argparse.Namespace, reporter: Reporter) -> int:
     finally:
         journal.close()
     summary = {"moved": len(moved), "left_alone": len(left), "failed": len(failed),
-               "interrupted": interrupted}
+               "interrupted": interrupted, "failed_items": failed[:PREVIEW_CAP]}
     result_path = os.path.join(run_dir, UNDO_RESULT_NAME)
     _write_json(result_path, {"kind": "nfo-undo-result", "created_at": _iso(),
                               "run_dir": run_dir, "journal": journal_path, "summary": summary,
@@ -1120,6 +1130,10 @@ def undo(args: argparse.Namespace, reporter: Reporter) -> int:
         reporter.log("warning", "{} was left where it is: {}".format(item["path"], item["reason"]))
     for item in failed[:10]:
         reporter.log("error", "{}: {}".format(item["path"], item["reason"]))
+    if any(item["reason"] == GONE_REASON for item in failed):
+        reporter.say("Some files this run added are not where it put them, so they were not "
+                     "taken out. If a later run moved or renamed their folders, undo that run "
+                     "first, then undo this one again.")
     reporter.say("Took {} info file(s) back out into {} (nothing was deleted).".format(
         len(moved), os.path.join(run_dir, TAKEN_OUT_DIR)))
     exit_code = EXIT_INTERRUPTED if interrupted else (EXIT_ERROR if failed else EXIT_OK)
