@@ -32,17 +32,17 @@ public struct SplitItem: Decodable, Hashable, Sendable, Identifiable {
 
     public var kindTitle: String {
         switch kind {
-        case "show-folder": return "Show folder"
-        case "season-folder": return "Season folder"
-        case "episode": return "Episode"
+        case "show-folder": return String(localized: "Show folder")
+        case "season-folder": return String(localized: "Season folder")
+        case "episode": return String(localized: "Episode")
         default: return kind.capitalized
         }
     }
 
     public var seasonText: String? {
         guard !seasons.isEmpty else { return nil }
-        if seasons.count == 1 { return "Season \(seasons[0])" }
-        return "Seasons " + seasons.map(String.init).joined(separator: ", ")
+        if seasons.count == 1 { return String(localized: "Season \(String(seasons[0]))") }
+        return String(localized: "Seasons \(seasons.map(String.init).joined(separator: ", "))")
     }
 
     public init(from decoder: Decoder) throws {

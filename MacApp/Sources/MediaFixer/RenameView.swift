@@ -16,10 +16,10 @@ struct RenameView: View {
             Divider()
             if groups.isEmpty {
                 if onlyChanges && model.search.isEmpty {
-                    EmptyStateView(symbol: "checkmark.circle", title: "Every name is already tidy",
-                                   message: "No movie folder or file needs a new name. Turn off “Only show changes” to see them all.")
+                    EmptyStateView(symbol: "checkmark.circle", title: String(localized: "Every name is already tidy"),
+                                   message: String(localized: "No movie folder or file needs a new name. Turn off “Only show changes” to see them all."))
                 } else {
-                    EmptyStateView(symbol: "magnifyingglass", title: "No matches", message: "No movie matches “\(model.search)”.")
+                    EmptyStateView(symbol: "magnifyingglass", title: String(localized: "No matches"), message: String(localized: "No movie matches “\(model.search)”."))
                 }
             } else {
                 List(selection: $sel) {
@@ -31,7 +31,7 @@ struct RenameView: View {
                             HStack {
                                 Image(systemName: g.isCollection ? "rectangle.stack.fill" : "film")
                                     .foregroundStyle(g.isCollection ? Color.purple : Color.secondary)
-                                Text(g.isCollection ? g.name : "Movies not in a collection").font(.headline)
+                                Text(g.isCollection ? g.name : String(localized: "Movies not in a collection")).font(.headline)
                                 Text("\(g.rows.count.formatted())").foregroundStyle(.secondary)
                                 if g.isCollection { Text("→ \(g.name)/").font(.caption.monospaced()).foregroundStyle(.secondary) }
                             }
@@ -58,9 +58,9 @@ struct RenameView: View {
         let kept = index.numbers.foldersKeptAsIs
         return HStack(spacing: 14) {
             Toggle("Only show changes", isOn: $onlyChanges).toggleStyle(.switch).controlSize(.small)
-            Text("\((changed.count - left).formatted()) of \(index.layout.count.formatted()) movies get new names"
-                 + (left > 0 ? ", \(left.formatted()) deselected by you" : "")
-                 + (kept > 0 ? ", \(kept.formatted()) left alone (something's in the way)" : ""))
+            Text(String(localized: "\((changed.count - left).formatted()) of \(index.layout.count.formatted()) movies get new names")
+                 + (left > 0 ? ", " + String(localized: "\(left.formatted()) deselected by you") : "")
+                 + (kept > 0 ? ", " + String(localized: "\(kept.formatted()) left alone (something's in the way)") : ""))
                 .font(.callout)
                 .foregroundStyle(.secondary)
             Spacer()
@@ -116,8 +116,8 @@ private struct RenameRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             if row.willRename {
-                IncludeToggle(isOn: includeBinding, help: "Checked: this movie gets its new name. Uncheck it to keep the current names.",
-                              label: "Rename \(row.title)")
+                IncludeToggle(isOn: includeBinding, help: String(localized: "Checked: this movie gets its new name. Uncheck it to keep the current names."),
+                              label: String(localized: "Rename \(row.title)"))
                     .padding(.top, 2)
             } else if row.changed {
                 Image(systemName: "lock.fill").foregroundStyle(.orange).help("Left alone: \(row.keptAsIs ?? "")").padding(.top, 2)
@@ -130,9 +130,9 @@ private struct RenameRow: View {
                     if let e = row.edition, !e.isEmpty { Pill(text: e, color: .purple) }
                     Pill(text: row.quality.rawValue, color: row.quality.color)
                     if model.selections.leaveAlone.contains(row.id) && row.willRename {
-                        Pill(text: "keeps its names", color: .orange)
+                        Pill(text: String(localized: "keeps its names"), color: .orange)
                     }
-                    if let why = row.keptAsIs { Pill(text: "keeps its names: " + why, color: .orange) }
+                    if let why = row.keptAsIs { Pill(text: String(localized: "keeps its names: \(why)"), color: .orange) }
                 }
                 if row.changed {
                     BeforeAfter(before: row.currentFolder + "/", after: row.targetFolder + "/")

@@ -14,7 +14,7 @@ struct TVAttentionView: View {
             if let tv = model.report?.tv {
                 content(plan: tv.plan)
             } else {
-                EmptyStateView(symbol: "tv", title: "This is a movie library", message: "Scan a TV Shows folder to see this.")
+                EmptyStateView(symbol: "tv", title: String(localized: "This is a movie library"), message: String(localized: "Scan a TV Shows folder to see this."))
             }
         }
         .onAppear { store.sync(with: model) }
@@ -24,15 +24,15 @@ struct TVAttentionView: View {
     @ViewBuilder private func content(plan: TVPlan) -> some View {
         let groups = plan.reviewGroups
         if groups.isEmpty {
-            EmptyStateView(symbol: "checkmark.circle", title: "Nothing needs a look",
-                           message: "Every change in this plan is one Media Fixer is sure about.")
+            EmptyStateView(symbol: "checkmark.circle", title: String(localized: "Nothing needs a look"),
+                           message: String(localized: "Every change in this plan is one Media Fixer is sure about."))
         } else {
             let all = groups.flatMap(\.items)
             let approved = all.filter { store.isApproved($0.approvalKey) }.count
             VStack(spacing: 0) {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("\(all.count.formatted()) item\(all.count == 1 ? "" : "s") need a look").font(.headline)
+                        Text(all.count == 1 ? "1 item need a look" : "\(all.count.formatted()) items need a look").font(.headline)
                         Text("Media Fixer never does these on its own. Tick the ones that are right; the rest stay as they are.")
                             .font(.caption).foregroundStyle(.secondary)
                     }
@@ -82,8 +82,8 @@ private struct ReviewItemRow: View {
         HStack(alignment: .top, spacing: 10) {
             IncludeToggle(isOn: store.binding(for: item.approvalKey),
                           help: item.kind == .duplicate
-                            ? "Ticked: this copy goes to the holding folder. Unticked: it stays where it is."
-                            : "Ticked: approved, it is done with the other changes. Unticked: left as it is.")
+                            ? String(localized: "Ticked: this copy goes to the holding folder. Unticked: it stays where it is.")
+                            : String(localized: "Ticked: approved, it is done with the other changes. Unticked: left as it is."))
             VStack(alignment: .leading, spacing: 3) {
                 if main.op == "move", let src = main.src, let dst = main.dst {
                     BeforeAfter(before: src, after: dst)
@@ -98,7 +98,8 @@ private struct ReviewItemRow: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if item.operations.count > 1 {
-                    Text("\((item.operations.count - 1).formatted()) more file\(item.operations.count == 2 ? "" : "s") go\(item.operations.count == 2 ? "es" : "") along with it")
+                    Text(item.operations.count == 2 ? "1 more file goes along with it"
+                         : "\((item.operations.count - 1).formatted()) more files go along with it")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }

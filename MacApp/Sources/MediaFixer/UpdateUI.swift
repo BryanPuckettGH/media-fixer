@@ -22,7 +22,7 @@ enum UpdateUI {
             window.makeKeyAndOrderFront(nil)
         } else {
             let w = NSWindow(contentViewController: NSHostingController(rootView: view))
-            w.title = "Software Update"
+            w.title = String(localized: "Software Update")
             w.styleMask = [.titled, .closable]
             w.isReleasedWhenClosed = false
             w.center()
@@ -40,9 +40,9 @@ enum UpdateUI {
             case .available(let release):
                 show(release)
             case .upToDate(let current):
-                alert("Media Fixer is up to date", "You have the newest version, \(current).")
+                alert(String(localized: "Media Fixer is up to date"), String(localized: "You have the newest version, \(current)."))
             case .failed(let message):
-                alert("Could not check for updates", message + "\n\nYou can always find the newest version at github.com/BryanPuckettGH/media-fixer/releases.")
+                alert(String(localized: "Could not check for updates"), message + "\n\n" + String(localized: "You can always find the newest version at github.com/BryanPuckettGH/media-fixer/releases."))
             case .idle, .checking:
                 break
             }
@@ -53,7 +53,7 @@ enum UpdateUI {
         let a = NSAlert()
         a.messageText = title
         a.informativeText = text
-        a.addButton(withTitle: "OK")
+        a.addButton(withTitle: String(localized: "OK"))
         a.runModal()
     }
 }
@@ -70,7 +70,7 @@ struct UpdateAvailableView: View {
 
     private var notes: AttributedString {
         let text = (release.body ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        if text.isEmpty { return AttributedString("No release notes.") }
+        if text.isEmpty { return AttributedString(String(localized: "No release notes.")) }
         let opts = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
         return (try? AttributedString(markdown: text, options: opts)) ?? AttributedString(text)
     }

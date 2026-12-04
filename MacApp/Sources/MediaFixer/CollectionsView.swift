@@ -12,10 +12,10 @@ struct CollectionsView: View {
         let q = FoldedQuery(model.search)
         let rows = index.collections.filter { q.matches($0.searchKey) }
         if index.collections.isEmpty {
-            EmptyStateView(symbol: "rectangle.stack", title: "No collections",
-                           message: "No series with two or more movies were found. You can change the minimum in Settings › Naming.")
+            EmptyStateView(symbol: "rectangle.stack", title: String(localized: "No collections"),
+                           message: String(localized: "No series with two or more movies were found. You can change the minimum in Settings › Naming."))
         } else if rows.isEmpty {
-            EmptyStateView(symbol: "magnifyingglass", title: "No matches", message: "No collection matches “\(model.search)”.")
+            EmptyStateView(symbol: "magnifyingglass", title: String(localized: "No matches"), message: String(localized: "No collection matches “\(model.search)”."))
         } else {
             HSplitView {
                 ScrollView {

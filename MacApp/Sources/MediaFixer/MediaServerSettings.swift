@@ -13,7 +13,7 @@ struct MediaServerSettings: View {
     var body: some View {
         Section {
             Toggle("Connect to my media server", isOn: $store.enabled)
-            Footnote(text: "After each fix, Media Fixer asks your media server to rescan, so your changes show up right away. Off: rescan the library in your media server yourself.")
+            Footnote(text: String(localized: "After each fix, Media Fixer asks your media server to rescan, so your changes show up right away. Off: rescan the library in your media server yourself."))
             if store.enabled {
                 Picker("Media server", selection: $store.kind) {
                     ForEach(MediaServerKind.allCases) { Text($0.title).tag($0) }
@@ -21,14 +21,14 @@ struct MediaServerSettings: View {
                 TextField("Address", text: $store.url, prompt: Text(store.kind.exampleURL))
                     .textContentType(.URL)
                     .autocorrectionDisabled()
-                Footnote(text: "Leave it empty when \(store.serverName) runs on this Mac.")
+                Footnote(text: String(localized: "Leave it empty when \(store.serverName) runs on this Mac."))
                 if store.kind.hasUser {
                     TextField("User name", text: $store.kodiUser, prompt: Text("Only if Kodi asks for one"))
                         .autocorrectionDisabled()
                 }
                 HStack {
                     SecureField(store.kind.secretLabel, text: $secret,
-                                prompt: Text(store.hasSecret ? "Saved in your Keychain" : secretPrompt))
+                                prompt: Text(store.hasSecret ? String(localized: "Saved in your Keychain") : secretPrompt))
                     Button("Save") {
                         secretSaved = store.saveSecret(secret)
                         secret = ""
@@ -62,19 +62,19 @@ struct MediaServerSettings: View {
     }
 
     private var secretPrompt: String {
-        store.kind == .kodi ? "Only if Kodi asks for one" : "Paste it here"
+        store.kind == .kodi ? String(localized: "Only if Kodi asks for one") : String(localized: "Paste it here")
     }
 
     private var secretHelp: String {
         switch store.kind {
         case .plex:
-            return "To find your token: open Plex in a web browser, open any movie, click ⋯ › Get Info › View XML. The address that opens ends with X-Plex-Token=…; paste the part after the = sign. It is kept in your Keychain, never in a file or log."
+            return String(localized: "To find your token: open Plex in a web browser, open any movie, click ⋯ › Get Info › View XML. The address that opens ends with X-Plex-Token=…; paste the part after the = sign. It is kept in your Keychain, never in a file or log.")
         case .jellyfin:
-            return "In Jellyfin: Dashboard › API Keys › +. Name it Media Fixer and paste the key here. It is kept in your Keychain, never in a file or log."
+            return String(localized: "In Jellyfin: Dashboard › API Keys › +. Name it Media Fixer and paste the key here. It is kept in your Keychain, never in a file or log.")
         case .emby:
-            return "In Emby: Settings › Advanced › API Keys › New API Key. Name it Media Fixer and paste the key here. It is kept in your Keychain, never in a file or log."
+            return String(localized: "In Emby: Settings › Advanced › API Keys › New API Key. Name it Media Fixer and paste the key here. It is kept in your Keychain, never in a file or log.")
         case .kodi:
-            return "In Kodi, turn on Settings › Services › Control › Allow remote control via HTTP. The password, if you set one there, is kept in your Keychain."
+            return String(localized: "In Kodi, turn on Settings › Services › Control › Allow remote control via HTTP. The password, if you set one there, is kept in your Keychain.")
         }
     }
 }

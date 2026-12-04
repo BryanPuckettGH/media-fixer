@@ -34,7 +34,7 @@ struct HistoryView: View {
         guard model.historyState == .loaded else { return nil }
         let old = HoldingTrash.oldRuns(model.history, olderThanDays: 30)
         guard old.count > 0, old.bytes > 0 else { return nil }
-        return "Holding folder: \(Format.bytes(old.bytes)) from fixes older than 30 days"
+        return String(localized: "Holding folder: \(Format.bytes(old.bytes)) from fixes older than 30 days")
     }
 
     @ViewBuilder
@@ -43,11 +43,11 @@ struct HistoryView: View {
         case .idle, .loading:
             ProgressView("Looking for past changes…").frame(maxWidth: .infinity, maxHeight: .infinity)
         case .failed(let message):
-            EmptyStateView(symbol: "clock.badge.exclamationmark", title: "History is not available", message: message)
+            EmptyStateView(symbol: "clock.badge.exclamationmark", title: String(localized: "History is not available"), message: message)
         case .loaded:
             if model.history.isEmpty {
-                EmptyStateView(symbol: "clock", title: "No changes yet",
-                               message: "When you clean up or rename, each run shows up here with an Undo button.")
+                EmptyStateView(symbol: "clock", title: String(localized: "No changes yet"),
+                               message: String(localized: "When you clean up or rename, each run shows up here with an Undo button."))
             } else {
                 List {
                     ForEach(Array(model.history.enumerated()), id: \.element.id) { i, run in
@@ -76,8 +76,8 @@ private struct HistoryRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 8) {
                     Text(run.friendlyTitle).font(.headline)
-                    if run.undone { Pill(text: "undone", color: .secondary) }
-                    if newest && !run.undone { Pill(text: "newest", color: .blue) }
+                    if run.undone { Pill(text: String(localized: "undone"), color: .secondary) }
+                    if newest && !run.undone { Pill(text: String(localized: "newest"), color: .blue) }
                 }
                 Text(dateText).font(.callout).foregroundStyle(.secondary)
                 Text(detailText).font(.caption).foregroundStyle(.secondary)
@@ -136,9 +136,9 @@ private struct HistoryRow: View {
         guard !model.isBusy, !model.readOnly else { return }
         do {
             try HoldingTrash.trash(runDir: run.runDir, holdingDir: model.report?.holdingDir ?? "")
-            model.toast = "Moved \"\(run.folderName)\" to the Trash."
+            model.toast = String(localized: "Moved \"\(run.folderName)\" to the Trash.")
         } catch {
-            model.alert = AlertInfo(title: "Could not move it to the Trash",
+            model.alert = AlertInfo(title: String(localized: "Could not move it to the Trash"),
                                     message: error.localizedDescription)
         }
         model.historyState = .idle

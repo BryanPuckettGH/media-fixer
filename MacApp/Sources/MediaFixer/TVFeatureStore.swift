@@ -156,7 +156,7 @@ final class TVFeatureStore {
     func checkMissingEpisodes(includeSpecials: Bool) {
         guard !isCheckingMissing, let reportDir else { return }
         guard let paths, let home else {
-            missingState = .failed("Python was not found, so the episode lists cannot be checked.")
+            missingState = .failed(String(localized: "Python was not found, so the episode lists cannot be checked."))
             return
         }
         let cache = EngineArgs.tvmazeCacheDir(home: home)
@@ -169,7 +169,7 @@ final class TVFeatureStore {
                                  logURL: log, workingDirectory: home)
         process = proc
         missingProblem = nil
-        missingState = .running(done: 0, total: 0, message: "Checking the episode lists on TVmaze")
+        missingState = .running(done: 0, total: 0, message: String(localized: "Checking the episode lists on TVmaze"))
         let forReport = reportDir
         do {
             try proc.start(onEvent: { [weak self] ev in
@@ -203,9 +203,9 @@ final class TVFeatureStore {
         guard dir == reportDir, isCheckingMissing else { return }
         switch ev {
         case .progress(_, let done, let total, let message):
-            missingState = .running(done: done, total: total, message: message ?? "Checking the episode lists on TVmaze")
+            missingState = .running(done: done, total: total, message: message ?? String(localized: "Checking the episode lists on TVmaze"))
         case .phase(_, let message):
-            missingState = .running(done: 0, total: 0, message: message ?? "Checking the episode lists on TVmaze")
+            missingState = .running(done: 0, total: 0, message: message ?? String(localized: "Checking the episode lists on TVmaze"))
         default:
             break
         }
@@ -220,11 +220,11 @@ final class TVFeatureStore {
         }
         // Exit 1 = TVmaze could not be reached; the report is still written, so show it.
         if !exit.succeeded {
-            missingProblem = exit.errorMessage ?? "TVmaze could not be reached (code \(exit.code))."
+            missingProblem = exit.errorMessage ?? String(localized: "TVmaze could not be reached (code \(String(exit.code))).")
         }
         loadMissingReport()
         if missing == nil {
-            missingState = .failed(missingProblem ?? "The check did not finish (code \(exit.code)).")
+            missingState = .failed(missingProblem ?? String(localized: "The check did not finish (code \(String(exit.code)))."))
         } else {
             missingState = .loaded
         }

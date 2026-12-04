@@ -109,7 +109,7 @@ private struct JobProgress: View {
 
     @ViewBuilder
     private func stopButton(overdue: Bool) -> some View {
-        let title = !job.cancelRequested ? "Stop" : (overdue ? "Stop Now…" : "Stopping…")
+        let title = !job.cancelRequested ? String(localized: "Stop") : (overdue ? String(localized: "Stop Now…") : String(localized: "Stopping…"))
         Button(role: .cancel) {
             if overdue { confirmForceStop = true } else { model.cancelJob() }
         } label: {
@@ -201,12 +201,12 @@ struct SuccessView: View {
     @ViewBuilder
     private func stillToLookAt(_ m: LibraryIndex) -> some View {
         let items: [(String, Int, ResultSection)] = [
-            ("Duplicates that need a look", m.duplicates.filter(\.needsLook).count, .duplicates),
-            ("Movies that kept their names", m.layout.filter(\.changed).count, .rename),
-            ("Duplicates and junk still to clean up", m.automaticCleanupCount, .cleanup),
-            ("Very low quality or unreadable files", m.quality.count, .quality),
-            ("Movies missing artwork", m.missingArt.count, .attention),
-            ("Left alone (something's in the way)", m.leftAlone.count, .attention),
+            (String(localized: "Duplicates that need a look"), m.duplicates.filter(\.needsLook).count, .duplicates),
+            (String(localized: "Movies that kept their names"), m.layout.filter(\.changed).count, .rename),
+            (String(localized: "Duplicates and junk still to clean up"), m.automaticCleanupCount, .cleanup),
+            (String(localized: "Very low quality or unreadable files"), m.quality.count, .quality),
+            (String(localized: "Movies missing artwork"), m.missingArt.count, .attention),
+            (String(localized: "Left alone (something's in the way)"), m.leftAlone.count, .attention),
         ].filter { $0.1 > 0 }
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: 8) {

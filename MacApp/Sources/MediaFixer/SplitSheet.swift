@@ -45,7 +45,7 @@ struct SplitSheet: View {
         case .scanning, .applying, .undoing:
             VStack(spacing: 12) {
                 ProgressView()
-                Text(store.splitProgress ?? "Working…").foregroundStyle(.secondary)
+                Text(store.splitProgress ?? String(localized: "Working…")).foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .preview:
@@ -132,7 +132,8 @@ struct SplitSheet: View {
     private var done: some View {
         let o = store.splitOutcome
         return VStack(alignment: .leading, spacing: 12) {
-            Label("Moved \(o.moved.formatted()) item\(o.moved == 1 ? "" : "s") to your TV folder (\(Format.bytes(o.bytes)))",
+            Label(o.moved == 1 ? "Moved 1 item to your TV folder (\(Format.bytes(o.bytes)))"
+                  : "Moved \(o.moved.formatted()) items to your TV folder (\(Format.bytes(o.bytes)))",
                   systemImage: "checkmark.circle.fill")
                 .font(.title3.weight(.semibold)).foregroundStyle(.green)
             if o.skipped > 0 {
@@ -207,7 +208,7 @@ private struct SplitItemRow: View {
                     Text(item.show.isEmpty ? item.srcRel : item.show).font(.callout.weight(.semibold))
                     Pill(text: item.kindTitle, color: .indigo)
                     if let s = item.seasonText { Pill(text: s, color: .secondary) }
-                    if item.needsReview { Pill(text: "check", color: .orange, filled: true) }
+                    if item.needsReview { Pill(text: String(localized: "check"), color: .orange, filled: true) }
                 }
                 BeforeAfter(before: item.srcRel, after: (tvName.isEmpty ? "TV" : tvName) + "/" + item.dstRel)
                 Text(item.reason).font(.caption).foregroundStyle(.secondary)
@@ -243,8 +244,9 @@ struct SplitEntryCard: View {
     let tvItems: Int
 
     var body: some View {
-        Banner(symbol: "tv", text: "\(tvItems.formatted()) item\(tvItems == 1 ? " looks" : "s look") like TV, not movies. Plex shows them as broken movies.",
-               tint: .indigo, buttonTitle: "Move TV shows to your TV folder…") { store.openSplit() }
+        Banner(symbol: "tv", text: tvItems == 1 ? String(localized: "1 item looks like TV, not movies. Plex shows them as broken movies.")
+                   : String(localized: "\(tvItems.formatted()) items look like TV, not movies. Plex shows them as broken movies."),
+               tint: .indigo, buttonTitle: String(localized: "Move TV shows to your TV folder…")) { store.openSplit() }
     }
 }
 

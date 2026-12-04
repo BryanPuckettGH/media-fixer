@@ -626,6 +626,22 @@ COPY=(ditto --norsrc --noextattr --noacl --noqtn)
 "${COPY[@]}" "$PACKAGING_DIR/Info.plist" "$APP/Contents/Info.plist"
 "${COPY[@]}" "$PACKAGING_DIR/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 printf 'APPL????' >"$APP/Contents/PkgInfo"
+
+# Translations: MacApp/Resources/<language>.lproj (Localizable.strings, InfoPlist.strings) go into
+# Contents/Resources. SwiftUI and String(localized:) look strings up in Bundle.main, so the app
+# shows a language as soon as its .lproj is here and Info.plist lists it under CFBundleLocalizations.
+LPROJS=""
+for lproj in "$MACAPP_DIR/Resources/"*.lproj; do
+    [ -d "$lproj" ] || continue
+    for strings in "$lproj"/*.strings; do
+        [ -f "$strings" ] || continue
+        plutil -lint "$strings" >/dev/null || die "$strings is not a valid .strings file."
+    done
+    "${COPY[@]}" "$lproj" "$APP/Contents/Resources/$(basename "$lproj")"
+    LPROJS="$LPROJS $(basename "$lproj" .lproj)"
+done
+[ -n "$LPROJS" ] || die "No translations found in $MACAPP_DIR/Resources (expected en.lproj)."
+say "Languages:$LPROJS"
 if compile_icon_catalog; then
     say "Icon:     AppIcon.icns + Assets.car (asset catalog)"
 else

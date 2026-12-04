@@ -109,7 +109,7 @@ public enum EventParser {
             return .done(DoneEvent(command: obj["command"]?.string, exit: obj["exit"]?.int))
         case "error":
             return .error(command: obj["command"]?.string, exit: obj["exit"]?.int,
-                          message: message ?? "Something went wrong.")
+                          message: message ?? String(localized: "Something went wrong."))
         default:
             return .unknown(name: name)
         }
@@ -181,18 +181,18 @@ public struct LineSplitter {
 public enum PhaseNames {
     public static func title(for phase: String) -> String {
         switch phase.lowercased() {
-        case "scan": return "Reading your folders"
-        case "probe": return "Checking each video file"
-        case "identify": return "Working out which movie is which"
-        case "online": return "Looking things up online"
-        case "plan": return "Planning the tidy-up"
-        case "report": return "Writing the report"
-        case "apply": return "Moving files to the holding folder"
-        case "tidy": return "Renaming and organizing"
-        case "undo": return "Putting things back"
-        case "history": return "Looking for past changes"
-        case "episodes": return "Matching episodes"
-        case "": return "Working"
+        case "scan": return String(localized: "Reading your folders")
+        case "probe": return String(localized: "Checking each video file")
+        case "identify": return String(localized: "Working out which movie is which")
+        case "online": return String(localized: "Looking things up online")
+        case "plan": return String(localized: "Planning the tidy-up")
+        case "report": return String(localized: "Writing the report")
+        case "apply": return String(localized: "Moving files to the holding folder")
+        case "tidy": return String(localized: "Renaming and organizing")
+        case "undo": return String(localized: "Putting things back")
+        case "history": return String(localized: "Looking for past changes")
+        case "episodes": return String(localized: "Matching episodes")
+        case "": return String(localized: "Working")
         default: return phase.prefix(1).uppercased() + phase.dropFirst()
         }
     }

@@ -7,8 +7,8 @@ struct AboutView: View {
     private var version: String {
         let info = Bundle.main.infoDictionary
         let short = info?["CFBundleShortVersionString"] as? String ?? "2.0"
-        if let build = info?["CFBundleVersion"] as? String, build != short { return "Version \(short) (\(build))" }
-        return "Version \(short)"
+        if let build = info?["CFBundleVersion"] as? String, build != short { return String(localized: "Version \(short) (\(build))") }
+        return String(localized: "Version \(short)")
     }
 
     private var usesTMDB: Bool {

@@ -38,12 +38,12 @@ final class NfoStore {
     func requestWrite(_ model: AppModel) {
         guard canWrite(model), let target = target(model) else {
             if model.report?.type == .movies, target(model) == nil {
-                model.toast = "Info files (.nfo) are only for Kodi, Jellyfin and Emby. Plex doesn't use them."
+                model.toast = String(localized: "Info files (.nfo) are only for Kodi, Jellyfin and Emby. Plex doesn't use them.")
             }
             return
         }
         let alert = NSAlert()
-        alert.messageText = "Write info files for \(target.title)?"
+        alert.messageText = String(localized: "Write info files for \(target.title)?")
         alert.informativeText = """
             Media Fixer adds a small .nfo file next to each movie that has an IMDb or TMDB id, \
             so \(target.title) always matches the right movie (remakes and foreign titles too).
@@ -51,8 +51,8 @@ final class NfoStore {
             It only adds new files. It never changes, renames or replaces anything, and movies \
             that already have an .nfo are left alone. You can undo it from History & Undo.
             """
-        alert.addButton(withTitle: "Write Info Files")
-        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: String(localized: "Write Info Files"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
         alert.icon = NSImage(systemSymbolName: "doc.badge.plus", accessibilityDescription: nil)
         let run: (NSApplication.ModalResponse) -> Void = { [weak self] response in
             guard response == .alertFirstButtonReturn else { return }
@@ -71,12 +71,12 @@ final class NfoStore {
         isRunning = true
         // The outcome sheet must not show an earlier run's media-server status.
         model.mediaServer.beginRun()
-        let job = Job(kind: .artwork, title: "Writing info files (.nfo)",
-                      steps: ["Add .nfo files for \(target.title)"])
+        let job = Job(kind: .artwork, title: String(localized: "Writing info files (.nfo)"),
+                      steps: [String(localized: "Add .nfo files for \(target.title)")])
         model.job = job
         model.screen = .working
         activity = ProcessInfo.processInfo.beginActivity(options: [.idleSystemSleepDisabled, .userInitiated],
-                                                         reason: "Media Fixer is adding info files")
+                                                         reason: String(localized: "Media Fixer is adding info files"))
         job.begin(step: 0)
         let exit = await Self.run(EngineArgs.nfoWrite(report: report.reportDir.path, target: target),
                                   paths: paths, home: model.home, base: model.environment, job: job)
@@ -95,10 +95,10 @@ final class NfoStore {
         if summary.created > 0 { model.reportIsStale = true }
         var lines = summary.lines
         if !exit.succeeded && !exit.interrupted {
-            lines.insert(exit.errorMessage ?? "The engine stopped with a problem (code \(exit.code)).", at: 1)
+            lines.insert(exit.errorMessage ?? String(localized: "The engine stopped with a problem (code \(String(exit.code)))."), at: 1)
         }
         model.activeSheet = .outcome(OutcomeSummary(
-            title: exit.succeeded ? "Info files written" : "Writing info files had problems",
+            title: exit.succeeded ? String(localized: "Info files written") : String(localized: "Writing info files had problems"),
             symbol: exit.succeeded ? "checkmark.circle.fill" : "exclamationmark.triangle.fill",
             ok: exit.succeeded, lines: lines, runDir: exit.done?.runDir,
             logURL: exit.logURL, offerRescan: false))

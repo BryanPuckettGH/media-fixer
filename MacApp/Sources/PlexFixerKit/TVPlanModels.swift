@@ -63,7 +63,7 @@ public struct TVSeason: Decodable, Hashable, Sendable, Identifiable {
         episodes = c.array("episodes")
     }
 
-    public var label: String { season == 0 ? "Specials" : "Season \(season)" }
+    public var label: String { season == 0 ? String(localized: "Specials") : String(localized: "Season \(String(season))") }
 }
 
 public struct TVShow: Decodable, Hashable, Sendable, Identifiable {
@@ -78,7 +78,7 @@ public struct TVShow: Decodable, Hashable, Sendable, Identifiable {
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: AnyKey.self)
-        title = c.str("title") ?? "Unknown show"
+        title = c.str("title") ?? String(localized: "Unknown show")
         id = c.str("id") ?? title
         year = c.int("year")
         tvmazeId = c.int("tvmaze_id")
@@ -100,7 +100,7 @@ public struct TVShow: Decodable, Hashable, Sendable, Identifiable {
     }
 
     /// How episodes sitting at the top of the TV folder (no show folder) are described.
-    public static let looseInTVFolder = "loose in the TV folder"
+    public static let looseInTVFolder = String(localized: "loose in the TV folder")
 }
 
 public struct TVDuplicateMember: Decodable, Hashable, Sendable {
@@ -209,19 +209,19 @@ public enum TVReviewKind: String, CaseIterable, Sendable, Identifiable {
 
     public var title: String {
         switch self {
-        case .unsureName: return "Not sure about the episode"
-        case .duplicate: return "Duplicate copies to check"
-        case .notEpisode: return "May not be an episode"
-        case .other: return "Other items"
+        case .unsureName: return String(localized: "Not sure about the episode")
+        case .duplicate: return String(localized: "Duplicate copies to check")
+        case .notEpisode: return String(localized: "May not be an episode")
+        case .other: return String(localized: "Other items")
         }
     }
 
     public var detail: String {
         switch self {
-        case .unsureName: return "The file name could be read more than one way. Approve a rename only when the new name is right."
-        case .duplicate: return "These copies were not compared fully (for example not checked with ffprobe, or their lengths differ). Approve to move the extra copy to the holding folder."
-        case .notEpisode: return "These files may not be episodes. Approve only if the plan is right."
-        case .other: return "Approve to let Media Fixer do these too."
+        case .unsureName: return String(localized: "The file name could be read more than one way. Approve a rename only when the new name is right.")
+        case .duplicate: return String(localized: "These copies were not compared fully (for example not checked with ffprobe, or their lengths differ). Approve to move the extra copy to the holding folder.")
+        case .notEpisode: return String(localized: "These files may not be episodes. Approve only if the plan is right.")
+        case .other: return String(localized: "Approve to let Media Fixer do these too.")
         }
     }
 

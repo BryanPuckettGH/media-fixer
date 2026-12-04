@@ -20,22 +20,22 @@ public enum LocatorError: Error, LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .engineNotFound:
-            return "The Media Fixer engine could not be found. Please reinstall Media Fixer."
+            return String(localized: "The Media Fixer engine could not be found. Please reinstall Media Fixer.")
         case .pythonNotFound:
-            return "Media Fixer needs Apple's free Command Line Tools (includes Python 3)."
+            return String(localized: "Media Fixer needs Apple's free Command Line Tools (includes Python 3).")
         case .pythonTooOld(let path, let version):
-            return "The Python at \(path) is version \(version), but Media Fixer needs 3.9 or newer."
+            return String(localized: "The Python at \(path) is version \(version), but Media Fixer needs 3.9 or newer.")
         }
     }
 
     public var helpText: String {
         switch self {
         case .engineNotFound:
-            return "The engine folder (with plexfixer inside) is normally inside the app. You can also point to it with the PLEXFIXER_ENGINE_DIR setting."
+            return String(localized: "The engine folder (with plexfixer inside) is normally inside the app. You can also point to it with the PLEXFIXER_ENGINE_DIR setting.")
         case .pythonNotFound:
-            return "Press Install… and follow Apple's installer (a few minutes, free), then press Check Again. If you already have Python 3.9 or newer somewhere else, choose it in Settings › Checking Files."
+            return String(localized: "Press Install… and follow Apple's installer (a few minutes, free), then press Check Again. If you already have Python 3.9 or newer somewhere else, choose it in Settings › Checking Files.")
         case .pythonTooOld:
-            return "Press Install… to get Apple's free Command Line Tools (they include a newer Python), or install Python from python.org. Then press Check Again."
+            return String(localized: "Press Install… to get Apple's free Command Line Tools (they include a newer Python), or install Python from python.org. Then press Check Again.")
         }
     }
 }
@@ -254,13 +254,13 @@ public enum EngineLocator {
             try fm.createDirectory(at: home, withIntermediateDirectories: true)
             try fm.createDirectory(at: home.appendingPathComponent("logs"), withIntermediateDirectories: true)
         } catch {
-            notes.append("The data folder could not be created: \(error.localizedDescription)")
+            notes.append(String(localized: "The data folder could not be created: \(error.localizedDescription)"))
             return notes
         }
         let fixes = home.appendingPathComponent("fixes.json")
         if !fm.fileExists(atPath: fixes.path),
            let seed = bundle.url(forResource: "fixes.seed", withExtension: "json") {
-            do { try fm.copyItem(at: seed, to: fixes) } catch { notes.append("fixes.json could not be set up: \(error.localizedDescription)") }
+            do { try fm.copyItem(at: seed, to: fixes) } catch { notes.append(String(localized: "fixes.json could not be set up: \(error.localizedDescription)")) }
         }
         return notes
     }
@@ -276,7 +276,7 @@ public enum LocalConfig {
         public var errorDescription: String? {
             switch self {
             case .unreadable(let path):
-                return "\(path) is not valid settings data, so it was left unchanged. Fix it or move it away, then try again."
+                return String(localized: "\(path) is not valid settings data, so it was left unchanged. Fix it or move it away, then try again.")
             }
         }
     }

@@ -23,10 +23,36 @@ public struct InsightBucket: Decodable, Hashable, Sendable, Identifiable {
         self.percent = percent; self.bytesPercent = bytesPercent; self.decade = decade
     }
 
+    /// The engine writes chart labels in English; the words (not the format names) are translated here.
+    static func localizedLabel(_ label: String) -> String {
+        switch label {
+        case "Unknown": return String(localized: "Unknown")
+        case "Unknown year": return String(localized: "Unknown year")
+        case "Other": return String(localized: "Other")
+        case "Mono (1.0)": return String(localized: "Mono (1.0)")
+        case "Stereo (2.0)": return String(localized: "Stereo (2.0)")
+        case "5.1 surround": return String(localized: "5.1 surround")
+        case "7.1 surround": return String(localized: "7.1 surround")
+        case "Poster": return String(localized: "Poster")
+        case "Background": return String(localized: "Background")
+        case "Logo": return String(localized: "Logo")
+        case "Clear art": return String(localized: "Clear art")
+        case "Banner": return String(localized: "Banner")
+        case "Disc": return String(localized: "Disc")
+        case "Landscape": return String(localized: "Landscape")
+        case "Can't be read": return String(localized: "Can't be read")
+        case "No picture": return String(localized: "No picture")
+        case "Very low quality": return String(localized: "Very low quality")
+        case "Suspiciously small": return String(localized: "Suspiciously small")
+        case "Looks like a sample clip": return String(localized: "Looks like a sample clip")
+        default: return label
+        }
+    }
+
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: AnyKey.self)
         key = c.str("key") ?? ""
-        label = c.str("label") ?? key
+        label = Self.localizedLabel(c.str("label") ?? key)
         count = c.int("count") ?? 0
         bytes = c.int64("bytes") ?? 0
         percent = c.double("percent") ?? 0
@@ -55,7 +81,7 @@ public struct InsightCopy: Decodable, Hashable, Sendable, Identifiable {
         unitId = c.str("unit_id") ?? ""
         title = c.str("title") ?? (unitId as NSString).lastPathComponent
         year = c.int("year")
-        quality = c.str("quality") ?? "Unknown"
+        quality = c.str("quality") ?? String(localized: "Unknown")
         sizeBytes = c.int64("size_bytes") ?? 0
         runtimeMin = c.int("runtime_min")
         bitrateMbps = c.double("bitrate_mbps")
@@ -101,7 +127,7 @@ public struct UpgradeCandidate: Decodable, Hashable, Sendable, Identifiable {
         unitId = c.str("unit_id") ?? ""
         title = c.str("title") ?? (unitId as NSString).lastPathComponent
         year = c.int("year")
-        quality = c.str("quality") ?? "Unknown"
+        quality = c.str("quality") ?? String(localized: "Unknown")
         width = c.int("width")
         height = c.int("height")
         sizeBytes = c.int64("size_bytes") ?? 0

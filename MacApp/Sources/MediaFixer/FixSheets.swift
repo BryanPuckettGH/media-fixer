@@ -67,7 +67,7 @@ struct ConfirmFixSheet: View {
                 Text(note).font(.caption).foregroundStyle(.secondary)
             }
             if model.report?.type == .movies && (kind == .tidy || kind == .fixAll) && model.reportIsStale {
-                Banner(symbol: "arrow.clockwise", text: "The library changed since this report, so Media Fixer scans it again first.", tint: .orange)
+                Banner(symbol: "arrow.clockwise", text: String(localized: "The library changed since this report, so Media Fixer scans it again first."), tint: .orange)
             }
             HStack {
                 Button("Show Exactly What Will Happen…") { model.showPreview(kind) }
@@ -99,27 +99,27 @@ struct ConfirmFixSheet: View {
     }
 
     private var title: String {
-        if model.report?.type == .tv { return "Fix your TV shows?" }
+        if model.report?.type == .tv { return String(localized: "Fix your TV shows?") }
         switch kind {
-        case .duplicates: return "Remove duplicate copies?"
-        case .cleanup: return "Clean up junk files?"
-        case .tidy: return "Rename & Organize your movies?"
-        case .fixAll: return "Fix everything?"
-        case .artwork: return "Download missing artwork?"
+        case .duplicates: return String(localized: "Remove duplicate copies?")
+        case .cleanup: return String(localized: "Clean up junk files?")
+        case .tidy: return String(localized: "Rename & Organize your movies?")
+        case .fixAll: return String(localized: "Fix everything?")
+        case .artwork: return String(localized: "Download missing artwork?")
         }
     }
 
     private var confirmTitle: String {
         switch kind {
-        case .duplicates: return "Remove Duplicates"
-        case .cleanup: return "Clean Up"
-        case .tidy: return "Rename & Organize"
-        case .fixAll: return "Fix Everything"
-        case .artwork: return "Download Artwork"
+        case .duplicates: return String(localized: "Remove Duplicates")
+        case .cleanup: return String(localized: "Clean Up")
+        case .tidy: return String(localized: "Rename & Organize")
+        case .fixAll: return String(localized: "Fix Everything")
+        case .artwork: return String(localized: "Download Artwork")
         }
     }
 
-    static let rescanNote = "Media Fixer checks the library before and after."
+    static let rescanNote = String(localized: "Media Fixer checks the library before and after.")
 
     private var content: Content {
         guard let report = model.report else { return Content() }
@@ -127,10 +127,14 @@ struct ConfirmFixSheet: View {
         var c = Content()
         if let t = report.tv {
             if t.renameCount > 0 {
-                c.actions.append("Rename \(t.renameCount.formatted()) episode file\(plural(t.renameCount, "", "s")) to clean TV naming (\(MediaTarget.current().title))")
+                let n = t.renameCount.formatted(), target = MediaTarget.current().title
+                c.actions.append(plural(t.renameCount, String(localized: "Rename 1 episode file to clean TV naming (\(target))"),
+                                        String(localized: "Rename \(n) episode files to clean TV naming (\(target))")))
             }
             if t.holdCount > 0 {
-                c.actions.append("Move \(t.holdCount.formatted()) duplicate and junk item\(plural(t.holdCount, "", "s")) (\(Format.bytes(t.holdBytes))) to the holding folder")
+                let n = t.holdCount.formatted(), size = Format.bytes(t.holdBytes)
+                c.actions.append(plural(t.holdCount, String(localized: "Move 1 duplicate and junk item (\(size)) to the holding folder"),
+                                        String(localized: "Move \(n) duplicate and junk items (\(size)) to the holding folder")))
                 c.movesToHolding = true
             }
             c.footnote = Self.rescanNote
@@ -150,39 +154,59 @@ struct ConfirmFixSheet: View {
         let deselected = m.layout.filter { $0.willRename && sel.leaveAlone.contains($0.id) }.count
         let kept = m.numbers.foldersKeptAsIs
 
-        let dupLine = "Move \(dupCopies.count.formatted()) duplicate cop\(plural(dupCopies.count, "y", "ies")) (\(Format.bytes(dupBytes)))"
-        let cleanLine = "Move \(cleanRows.count.formatted()) junk item\(plural(cleanRows.count, "", "s")) (\(Format.bytes(cleanBytes)))"
-        let renameLine = "Rename \(renames.count.formatted()) movie\(plural(renames.count, "", "s"))"
-            + (collections > 0 ? " into \(collections.formatted()) collection folder\(plural(collections, "", "s"))" : "")
-        let reviewLine = "\(reviewGroups.formatted()) duplicate\(plural(reviewGroups, "", "s")) that need\(plural(reviewGroups, "s", "")) a look"
+        let dupN = dupCopies.count.formatted(), dupSize = Format.bytes(dupBytes)
+        let dupLine = plural(dupCopies.count, String(localized: "Move 1 duplicate copy (\(dupSize))"),
+                             String(localized: "Move \(dupN) duplicate copies (\(dupSize))"))
+        let cleanN = cleanRows.count.formatted(), cleanSize = Format.bytes(cleanBytes)
+        let cleanLine = plural(cleanRows.count, String(localized: "Move 1 junk item (\(cleanSize))"),
+                               String(localized: "Move \(cleanN) junk items (\(cleanSize))"))
+        let renameN = renames.count.formatted(), collN = collections.formatted()
+        let renameMovies = plural(renames.count, String(localized: "Rename 1 movie"), String(localized: "Rename \(renameN) movies"))
+        let renameLine = collections > 0
+            ? String(localized: "\(renameMovies) into \(plural(collections, String(localized: "1 collection folder"), String(localized: "\(collN) collection folders")))")
+            : renameMovies
+        let reviewN = reviewGroups.formatted()
+        let reviewLine = plural(reviewGroups, String(localized: "1 duplicate that needs a look"),
+                                String(localized: "\(reviewN) duplicates that need a look"))
         var nameLines: [String] = []
-        if deselected > 0 { nameLines.append("\(deselected.formatted()) movie\(plural(deselected, "", "s")) you deselected keep\(plural(deselected, "s", "")) \(plural(deselected, "its", "their")) names") }
-        if kept > 0 { nameLines.append("\(kept.formatted()) rename\(plural(kept, "", "s")) held back (see Left alone in Needs Attention)") }
+        if deselected > 0 {
+            let d = deselected.formatted()
+            nameLines.append(plural(deselected, String(localized: "1 movie you deselected keeps its names"),
+                                    String(localized: "\(d) movies you deselected keep their names")))
+        }
+        if kept > 0 {
+            let k = kept.formatted()
+            nameLines.append(plural(kept, String(localized: "1 rename held back (see Left alone in Needs Attention)"),
+                                    String(localized: "\(k) renames held back (see Left alone in Needs Attention)")))
+        }
 
         switch kind {
         case .duplicates:
             if !dupCopies.isEmpty { c.actions.append(dupLine); c.movesToHolding = true }
             if reviewGroups > 0 { c.leftAlone.append(reviewLine) }
-            c.leftAlone.append("Junk, samples and leftovers; no renaming")
+            c.leftAlone.append(String(localized: "Junk, samples and leftovers; no renaming"))
         case .cleanup:
             if !cleanRows.isEmpty { c.actions.append(cleanLine); c.movesToHolding = true }
-            c.leftAlone.append("Duplicate copies; no renaming")
+            c.leftAlone.append(String(localized: "Duplicate copies; no renaming"))
         case .tidy:
             if !renames.isEmpty { c.actions.append(renameLine) }
             c.leftAlone += nameLines
-            c.leftAlone.append("Duplicates and junk stay where they are; nothing is downloaded")
+            c.leftAlone.append(String(localized: "Duplicates and junk stay where they are; nothing is downloaded"))
             c.footnote = Self.rescanNote
         case .artwork:
-            c.actions.append("Download missing posters, backgrounds and logos for up to \(m.missingArt.count.formatted()) movie\(plural(m.missingArt.count, "", "s")) into their folders (needs internet)")
-            c.leftAlone.append("Pictures you already have are never overwritten")
-            c.leftAlone.append("Nothing is moved or renamed")
+            let a = m.missingArt.count.formatted()
+            c.actions.append(plural(m.missingArt.count,
+                                    String(localized: "Download missing posters, backgrounds and logos for up to 1 movie into their folders (needs internet)"),
+                                    String(localized: "Download missing posters, backgrounds and logos for up to \(a) movies into their folders (needs internet)")))
+            c.leftAlone.append(String(localized: "Pictures you already have are never overwritten"))
+            c.leftAlone.append(String(localized: "Nothing is moved or renamed"))
         case .fixAll:
             if !dupCopies.isEmpty { c.actions.append(dupLine); c.movesToHolding = true }
             if !cleanRows.isEmpty { c.actions.append(cleanLine); c.movesToHolding = true }
             if !renames.isEmpty { c.actions.append(renameLine) }
             if reviewGroups > 0 { c.leftAlone.append(reviewLine) }
             c.leftAlone += nameLines
-            c.leftAlone.append("Artwork is not downloaded (use Download Missing Artwork)")
+            c.leftAlone.append(String(localized: "Artwork is not downloaded (use Download Missing Artwork)"))
             c.footnote = Self.rescanNote
         }
         return c
@@ -305,12 +329,19 @@ struct ConfirmUndoSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             Label("Undo this \(run.kindTitle.lowercased())?", systemImage: "arrow.uturn.backward.circle.fill")
                 .font(.title2.weight(.bold))
-            Text("Media Fixer puts back everything this run moved or renamed\(run.date.map { " on \($0.formatted(date: .abbreviated, time: .shortened))" } ?? ""). Running undo twice is harmless.")
+            Group {
+                if let date = run.date?.formatted(date: .abbreviated, time: .shortened) {
+                    Text("Media Fixer puts back everything this run moved or renamed on \(date). Running undo twice is harmless.")
+                } else {
+                    Text("Media Fixer puts back everything this run moved or renamed. Running undo twice is harmless.")
+                }
+            }
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
             if !newer.isEmpty {
                 Banner(symbol: "exclamationmark.triangle.fill",
-                       text: "\(newer.count) newer change\(newer.count == 1 ? " was" : "s were") made after this one. Undo the newest first.",
+                       text: newer.count == 1 ? String(localized: "1 newer change was made after this one. Undo the newest first.")
+                           : String(localized: "\(String(newer.count)) newer changes were made after this one. Undo the newest first."),
                        tint: .orange)
             }
             HStack {

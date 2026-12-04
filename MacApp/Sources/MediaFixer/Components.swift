@@ -12,6 +12,8 @@ struct ActionBadge: View {
         Text(label)
             .font(.caption2.weight(.heavy))
             .tracking(0.6)
+            .lineLimit(1)
+            .fixedSize()
             .padding(.horizontal, 7)
             .padding(.vertical, 3)
             .foregroundStyle(.white)
@@ -21,9 +23,9 @@ struct ActionBadge: View {
 
     var label: String {
         switch action {
-        case "keep": return "KEEP"
-        case "remove": return "REMOVE"
-        default: return "CHECK"
+        case "keep": return String(localized: "KEEP")
+        case "remove": return String(localized: "REMOVE")
+        default: return String(localized: "CHECK")
         }
     }
 
@@ -269,7 +271,7 @@ struct SafetyPromise: View {
 struct IncludeToggle: View {
     @Binding var isOn: Bool
     var help: String
-    var label: String = "Include"
+    var label: String = String(localized: "Include")
 
     var body: some View {
         Toggle(isOn: $isOn) { Text(label) }

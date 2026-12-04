@@ -157,9 +157,9 @@ struct WelcomeView: View {
             }
             if let s = model.suggestedType, s != model.chosenType {
                 Banner(symbol: "lightbulb.fill",
-                       text: s == .tv ? "The names look like TV episodes (S01E02). Is this a TV Shows folder?"
-                                      : "The names look like movies. Is this a Movies folder?",
-                       tint: .orange, buttonTitle: "Switch to \(s.title)") { model.chosenType = s }
+                       text: s == .tv ? String(localized: "The names look like TV episodes (S01E02). Is this a TV Shows folder?")
+                                      : String(localized: "The names look like movies. Is this a Movies folder?"),
+                       tint: .orange, buttonTitle: String(localized: "Switch to \(s.title)")) { model.chosenType = s }
             }
             HStack {
                 Button {
@@ -187,7 +187,7 @@ struct WelcomeView: View {
 
     private func setupProblemCard(_ problem: LocatorError) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label(problem.errorDescription ?? "Media Fixer is not ready", systemImage: "exclamationmark.triangle.fill")
+            Label(problem.errorDescription ?? String(localized: "Media Fixer is not ready"), systemImage: "exclamationmark.triangle.fill")
                 .font(.headline)
                 .foregroundStyle(.orange)
             Text(problem.helpText).font(.callout).fixedSize(horizontal: false, vertical: true)
@@ -228,15 +228,15 @@ struct WelcomeView: View {
             // nothing technical to read.
             if somethingMissing {
                 CheckRow(ok: model.paths != nil, checking: model.checkingSetup,
-                         title: model.paths != nil ? "Media Fixer's engine is ready" : "Media Fixer's engine is missing",
-                         help: model.paths == nil ? "Needs Apple's free Command Line Tools. Help Me Set Up shows how." : nil)
+                         title: model.paths != nil ? String(localized: "Media Fixer's engine is ready") : String(localized: "Media Fixer's engine is missing"),
+                         help: model.paths == nil ? String(localized: "Needs Apple's free Command Line Tools. Help Me Set Up shows how.") : nil)
                 CheckRow(ok: model.ffprobePath != nil, checking: model.checkingSetup,
-                         title: model.ffprobePath != nil ? "Movie checker is ready" : "Movie checker (checks picture quality)",
-                         help: model.ffprobePath == nil ? "Optional. Without it, quality is guessed from the file names." : nil,
+                         title: model.ffprobePath != nil ? String(localized: "Movie checker is ready") : String(localized: "Movie checker (checks picture quality)"),
+                         help: model.ffprobePath == nil ? String(localized: "Optional. Without it, quality is guessed from the file names.") : nil,
                          optional: true)
             }
             CheckRow(ok: model.chosenFolder != nil || model.report != nil, checking: false,
-                     title: "Library folder picked", help: nil)
+                     title: String(localized: "Library folder picked"), help: nil)
             if somethingMissing {
                 Button("Help Me Set Up…") { model.activeSheet = .setup }
                     .controlSize(.small)
@@ -294,7 +294,7 @@ private struct RecentRow: View {
                     .accessibilityLabel(recent.type.title)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(recent.name).font(.callout.weight(.medium)).lineLimit(1)
-                    Text(recent.lastScan.map { "Scanned \($0.formatted(.relative(presentation: .named)))" }
+                    Text(recent.lastScan.map { String(localized: "Scanned \($0.formatted(.relative(presentation: .named)))") }
                          ?? WelcomeView.shortPath(recent.path))
                         .font(.caption)
                         .foregroundStyle(.secondary)

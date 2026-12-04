@@ -17,29 +17,29 @@ struct OverviewView: View {
                 header(n)
                 LazyVGrid(columns: grid, spacing: 14) {
                     spaceCard(n)
-                    StatCard(title: "Duplicate movies", value: n.duplicateGroups.formatted(),
-                             detail: n.duplicateGroups == 0 ? "No movie is there twice" : "\(n.duplicateAuto.formatted()) safe to remove, \(n.duplicateReview.formatted()) need a look",
+                    StatCard(title: String(localized: "Duplicate movies"), value: n.duplicateGroups.formatted(),
+                             detail: n.duplicateGroups == 0 ? String(localized: "No movie is there twice") : String(localized: "\(n.duplicateAuto.formatted()) safe to remove, \(n.duplicateReview.formatted()) need a look"),
                              symbol: "square.on.square", tint: .orange,
                              action: index.duplicates.isEmpty ? nil : { model.section = .duplicates })
-                    StatCard(title: "Low quality", value: n.lowQuality.formatted(),
-                             detail: "Very low resolution or can't be played", symbol: "exclamationmark.triangle",
+                    StatCard(title: String(localized: "Low quality"), value: n.lowQuality.formatted(),
+                             detail: String(localized: "Very low resolution or can't be played"), symbol: "exclamationmark.triangle",
                              tint: .red, action: index.quality.isEmpty ? nil : { model.section = .quality })
-                    StatCard(title: "Junk & samples", value: n.junkAndSamples.formatted(),
-                             detail: n.junkLeftAlone > 0 ? "\(n.junkLeftAlone.formatted()) more are left alone (hidden system files and such)" : "Download leftovers and sample clips",
+                    StatCard(title: String(localized: "Junk & samples"), value: n.junkAndSamples.formatted(),
+                             detail: n.junkLeftAlone > 0 ? String(localized: "\(n.junkLeftAlone.formatted()) more are left alone (hidden system files and such)") : String(localized: "Download leftovers and sample clips"),
                              symbol: "sparkles", tint: .pink,
                              action: index.cleanupGroups.isEmpty ? nil : { model.section = .cleanup })
-                    StatCard(title: "Folders to tidy", value: n.foldersToTidy.formatted(),
-                             detail: n.foldersKeptAsIs > 0 ? "\(n.foldersKeptAsIs.formatted()) more keep their names on purpose" : "Get clean names",
+                    StatCard(title: String(localized: "Folders to tidy"), value: n.foldersToTidy.formatted(),
+                             detail: n.foldersKeptAsIs > 0 ? String(localized: "\(n.foldersKeptAsIs.formatted()) more keep their names on purpose") : String(localized: "Get clean names"),
                              symbol: "character.cursor.ibeam", tint: .blue,
                              action: n.foldersToTidy == 0 ? nil : { model.section = .rename })
-                    StatCard(title: "Collections", value: n.collections.formatted(),
-                             detail: "Series grouped in one folder, like Harry Potter", symbol: "rectangle.stack",
+                    StatCard(title: String(localized: "Collections"), value: n.collections.formatted(),
+                             detail: String(localized: "Series grouped in one folder, like Harry Potter"), symbol: "rectangle.stack",
                              tint: .purple, action: index.collections.isEmpty ? nil : { model.section = .collections })
-                    StatCard(title: "Missing artwork", value: n.missingArt.formatted(),
-                             detail: "Movies without a full set of pictures", symbol: "photo.on.rectangle.angled",
+                    StatCard(title: String(localized: "Missing artwork"), value: n.missingArt.formatted(),
+                             detail: String(localized: "Movies without a full set of pictures"), symbol: "photo.on.rectangle.angled",
                              tint: .teal, action: index.missingArt.isEmpty ? nil : { model.section = .attention })
-                    StatCard(title: "Need an online look-up", value: n.needsLookup.formatted(),
-                             detail: "Movies that could not be identified for sure", symbol: "magnifyingglass",
+                    StatCard(title: String(localized: "Need an online look-up"), value: n.needsLookup.formatted(),
+                             detail: String(localized: "Movies that could not be identified for sure"), symbol: "magnifyingglass",
                              tint: .indigo, action: index.needsLookup.isEmpty ? nil : { model.section = .attention })
                     if let ins = currentInsights { spaceHogsCard(ins) }
                 }
@@ -68,10 +68,10 @@ struct OverviewView: View {
 
     private func spaceHogsCard(_ ins: LibraryInsights) -> StatCard {
         let t = ins.totals
-        return StatCard(title: "Space hogs", value: t.spaceHogs.formatted(),
+        return StatCard(title: String(localized: "Space hogs"), value: t.spaceHogs.formatted(),
                         detail: t.spaceHogs == 0
-                            ? "No file is much bigger than others of its quality"
-                            : "About \(Format.bytes(t.spaceHogsExtraBytes)) more than usual: could be re-encoded or replaced",
+                            ? String(localized: "No file is much bigger than others of its quality")
+                            : String(localized: "About \(Format.bytes(t.spaceHogsExtraBytes)) more than usual: could be re-encoded or replaced"),
                         symbol: "scalemass", tint: .brown, action: statsAction)
     }
 
@@ -106,18 +106,18 @@ struct OverviewView: View {
         let now = autoDupBytes + junkBytes
         let detail: String
         if !reviewGroups.isEmpty {
-            let later = "up to \(Format.bytes(now + reviewBytes)) after you check \(reviewGroups.count.formatted())"
-            detail = now > 0 ? "\(Format.bytes(now)) now · \(later)" : "Nothing in one click · \(later)"
+            let later = String(localized: "up to \(Format.bytes(now + reviewBytes)) after you check \(reviewGroups.count.formatted())")
+            detail = now > 0 ? String(localized: "\(Format.bytes(now)) now · \(later)") : String(localized: "Nothing in one click · \(later)")
         } else {
             var parts: [String] = []
-            if autoDupBytes > 0 { parts.append("\(Format.bytes(autoDupBytes)) of duplicate copies") }
-            if junkBytes > 0 { parts.append("\(Format.bytes(junkBytes)) of junk files") }
-            detail = parts.isEmpty ? "Nothing to free up" : parts.joined(separator: ", ")
+            if autoDupBytes > 0 { parts.append(String(localized: "\(Format.bytes(autoDupBytes)) of duplicate copies")) }
+            if junkBytes > 0 { parts.append(String(localized: "\(Format.bytes(junkBytes)) of junk files")) }
+            detail = parts.isEmpty ? String(localized: "Nothing to free up") : parts.joined(separator: ", ")
         }
         let dupBytes = autoDupBytes + reviewBytes
         let target: ResultSection? = (!index.duplicates.isEmpty && dupBytes > 0) ? .duplicates
             : (junkBytes > 0 && !index.cleanupGroups.isEmpty ? .cleanup : nil)
-        return StatCard(title: "Space you can free in one click", value: Format.bytes(now), detail: detail,
+        return StatCard(title: String(localized: "Space you can free in one click"), value: Format.bytes(now), detail: detail,
                  symbol: "externaldrive.badge.minus", tint: .green,
                  action: target.map { t in { model.section = t } })
     }
@@ -174,7 +174,7 @@ struct QualityChart: View {
             HStack {
                 Text("Picture quality").font(.title3.weight(.semibold))
                 if !probed {
-                    Pill(text: "guessed from the names", color: .orange)
+                    Pill(text: String(localized: "guessed from the names"), color: .orange)
                 }
                 Spacer()
             }

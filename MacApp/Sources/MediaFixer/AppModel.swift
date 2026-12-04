@@ -176,16 +176,16 @@ final class AppModel {
             self.intake = nil
         }
     }
-    let busyMessage = "Media Fixer is busy. Wait for it to finish, or press Stop."
-    let intakeOpenMessage = "Close Add New Downloads first."
+    let busyMessage = String(localized: "Media Fixer is busy. Wait for it to finish, or press Stop.")
+    let intakeOpenMessage = String(localized: "Close Add New Downloads first.")
 
     // MARK: - Choosing a library
 
     func chooseFolder() {
         let panel = NSOpenPanel()
-        panel.title = "Choose your library folder"
-        panel.message = "Pick the folder that holds all your movie (or TV show) folders."
-        panel.prompt = "Choose"
+        panel.title = String(localized: "Choose your library folder")
+        panel.message = String(localized: "Pick the folder that holds all your movie (or TV show) folders.")
+        panel.prompt = String(localized: "Choose")
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
@@ -213,9 +213,9 @@ final class AppModel {
 
     func openPreviousReport() {
         let panel = NSOpenPanel()
-        panel.title = "Open a previous report"
-        panel.message = "Pick a report folder (it has plan.json or tv-plan.json in it)."
-        panel.prompt = "Open"
+        panel.title = String(localized: "Open a previous report")
+        panel.message = String(localized: "Pick a report folder (it has plan.json or tv-plan.json in it).")
+        panel.prompt = String(localized: "Open")
         panel.canChooseDirectories = true
         panel.canChooseFiles = true
         panel.allowedContentTypes = [.json, .folder]
@@ -230,7 +230,7 @@ final class AppModel {
     func openReport(at url: URL, keepSelections: Bool = false) async -> Bool {
         var isDir: ObjCBool = false
         guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir) else {
-            alert = AlertInfo(title: "That report was not found", message: url.path)
+            alert = AlertInfo(title: String(localized: "That report was not found"), message: url.path)
             return false
         }
         let folder = isDir.boolValue ? url : url.deletingLastPathComponent()
@@ -238,8 +238,8 @@ final class AppModel {
             ? [(folder.appendingPathComponent("plan.json"), .movies), (folder.appendingPathComponent("tv-plan.json"), .tv)]
             : [(url, url.lastPathComponent.hasPrefix("tv-") ? .tv : .movies)]
         guard let (planURL, type) = candidates.first(where: { FileManager.default.fileExists(atPath: $0.0.path) }) else {
-            alert = AlertInfo(title: "No report in that folder",
-                              message: "A report folder has a file called plan.json (movies) or tv-plan.json (TV shows) in it.")
+            alert = AlertInfo(title: String(localized: "No report in that folder"),
+                              message: String(localized: "A report folder has a file called plan.json (movies) or tv-plan.json (TV shows) in it."))
             return false
         }
         loadingReport = true
@@ -274,8 +274,8 @@ final class AppModel {
             }
             return true
         } catch {
-            alert = AlertInfo(title: "The report could not be read",
-                              message: "\(planURL.lastPathComponent) in \(folder.path) is damaged or not a Media Fixer report.\n\n\(error.localizedDescription)")
+            alert = AlertInfo(title: String(localized: "The report could not be read"),
+                              message: String(localized: "\(planURL.lastPathComponent) in \(folder.path) is damaged or not a Media Fixer report.\n\n\(error.localizedDescription)"))
             return false
         }
     }
@@ -299,7 +299,7 @@ final class AppModel {
             libType = type ?? chosenType
         }
         guard let library, !library.isEmpty else { chooseFolder(); return }
-        guard !readOnly else { toast = "Scanning is switched off in this test mode."; return }
+        guard !readOnly else { toast = String(localized: "Scanning is switched off in this test mode."); return }
         guard !isBusy else { toast = busyMessage; return }
         guard intake == nil else { toast = intakeOpenMessage; return }
         guard preflightOK() else { return }
@@ -310,10 +310,10 @@ final class AppModel {
             activeSheet = .ffprobeMissing(library: library, type: libType)
             return
         }
-        let job = Job(kind: .scan, title: "Scanning \((library as NSString).lastPathComponent)", steps: [])
+        let job = Job(kind: .scan, title: String(localized: "Scanning \((library as NSString).lastPathComponent)"), steps: [])
         Task {
             let ok = await runScan(library: library, type: libType, noProbe: noProbe, job: job, standalone: true)
-            if ok { self.notify("Scan finished", "\((library as NSString).lastPathComponent) is ready to review.") }
+            if ok { self.notify(String(localized: "Scan finished"), String(localized: "\((library as NSString).lastPathComponent) is ready to review.")) }
         }
     }
 
@@ -341,7 +341,7 @@ final class AppModel {
             let target = FileManager.default.fileExists(atPath: planPath) ? URL(fileURLWithPath: planPath) : reportDir
             let ok = await openReport(at: target, keepSelections: keepSelections)
             if ok, type == .movies, let dir = self.report?.reportDir { tools.refreshInsights(reportDir: dir) }
-            if !ok && !standalone { lastScanProblem = "The new report could not be read." }
+            if !ok && !standalone { lastScanProblem = String(localized: "The new report could not be read.") }
             if standalone { finishJob() }
             return ok
         }
@@ -349,11 +349,11 @@ final class AppModel {
             // Inside a multi-step job files may already have moved: the caller
             // reports what happened, never "nothing was changed".
             if exit.ffprobeMissing {
-                lastScanProblem = "ffprobe, the video checker, was not found."
+                lastScanProblem = String(localized: "ffprobe, the video checker, was not found.")
             } else if exit.interrupted || job.cancelRequested {
-                lastScanProblem = "The scan was stopped."
+                lastScanProblem = String(localized: "The scan was stopped.")
             } else {
-                lastScanProblem = exit.errorMessage ?? "The scan stopped with a problem (code \(exit.code))."
+                lastScanProblem = exit.errorMessage ?? String(localized: "The scan stopped with a problem (code \(String(exit.code))).")
             }
             return false
         }
@@ -361,10 +361,10 @@ final class AppModel {
         if exit.ffprobeMissing {
             activeSheet = .ffprobeMissing(library: library, type: type)
         } else if exit.interrupted {
-            toast = "The scan was stopped. Nothing in your library was changed."
+            toast = String(localized: "The scan was stopped. Nothing in your library was changed.")
         } else {
-            showFailure(title: "The scan did not finish", exit: exit,
-                        fallback: "Nothing in your library was changed.")
+            showFailure(title: String(localized: "The scan did not finish"), exit: exit,
+                        fallback: String(localized: "Nothing in your library was changed."))
         }
         return false
     }
@@ -400,12 +400,12 @@ final class AppModel {
     func readinessHelp(_ r: FixReadiness) -> String {
         switch r {
         case .ok: return ""
-        case .noReport: return "Scan a library first."
-        case .readOnly: return "Fixing is switched off in this test mode."
-        case .unreachable: return "The library folder can't be found right now. Is the drive connected?"
-        case .busy: return "Media Fixer is busy. Wait for it to finish."
+        case .noReport: return String(localized: "Scan a library first.")
+        case .readOnly: return String(localized: "Fixing is switched off in this test mode.")
+        case .unreachable: return String(localized: "The library folder can't be found right now. Is the drive connected?")
+        case .busy: return String(localized: "Media Fixer is busy. Wait for it to finish.")
         case .intakeOpen: return intakeOpenMessage
-        case .nothing: return "There is nothing to do here."
+        case .nothing: return String(localized: "There is nothing to do here.")
         }
     }
 
@@ -429,7 +429,7 @@ final class AppModel {
     }
 
     func requestFix(_ kind: FixKind) {
-        if report?.type == .tv && kind != .fixAll { toast = "For TV shows, use Fix Everything."; return }
+        if report?.type == .tv && kind != .fixAll { toast = String(localized: "For TV shows, use Fix Everything."); return }
         if kind == .artwork && !report!.libraryReachable { toast = readinessHelp(.unreachable); return }
         let r = readiness(for: kind)
         guard r == .ok else {
@@ -456,8 +456,8 @@ final class AppModel {
         switch writeSelectionFile(list, name: name) {
         case .success(let path): return .some(path)
         case .failure(let err):
-            alert = AlertInfo(title: "Your choices could not be saved",
-                              message: "Media Fixer did not start, so nothing was changed.\n\n\(err.message)")
+            alert = AlertInfo(title: String(localized: "Your choices could not be saved"),
+                              message: String(localized: "Media Fixer did not start, so nothing was changed.\n\n\(err.message)"))
             return nil
         }
     }
@@ -466,7 +466,7 @@ final class AppModel {
     func showPreview(_ kind: FixKind) {
         guard let report, let paths, !isBusy, !readOnly, intake == nil else { return }
         _ = paths
-        let job = Job(kind: .preview, title: "Working out exactly what will happen", steps: [])
+        let job = Job(kind: .preview, title: String(localized: "Working out exactly what will happen"), steps: [])
         let args: [String]
         switch (report.type, kind) {
         case (.tv, _):
@@ -500,7 +500,7 @@ final class AppModel {
                 self.activeSheet = .preview(PreviewSummary(kind: kind, items: exit.done?.previewItems ?? [],
                                                            textLines: exit.textLines))
             } else {
-                self.showFailure(title: "The preview did not work", exit: exit, fallback: "Nothing was changed.")
+                self.showFailure(title: String(localized: "The preview did not work"), exit: exit, fallback: String(localized: "Nothing was changed."))
             }
         }
     }
@@ -514,8 +514,8 @@ final class AppModel {
             return
         }
         switch kind {
-        case .duplicates: Task { await performCleanUp(report, only: ["duplicate"], title: "Removing duplicates", kind: .duplicates) }
-        case .cleanup: Task { await performCleanUp(report, only: ["junk", "sample", "leftover"], title: "Cleaning up", kind: .cleanup) }
+        case .duplicates: Task { await performCleanUp(report, only: ["duplicate"], title: String(localized: "Removing duplicates"), kind: .duplicates) }
+        case .cleanup: Task { await performCleanUp(report, only: ["junk", "sample", "leftover"], title: String(localized: "Cleaning up"), kind: .cleanup) }
         case .artwork: Task { await performArtwork(report) }
         case .tidy: Task { await performTidy(report) }
         case .fixAll: Task { await performFixEverything(report) }
@@ -525,7 +525,7 @@ final class AppModel {
     private func performCleanUp(_ report: LoadedReport, only: [String], title: String, kind: FixKind) async {
         guard let exclude = selectionFileOrStop(selections.excludeList, name: "exclude") else { return }
         let job = Job(kind: .cleanup, title: title,
-                      steps: [kind == .duplicates ? "Move duplicate copies to the holding folder" : "Move junk, samples and leftovers to the holding folder"])
+                      steps: [kind == .duplicates ? String(localized: "Move duplicate copies to the holding folder") : String(localized: "Move junk, samples and leftovers to the holding folder")])
         start(job)
         job.begin(step: 0)
         let exit = await run(EngineArgs.apply(report: report.reportDir.path, yes: true, excludeFile: exclude, only: only),
@@ -535,14 +535,14 @@ final class AppModel {
         finishJob()
         let outcome = outcome(from: exit, kind: .cleanup)
         activeSheet = .outcome(summary(for: outcome, exit: exit,
-                                       title: kind == .duplicates ? "Duplicates removed" : "Clean-up finished", offerRescan: true))
+                                       title: kind == .duplicates ? String(localized: "Duplicates removed") : String(localized: "Clean-up finished"), offerRescan: true))
         historyChanged()
         if exit.done != nil || exit.succeeded { tellMediaServer(library: report.root, type: .movies) }
-        notify(kind == .duplicates ? "Duplicates removed" : "Clean-up finished", outcome.headline)
+        notify(kind == .duplicates ? String(localized: "Duplicates removed") : String(localized: "Clean-up finished"), outcome.headline)
     }
 
     private func performArtwork(_ report: LoadedReport) async {
-        let job = Job(kind: .artwork, title: "Downloading missing artwork", steps: ["Download posters, backgrounds and logos"])
+        let job = Job(kind: .artwork, title: String(localized: "Downloading missing artwork"), steps: [String(localized: "Download posters, backgrounds and logos")])
         start(job)
         job.begin(step: 0)
         let exit = await run(EngineArgs.artworkFetch(report: report.reportDir.path), label: "artwork", job: job)
@@ -551,26 +551,26 @@ final class AppModel {
         finishJob()
         let sum = exit.done?.summary ?? [:]
         let created = sum["created"]?.int ?? 0
-        var lines = ["Added \(created.formatted()) picture\(created == 1 ? "" : "s")."]
-        if let nf = sum["not_found"]?.int, nf > 0 { lines.append("\(nf.formatted()) not found online.") }
-        if let f = sum["failed"]?.int, f > 0 { lines.append("\(f.formatted()) could not be downloaded.") }
-        if exit.interrupted { lines.append("It was stopped early. Everything added so far is on the undo list.") }
-        if !exit.succeeded && !exit.interrupted { lines.append(exit.errorMessage ?? "The engine stopped with a problem (code \(exit.code)).") }
-        lines.append("Only new files were added. Nothing was moved or deleted. You can undo this from History & Undo.")
-        activeSheet = .outcome(OutcomeSummary(title: "Artwork download finished",
+        var lines = [created == 1 ? String(localized: "Added 1 picture.") : String(localized: "Added \(created.formatted()) pictures.")]
+        if let nf = sum["not_found"]?.int, nf > 0 { lines.append(String(localized: "\(nf.formatted()) not found online.")) }
+        if let f = sum["failed"]?.int, f > 0 { lines.append(String(localized: "\(f.formatted()) could not be downloaded.")) }
+        if exit.interrupted { lines.append(String(localized: "It was stopped early. Everything added so far is on the undo list.")) }
+        if !exit.succeeded && !exit.interrupted { lines.append(exit.errorMessage ?? String(localized: "The engine stopped with a problem (code \(String(exit.code))).")) }
+        lines.append(String(localized: "Only new files were added. Nothing was moved or deleted. You can undo this from History & Undo."))
+        activeSheet = .outcome(OutcomeSummary(title: String(localized: "Artwork download finished"),
                                               symbol: exit.succeeded ? "checkmark.circle.fill" : "exclamationmark.triangle.fill",
                                               ok: exit.succeeded, lines: lines, runDir: exit.done?.runDir,
                                               logURL: exit.logURL, offerRescan: true))
         loadHistory()
         if created > 0 { tellMediaServer(library: report.root, type: .movies) }
-        notify("Artwork download finished", lines[0])
+        notify(String(localized: "Artwork download finished"), lines[0])
     }
 
     /// A multi-step job ended early (a scan did not finish, or Stop was pressed):
     /// shows what was done so far, never "nothing was changed".
     private func showUnfinished(title: String, lines: [String], runDir: String?, logURL: URL?) {
         var all = lines.filter { !$0.isEmpty }
-        all.append("Nothing was deleted. Every change can be undone from History & Undo.")
+        all.append(String(localized: "Nothing was deleted. Every change can be undone from History & Undo."))
         let holding = runDir ?? report.flatMap { $0.holdingDir.isEmpty ? nil : $0.holdingDir }
         activeSheet = .outcome(OutcomeSummary(title: title, symbol: "exclamationmark.triangle.fill", ok: false,
                                               lines: all, runDir: holding, logURL: logURL, offerRescan: true))
@@ -580,16 +580,16 @@ final class AppModel {
     /// "The final check scan did not finish" plus why.
     private func scanProblemLine(_ lead: String) -> String {
         guard let p = lastScanProblem, !p.isEmpty else { return lead }
-        return "\(lead) \(p)"
+        return String(localized: "\(lead) \(p)")
     }
 
     private func performTidy(_ report: LoadedReport) async {
         // Save the choices before anything starts (they survive the rescans below).
         guard let leave = selectionFileOrStop(selections.leaveAloneList, name: "leave alone") else { return }
         let stale = reportIsStale
-        var steps = ["Rename and organize your movies", "Scan again to check the result"]
-        if stale { steps.insert("Scan again (the library changed since this report)", at: 0) }
-        let job = Job(kind: .tidy, title: "Renaming & organizing", steps: steps)
+        var steps = [String(localized: "Rename and organize your movies"), String(localized: "Scan again to check the result")]
+        if stale { steps.insert(String(localized: "Scan again (the library changed since this report)"), at: 0) }
+        let job = Job(kind: .tidy, title: String(localized: "Renaming & organizing"), steps: steps)
         start(job)
         var step = 0
         var current = report
@@ -600,9 +600,9 @@ final class AppModel {
             guard scanned, let fresh = self.report, !job.cancelRequested else {
                 job.finish(step: step, ok: false)
                 finishJob()
-                showUnfinished(title: job.cancelRequested ? "Stopped" : "The scan did not finish",
-                               lines: [scanProblemLine("Media Fixer scans the library again before renaming, and that scan did not finish."),
-                                       "Nothing was renamed."],
+                showUnfinished(title: job.cancelRequested ? String(localized: "Stopped") : String(localized: "The scan did not finish"),
+                               lines: [scanProblemLine(String(localized: "Media Fixer scans the library again before renaming, and that scan did not finish.")),
+                                       String(localized: "Nothing was renamed.")],
                                runDir: nil, logURL: job.logURL)
                 return
             }
@@ -622,14 +622,14 @@ final class AppModel {
             job.begin(step: step)
             let ok = await runScan(library: current.root, type: .movies, noProbe: false, job: job, standalone: false)
             job.finish(step: step, ok: ok)
-            if !ok { extra.append(scanProblemLine("The final check scan did not finish.")) }
+            if !ok { extra.append(scanProblemLine(String(localized: "The final check scan did not finish."))) }
         }
         finishJob()
-        activeSheet = .outcome(summary(for: outcome, exit: exit, title: "Rename & organize finished", offerRescan: reportIsStale,
+        activeSheet = .outcome(summary(for: outcome, exit: exit, title: String(localized: "Rename & organize finished"), offerRescan: reportIsStale,
                                        extraLast: extra))
         historyChanged()
         if exit.done != nil || exit.succeeded { tellMediaServer(library: current.root, type: .movies) }
-        notify("Rename & organize finished", outcome.headline)
+        notify(String(localized: "Rename & organize finished"), outcome.headline)
     }
 
     private func performFixEverything(_ report: LoadedReport) async {
@@ -638,13 +638,13 @@ final class AppModel {
               let leave = selectionFileOrStop(selections.leaveAloneList, name: "leave alone") else { return }
         let stale = reportIsStale
         var titles = [
-            "Clean up duplicates, junk and samples",
-            "Scan again",
-            "Rename and organize your movies",
-            "Scan again to check the result",
+            String(localized: "Clean up duplicates, junk and samples"),
+            String(localized: "Scan again"),
+            String(localized: "Rename and organize your movies"),
+            String(localized: "Scan again to check the result"),
         ]
-        if stale { titles.insert("Scan again (the library changed since this report)", at: 0) }
-        let job = Job(kind: .fixAll, title: "Fixing everything", steps: titles)
+        if stale { titles.insert(String(localized: "Scan again (the library changed since this report)"), at: 0) }
+        let job = Job(kind: .fixAll, title: String(localized: "Fixing everything"), steps: titles)
         start(job)
         var lines: [String] = []
         var lastRunDir: String?
@@ -659,9 +659,9 @@ final class AppModel {
             guard scanned, let fresh = self.report, !job.cancelRequested else {
                 job.finish(step: step, ok: false)
                 finishJob()
-                showUnfinished(title: job.cancelRequested ? "Stopped" : "The scan did not finish",
-                               lines: [scanProblemLine("Media Fixer scans the library again before fixing, and that scan did not finish."),
-                                       "Nothing was moved or renamed."],
+                showUnfinished(title: job.cancelRequested ? String(localized: "Stopped") : String(localized: "The scan did not finish"),
+                               lines: [scanProblemLine(String(localized: "Media Fixer scans the library again before fixing, and that scan did not finish.")),
+                                       String(localized: "Nothing was moved or renamed.")],
                                runDir: nil, logURL: job.logURL)
                 return
             }
@@ -684,13 +684,13 @@ final class AppModel {
             guard exit.succeeded, !job.cancelRequested else {
                 job.finish(step: step, ok: false)
                 finishJob()
-                activeSheet = .outcome(summary(for: o, exit: exit, title: exit.interrupted || job.cancelRequested ? "Stopped" : "The clean-up had problems",
-                                               offerRescan: true, extraFirst: ["Media Fixer stopped before renaming anything."]))
+                activeSheet = .outcome(summary(for: o, exit: exit, title: exit.interrupted || job.cancelRequested ? String(localized: "Stopped") : String(localized: "The clean-up had problems"),
+                                               offerRescan: true, extraFirst: [String(localized: "Media Fixer stopped before renaming anything.")]))
                 historyChanged()
                 return
             }
         } else {
-            lines.append("Nothing needed cleaning up.")
+            lines.append(String(localized: "Nothing needed cleaning up."))
         }
         job.finish(step: step, ok: true)
         step += 1
@@ -703,9 +703,9 @@ final class AppModel {
             guard scanned, let fresh = self.report, !job.cancelRequested else {
                 job.finish(step: step, ok: false)
                 finishJob()
-                showUnfinished(title: job.cancelRequested ? "Stopped" : "The scan did not finish",
-                               lines: lines + [scanProblemLine("The scan after the clean-up did not finish."),
-                                               "Nothing was renamed."],
+                showUnfinished(title: job.cancelRequested ? String(localized: "Stopped") : String(localized: "The scan did not finish"),
+                               lines: lines + [scanProblemLine(String(localized: "The scan after the clean-up did not finish.")),
+                                               String(localized: "Nothing was renamed.")],
                                runDir: lastRunDir, logURL: job.logURL)
                 return
             }
@@ -726,13 +726,13 @@ final class AppModel {
             guard exit.succeeded, !job.cancelRequested else {
                 job.finish(step: step, ok: false)
                 finishJob()
-                activeSheet = .outcome(summary(for: o, exit: exit, title: exit.interrupted || job.cancelRequested ? "Stopped" : "Renaming had problems",
+                activeSheet = .outcome(summary(for: o, exit: exit, title: exit.interrupted || job.cancelRequested ? String(localized: "Stopped") : String(localized: "Renaming had problems"),
                                                offerRescan: true, extraFirst: Array(lines.dropLast())))
                 historyChanged()
                 return
             }
         } else {
-            lines.append("No names needed changing.")
+            lines.append(String(localized: "No names needed changing."))
         }
         job.finish(step: step, ok: true)
         step += 1
@@ -747,17 +747,17 @@ final class AppModel {
         if ok {
             finalSummary = lines
             screen = .success
-            notify("Your library is tidy", lines.joined(separator: " "))
+            notify(String(localized: "Your library is tidy"), lines.joined(separator: " "))
         } else {
-            showUnfinished(title: job.cancelRequested ? "Stopped" : "The final check scan did not finish",
-                           lines: lines + [scanProblemLine("The final check scan did not finish.")],
+            showUnfinished(title: job.cancelRequested ? String(localized: "Stopped") : String(localized: "The final check scan did not finish"),
+                           lines: lines + [scanProblemLine(String(localized: "The final check scan did not finish."))],
                            runDir: lastRunDir, logURL: job.logURL)
         }
     }
 
     private func performTVApply(_ report: LoadedReport) async {
         guard let exclude = selectionFileOrStop(selections.excludeList + selections.leaveAloneList, name: "tv exclude") else { return }
-        let job = Job(kind: .fixAll, title: "Fixing your TV shows", steps: ["Rename episodes and move duplicates and junk", "Scan again to check the result"])
+        let job = Job(kind: .fixAll, title: String(localized: "Fixing your TV shows"), steps: [String(localized: "Rename episodes and move duplicates and junk"), String(localized: "Scan again to check the result")])
         start(job)
         job.begin(step: 0)
         // Approved "Need a look" items are done too; exclude beats approve in the engine.
@@ -772,13 +772,13 @@ final class AppModel {
             job.begin(step: 1)
             let ok = await runScan(library: report.root, type: .tv, noProbe: false, job: job, standalone: false)
             job.finish(step: 1, ok: ok)
-            if !ok { extra.append(scanProblemLine("The final check scan did not finish.")) }
+            if !ok { extra.append(scanProblemLine(String(localized: "The final check scan did not finish."))) }
         }
         finishJob()
-        activeSheet = .outcome(summary(for: o, exit: exit, title: "TV shows fixed", offerRescan: reportIsStale, extraLast: extra))
+        activeSheet = .outcome(summary(for: o, exit: exit, title: String(localized: "TV shows fixed"), offerRescan: reportIsStale, extraLast: extra))
         historyChanged()
         if exit.done != nil || exit.succeeded { tellMediaServer(library: report.root, type: .tv) }
-        notify("TV shows fixed", o.headline)
+        notify(String(localized: "TV shows fixed"), o.headline)
     }
 
     // MARK: - History & undo
@@ -801,11 +801,11 @@ final class AppModel {
         historyGeneration += 1
         let generation = historyGeneration
         guard let report, let paths, !readOnly else {
-            historyState = readOnly ? .failed("History is switched off in this test mode.") : .idle
+            historyState = readOnly ? .failed(String(localized: "History is switched off in this test mode.")) : .idle
             return
         }
         guard report.libraryReachable else {
-            historyState = .failed("The library folder can't be found right now. Is the drive connected?")
+            historyState = .failed(String(localized: "The library folder can't be found right now. Is the drive connected?"))
             return
         }
         historyState = .loading
@@ -822,7 +822,7 @@ final class AppModel {
             guard generation == self.historyGeneration, self.report?.id == reportID, self.report?.root == root else { return }
             defer { self.continueTrashAfterHistory() }
             guard let exit = result.exit else {
-                self.historyState = .failed("Media Fixer could not read the history.")
+                self.historyState = .failed(String(localized: "Media Fixer could not read the history."))
                 return
             }
             let text = exit.textLines.joined(separator: "\n")
@@ -835,7 +835,7 @@ final class AppModel {
             } else {
                 let tail = EngineProcess.logTail(exit.logURL, maxBytes: 800)
                 let message = exit.errorMessage
-                    ?? (tail.contains("invalid choice") ? "This version of the Media Fixer engine can't list past changes yet." : "Media Fixer could not read the history.")
+                    ?? (tail.contains("invalid choice") ? String(localized: "This version of the Media Fixer engine can't list past changes yet.") : String(localized: "Media Fixer could not read the history."))
                 self.historyState = .failed(message)
             }
         }
@@ -849,7 +849,7 @@ final class AppModel {
     func performUndo(_ runInfo: HistoryRun) {
         activeSheet = nil
         guard !readOnly, !isBusy else { return }
-        let job = Job(kind: .undo, title: "Undoing: \(runInfo.kindTitle)", steps: [])
+        let job = Job(kind: .undo, title: String(localized: "Undoing: \(runInfo.kindTitle)"), steps: [])
         start(job)
         Task {
             // Each kind of run is undone by the engine module that made it.
@@ -857,13 +857,13 @@ final class AppModel {
             self.reportIsStale = true
             self.finishJob()
             let o = self.outcome(from: exit, kind: .undo)
-            self.activeSheet = .outcome(self.summary(for: o, exit: exit, title: exit.succeeded ? "Undo finished" : "Undo had problems",
+            self.activeSheet = .outcome(self.summary(for: o, exit: exit, title: exit.succeeded ? String(localized: "Undo finished") : String(localized: "Undo had problems"),
                                                      offerRescan: true))
             self.loadHistory()
             if exit.done != nil || exit.succeeded, let report = self.report {
                 self.tellMediaServer(library: report.root, type: report.type)
             }
-            self.notify("Undo finished", o.headline)
+            self.notify(String(localized: "Undo finished"), o.headline)
         }
     }
 
@@ -871,8 +871,8 @@ final class AppModel {
 
     private func preflightOK() -> Bool {
         if paths == nil {
-            alert = AlertInfo(title: setupProblem?.errorDescription ?? "Media Fixer is not ready",
-                              message: setupProblem?.helpText ?? "Please wait a moment and try again.")
+            alert = AlertInfo(title: setupProblem?.errorDescription ?? String(localized: "Media Fixer is not ready"),
+                              message: setupProblem?.helpText ?? String(localized: "Please wait a moment and try again."))
             return false
         }
         return !isBusy
@@ -886,7 +886,7 @@ final class AppModel {
     }
 
     private func run(_ args: [String], label: String, job: Job) async -> EngineExit {
-        guard let paths else { return EngineExit(status: -1, errorMessage: "Python was not found.") }
+        guard let paths else { return EngineExit(status: -1, errorMessage: String(localized: "Python was not found.")) }
         let proc = makeProcess(args, label: label, paths: paths)
         job.process = proc
         job.logURL = proc.logURL
@@ -907,7 +907,7 @@ final class AppModel {
         mediaServer.beginRun()
         screen = .working
         activity = ProcessInfo.processInfo.beginActivity(options: [.idleSystemSleepDisabled, .userInitiated],
-                                                         reason: "Media Fixer is working on your library")
+                                                         reason: String(localized: "Media Fixer is working on your library"))
     }
 
     private func finishJob() {
@@ -984,15 +984,24 @@ final class AppModel {
                          extraFirst: [String] = [], extraLast: [String] = []) -> OutcomeSummary {
         var lines = extraFirst
         lines.append(o.headline)
-        if o.interrupted { lines.append("It was stopped early. Everything done so far is on the undo list.") }
-        if !o.failed.isEmpty { lines.append("\(o.failed.count.formatted()) item\(o.failed.count == 1 ? " was" : "s were") left where they were.") }
-        if o.skipped > 0 { lines.append("\(o.skipped.formatted()) item\(o.skipped == 1 ? " was" : "s were") left alone because they changed since the scan.") }
-        if o.unsure > 0 { lines.append("\(o.unsure.formatted()) movie\(o.unsure == 1 ? "" : "s") kept their names because Media Fixer was not sure.") }
+        if o.interrupted { lines.append(String(localized: "It was stopped early. Everything done so far is on the undo list.")) }
+        if !o.failed.isEmpty {
+            lines.append(o.failed.count == 1 ? String(localized: "1 item was left where they were.")
+                         : String(localized: "\(o.failed.count.formatted()) items were left where they were."))
+        }
+        if o.skipped > 0 {
+            lines.append(o.skipped == 1 ? String(localized: "1 item was left alone because they changed since the scan.")
+                         : String(localized: "\(o.skipped.formatted()) items were left alone because they changed since the scan."))
+        }
+        if o.unsure > 0 {
+            lines.append(o.unsure == 1 ? String(localized: "1 movie kept their names because Media Fixer was not sure.")
+                         : String(localized: "\(o.unsure.formatted()) movies kept their names because Media Fixer was not sure."))
+        }
         if !exit.succeeded && !exit.interrupted {
-            lines.append(exit.errorMessage ?? "The engine stopped with a problem (code \(exit.code)).")
+            lines.append(exit.errorMessage ?? String(localized: "The engine stopped with a problem (code \(String(exit.code)))."))
         }
         lines.append(contentsOf: extraLast)
-        lines.append("Nothing was deleted. Every change can be undone from History & Undo.")
+        lines.append(String(localized: "Nothing was deleted. Every change can be undone from History & Undo."))
         return OutcomeSummary(title: title, symbol: exit.succeeded ? "checkmark.circle.fill" : "exclamationmark.triangle.fill",
                               ok: exit.succeeded, lines: lines, details: Array(o.failed.prefix(50)),
                               runDir: o.runDir ?? exit.done?.runDir, logURL: exit.logURL, offerRescan: offerRescan)
@@ -1003,7 +1012,7 @@ final class AppModel {
         if message.isEmpty {
             let tail = EngineProcess.logTail(exit.logURL, maxBytes: 1500)
                 .split(separator: "\n").suffix(6).joined(separator: "\n")
-            message = tail.isEmpty ? "The engine stopped with code \(exit.code)." : tail
+            message = tail.isEmpty ? String(localized: "The engine stopped with code \(String(exit.code)).") : tail
         }
         alert = AlertInfo(title: title, message: message + "\n\n" + fallback, logURL: exit.logURL)
     }
@@ -1011,7 +1020,7 @@ final class AppModel {
     // MARK: - Helpers for the views
 
     func openFullReport() {
-        guard let url = report?.reportHTML else { toast = "This report has no web page."; return }
+        guard let url = report?.reportHTML else { toast = String(localized: "This report has no web page."); return }
         NSWorkspace.shared.open(url)
     }
 
@@ -1030,7 +1039,7 @@ final class AppModel {
         if FileManager.default.fileExists(atPath: url.path) {
             NSWorkspace.shared.activateFileViewerSelecting([url])
         } else {
-            toast = "That file is not there any more."
+            toast = String(localized: "That file is not there any more.")
         }
     }
 
@@ -1045,9 +1054,9 @@ final class AppModel {
 
     /// Reveals every path at once.
     func reveal(relpaths: [String]) {
-        guard canTouchFiles else { toast = "The library folder can't be found right now."; return }
+        guard canTouchFiles else { toast = String(localized: "The library folder can't be found right now."); return }
         let urls = relpaths.compactMap(absoluteURL).filter { FileManager.default.fileExists(atPath: $0.path) }
-        if urls.isEmpty { toast = "That file is not there any more."; return }
+        if urls.isEmpty { toast = String(localized: "That file is not there any more."); return }
         NSWorkspace.shared.activateFileViewerSelecting(urls)
     }
 
@@ -1055,7 +1064,7 @@ final class AppModel {
 
     func quickLook(relpaths: [String]) {
         guard canTouchFiles, let first = relpaths.compactMap(absoluteURL).first(where: { FileManager.default.fileExists(atPath: $0.path) }) else {
-            toast = "That file is not there any more."; return
+            toast = String(localized: "That file is not there any more."); return
         }
         quickLookURL = first
     }
@@ -1068,7 +1077,7 @@ final class AppModel {
 
     /// Why Move to Trash is not available right now (nil when it is).
     var trashUnavailableReason: String? {
-        if !canTouchFiles { return "The library folder can't be found right now." }
+        if !canTouchFiles { return String(localized: "The library folder can't be found right now.") }
         if isBusy { return busyMessage }
         // After a fix the report's paths may point at different files.
         if reportIsStale { return staleTrashMessage }
@@ -1076,7 +1085,7 @@ final class AppModel {
         if hasRunsSinceScan { return staleTrashMessage }
         return nil
     }
-    let staleTrashMessage = "Scan again first: the library changed since this report." // Move to Trash
+    let staleTrashMessage = String(localized: "Scan again first: the library changed since this report.") // Move to Trash
 
     var canTrash: Bool { trashUnavailableReason == nil }
 
@@ -1095,7 +1104,7 @@ final class AppModel {
         // History is not loaded yet: read it first, then look at this request again.
         if historyState != .loaded {
             trashAwaitingHistory = relpaths
-            toast = "Checking History first…"
+            toast = String(localized: "Checking History first…")
             if historyState != .loading { loadHistory() }
             // loadHistory did not start (no Python, the drive is gone): answer now.
             if historyState != .loading { continueTrashAfterHistory() }
@@ -1109,7 +1118,7 @@ final class AppModel {
             if FileManager.default.fileExists(atPath: url.path) { items.append((rel, url)) }
         }
         guard !items.isEmpty else {
-            toast = refused > 0 ? "That item is not inside the library folder, so it was left alone." : "That file is not there any more."
+            toast = refused > 0 ? String(localized: "That item is not inside the library folder, so it was left alone.") : String(localized: "That file is not there any more.")
             return
         }
         pendingTrash = TrashRequest(root: root, items: items)
@@ -1119,7 +1128,7 @@ final class AppModel {
         pendingTrash = nil
         // Check again: the report or the library may have changed while the alert was up.
         guard canTrash, report?.root == req.root else {
-            toast = trashUnavailableReason ?? "The library changed. Nothing was moved to the Trash."
+            toast = trashUnavailableReason ?? String(localized: "The library changed. Nothing was moved to the Trash.")
             return
         }
         var done = 0, failed = 0, changed = 0
@@ -1135,12 +1144,15 @@ final class AppModel {
         }
         if done > 0 { reportIsStale = true }
         if changed > 0 {
-            toast = "Moved \(done) to the Trash; \(changed) changed since the scan and \(changed == 1 ? "was" : "were") left alone. Scan again first."
+            toast = changed == 1
+                ? String(localized: "Moved \(String(done)) to the Trash; 1 changed since the scan and was left alone. Scan again first.")
+                : String(localized: "Moved \(String(done)) to the Trash; \(String(changed)) changed since the scan and were left alone. Scan again first.")
             return
         }
         toast = failed == 0
-            ? "Moved \(done) item\(done == 1 ? "" : "s") to the Trash. Scan again to refresh the lists."
-            : "Moved \(done) to the Trash; \(failed) could not be moved."
+            ? (done == 1 ? String(localized: "Moved 1 item to the Trash. Scan again to refresh the lists.")
+               : String(localized: "Moved \(String(done)) items to the Trash. Scan again to refresh the lists."))
+            : String(localized: "Moved \(String(done)) to the Trash; \(String(failed)) could not be moved.")
     }
 
     /// History has loaded (or failed) after a Move to Trash request was held back for it.
@@ -1150,7 +1162,7 @@ final class AppModel {
         if historyState == .loaded {
             requestTrash(rels)
         } else {
-            toast = "History could not be read, so nothing was moved to the Trash. Open History & Undo to see why."
+            toast = String(localized: "History could not be read, so nothing was moved to the Trash. Open History & Undo to see why.")
         }
     }
 
@@ -1190,7 +1202,7 @@ final class AppModel {
         if FileManager.default.fileExists(atPath: url.path) {
             NSWorkspace.shared.activateFileViewerSelecting([url])
         } else {
-            toast = "The holding folder is not there (yet)."
+            toast = String(localized: "The holding folder is not there (yet).")
         }
     }
 

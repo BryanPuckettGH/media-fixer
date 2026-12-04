@@ -291,7 +291,7 @@ public final class LibraryIndex: @unchecked Sendable {
                 let video = u?.videos.first
                 let resolution: String = {
                     if let p, p.ok, p.tierLabel != "unknown" { return p.tierLabel }
-                    if let q = u?.parsedFile?.quality ?? u?.parsedFolder?.quality { return q + " (from the name)" }
+                    if let q = u?.parsedFile?.quality ?? u?.parsedFolder?.quality { return String(localized: "\(q) (from the name)") }
                     return "unknown"
                 }()
                 copies.append(CopyRow(
@@ -387,15 +387,15 @@ public final class LibraryIndex: @unchecked Sendable {
             let system = Self.systemNames.contains(base)
             var whyNot: String?
             if op.op != "to_holding" {
-                whyNot = op.op == "rmdir_if_empty" ? "An empty folder that is removed when it is empty." : "Part of the tidy-up."
+                whyNot = op.op == "rmdir_if_empty" ? String(localized: "An empty folder that is removed when it is empty.") : String(localized: "Part of the tidy-up.")
             } else if op.status != "auto" {
-                whyNot = "Needs a look: never moved automatically."
+                whyNot = String(localized: "Needs a look: never moved automatically.")
             } else if !Self.stage1Categories.contains(op.category) {
-                whyNot = "Not part of the automatic clean-up."
+                whyNot = String(localized: "Not part of the automatic clean-up.")
             } else if system {
-                whyNot = "Hidden system file: left alone, your Mac makes it again anyway."
+                whyNot = String(localized: "Hidden system file: left alone, your Mac makes it again anyway.")
             } else if coveredByDuplicate(src) {
-                whyNot = "Goes along with a duplicate copy's folder."
+                whyNot = String(localized: "Goes along with a duplicate copy's folder.")
             }
             let row = CleanupRow(id: op.index, category: op.category, op: op.op, src: src, dst: op.dst,
                                  reason: op.reason, sizeBytes: op.sizeBytes, status: op.status, unitId: op.unitId,
@@ -404,11 +404,11 @@ public final class LibraryIndex: @unchecked Sendable {
             byCat[op.category, default: []].append(row)
         }
         let catInfo: [(String, String, String)] = [
-            ("junk", "Junk files", "Download leftovers such as www.YTS.MX.jpg or YTSProxies.com.txt, and hidden system files."),
-            ("sample", "Sample clips", "Short preview clips that came with a download."),
-            ("leftover", "Folders with no movie", "Folders that only hold a sample, subtitles, pictures or an info file from a copy that is gone."),
-            ("cleanup", "Other clean-up", "Other things the plan would tidy away."),
-            ("quality", "Low quality files", "Files the plan would move because of their quality."),
+            ("junk", String(localized: "Junk files"), String(localized: "Download leftovers such as www.YTS.MX.jpg or YTSProxies.com.txt, and hidden system files.")),
+            ("sample", String(localized: "Sample clips"), String(localized: "Short preview clips that came with a download.")),
+            ("leftover", String(localized: "Folders with no movie"), String(localized: "Folders that only hold a sample, subtitles, pictures or an info file from a copy that is gone.")),
+            ("cleanup", String(localized: "Other clean-up"), String(localized: "Other things the plan would tidy away.")),
+            ("quality", String(localized: "Low quality files"), String(localized: "Files the plan would move because of their quality.")),
         ]
         var cgroups: [CleanupGroup] = []
         for (cat, t, e) in catInfo {
@@ -427,9 +427,9 @@ public final class LibraryIndex: @unchecked Sendable {
             let u = units[f.unitId]
             let t = title(f.unitId)
             let res: String = {
-                guard let p = u?.probe else { return "not checked" }
+                guard let p = u?.probe else { return String(localized: "not checked") }
                 if p.ok, p.width > 0 { return "\(p.tierLabel) · \(p.width)x\(p.height)" }
-                return p.ok ? p.tierLabel : "can't be read"
+                return p.ok ? p.tierLabel : String(localized: "can't be read")
             }()
             return QualityRow(id: f.unitId + "|" + f.problem, unitId: f.unitId, title: Format.titleYear(t.0, t.1),
                               problem: f.problem, problemTitle: Self.problemTitle(f.problem),
@@ -467,7 +467,8 @@ public final class LibraryIndex: @unchecked Sendable {
         }
         skipped = plan.scan.skippedDirs.map {
             SimpleRow(id: $0.relpath, title: $0.relpath, detail: Self.skipReason($0.reason), sizeBytes: $0.sizeBytes,
-                      extra: $0.fileCount > 0 ? ["\($0.fileCount.formatted()) file\($0.fileCount == 1 ? "" : "s")"] : [],
+                      extra: $0.fileCount > 0 ? [$0.fileCount == 1 ? String(localized: "1 file")
+                                                  : String(localized: "\($0.fileCount.formatted()) files")] : [],
                       searchKey: SearchKey.make($0.relpath))
         }
         partials = plan.scan.partialDownloads.map {
@@ -481,7 +482,7 @@ public final class LibraryIndex: @unchecked Sendable {
         leftAlone = leaveAloneReasons.filter { !lookupIds.contains($0.key) }.sorted { $0.key < $1.key }.map { id, why in
             let t = title(id)
             let folder = units[id]?.folderRelpath ?? (id as NSString).deletingLastPathComponent
-            return SimpleRow(id: id, title: Format.titleYear(t.0, t.1), detail: "Keeps its names: " + why,
+            return SimpleRow(id: id, title: Format.titleYear(t.0, t.1), detail: String(localized: "Keeps its names: \(why)"),
                              extra: [folder], searchKey: SearchKey.make(t.0, id), folder: folder)
         }
 
@@ -564,21 +565,21 @@ public final class LibraryIndex: @unchecked Sendable {
             guard let key, !key.isEmpty, skips[key] == nil else { return }
             skips[key] = why
         }
-        for uid in plan.needsLookup { skips[uid] = "it needs an online lookup first" }
+        for uid in plan.needsLookup { skips[uid] = String(localized: "it needs an online lookup first") }
         for g in plan.groups where g.status != "auto" {
-            for m in g.members { setDefault(m.unitId, "it still has a repeat copy to decide on") }
+            for m in g.members { setDefault(m.unitId, String(localized: "it still has a repeat copy to decide on")) }
         }
         for op in plan.operations where op.op == "move" && op.status != "auto" {
-            setDefault(op.unitId, "Media Fixer is not sure which movie this is")
+            setDefault(op.unitId, String(localized: "Media Fixer is not sure which movie this is"))
         }
         if let la = plan.summary["fixes"]?["leave_alone"]?.object {
-            for (k, v) in la.sorted(by: { $0.key < $1.key }) { setDefault(k, v.string ?? "left alone in fixes.json") }
+            for (k, v) in la.sorted(by: { $0.key < $1.key }) { setDefault(k, v.string ?? String(localized: "left alone in fixes.json")) }
         }
         for (uid, ident) in plan.identities.sorted(by: { $0.key < $1.key }) where ident.source != "fix" {
             guard let year = ident.year else { continue }
             let found = yearsInName(uid)
             if !found.isEmpty && !found.contains(year) {
-                setDefault(uid, "its name says \(found.sorted().map(String.init).joined(separator: "/")) but the movie found is from \(year)")
+                setDefault(uid, String(localized: "its name says \(found.sorted().map(String.init).joined(separator: "/")) but the movie found is from \(String(year))"))
             }
         }
         return skips
@@ -604,31 +605,32 @@ public final class LibraryIndex: @unchecked Sendable {
 
     public static func flagNote(_ flag: String) -> String {
         switch flag {
-        case "4k_and_1080p": return "You have a 4K and a 1080p copy."
-        case "duration_mismatch", "duration_differs": return "The copies have different lengths; one may be a different cut."
-        case "tie": return "The copies are almost the same quality."
-        case "unreadable_member": return "One copy could not be read."
-        case "approved": return "You approved this removal by hand (fixes.json)."
-        case "name_only", "name_match": return "Matched by name only, not by an info file."
-        case "different_editions": return "The copies may be different editions."
+        case "4k_and_1080p": return String(localized: "You have a 4K and a 1080p copy.")
+        case "duration_mismatch", "duration_differs": return String(localized: "The copies have different lengths; one may be a different cut.")
+        case "tie": return String(localized: "The copies are almost the same quality.")
+        case "unreadable_member": return String(localized: "One copy could not be read.")
+        case "approved": return String(localized: "You approved this removal by hand (fixes.json).")
+        case "name_only", "name_match": return String(localized: "Matched by name only, not by an info file.")
+        case "different_editions": return String(localized: "The copies may be different editions.")
+        case "not_probed": return String(localized: "Not Probed")
         default: return flag.replacingOccurrences(of: "_", with: " ").capitalized
         }
     }
 
     public static func problemTitle(_ p: String) -> String {
         switch p {
-        case "very_low_resolution": return "Very low resolution"
-        case "unreadable": return "Can't be played"
-        case "no_video_stream": return "No picture in the file"
-        case "tiny_video": return "Very small file"
-        case "suspected_sample": return "Looks like a sample clip"
+        case "very_low_resolution": return String(localized: "Very low resolution")
+        case "unreadable": return String(localized: "Can't be played")
+        case "no_video_stream": return String(localized: "No picture in the file")
+        case "tiny_video": return String(localized: "Very small file")
+        case "suspected_sample": return String(localized: "Looks like a sample clip")
         default: return p.replacingOccurrences(of: "_", with: " ").capitalized
         }
     }
 
     /// ffprobe's own words ("could not be read: Invalid data found when processing
     /// input") in plain English.
-    public static let damagedFileText = "The file is damaged or incomplete. Try playing it; if it won't play, find another copy."
+    public static let damagedFileText = String(localized: "The file is damaged or incomplete. Try playing it; if it won't play, find another copy.")
 
     public static func plainQualityDetail(_ detail: String, problem: String) -> String {
         guard problem == "unreadable" else { return detail }
@@ -645,34 +647,37 @@ public final class LibraryIndex: @unchecked Sendable {
 
     public static func artName(_ t: String) -> String {
         switch t {
-        case "fanart": return "fan art"
-        case "clearart": return "clear art"
-        case "clearlogo": return "clear logo"
-        case "discart": return "disc art"
+        case "fanart": return String(localized: "fan art")
+        case "clearart": return String(localized: "clear art")
+        case "clearlogo": return String(localized: "clear logo")
+        case "discart": return String(localized: "disc art")
+        case "poster": return String(localized: "poster")
+        case "banner": return String(localized: "banner")
+        case "landscape": return String(localized: "landscape")
         default: return t.replacingOccurrences(of: "_", with: " ").replacingOccurrences(of: "-", with: " ")
         }
     }
 
     /// Chips for a movie's missing pictures: one "Missing all pictures" when none are there.
     public static func artChips(_ missing: [String]) -> [String] {
-        if Set(artTypes).isSubset(of: Set(missing)) { return ["Missing all pictures"] }
+        if Set(artTypes).isSubset(of: Set(missing)) { return [String(localized: "Missing all pictures")] }
         return missing.map(artName)
     }
 
     public static func suggestionTitle(_ s: String) -> String {
         switch s {
-        case "remove": return "Remove"
-        case "replace": return "Find a better copy"
-        default: return "Have a look"
+        case "remove": return String(localized: "Remove")
+        case "replace": return String(localized: "Find a better copy")
+        default: return String(localized: "Have a look")
         }
     }
 
     public static func skipReason(_ r: String) -> String {
         switch r {
-        case "tinyMediaManager trash": return "tinyMediaManager's trash folder (never touched)"
-        case "download folder": return "Unfinished downloads (never touched)"
-        case "hidden": return "Hidden folder (never touched)"
-        default: return r.isEmpty ? "Left alone" : r.prefix(1).uppercased() + r.dropFirst()
+        case "tinyMediaManager trash": return String(localized: "tinyMediaManager's trash folder (never touched)")
+        case "download folder": return String(localized: "Unfinished downloads (never touched)")
+        case "hidden": return String(localized: "Hidden folder (never touched)")
+        default: return r.isEmpty ? String(localized: "Left alone") : r.prefix(1).uppercased() + r.dropFirst()
         }
     }
 }

@@ -22,10 +22,10 @@ extension View {
 extension LibraryIndex {
     /// "Move to Trash…" with what really goes: the movie folder, or the movie's files.
     func trashButtonTitle(forUnits ids: Set<String>) -> String {
-        guard !ids.isEmpty else { return "Move to Trash…" }
+        guard !ids.isEmpty else { return String(localized: "Move to Trash…") }
         let folders = ids.allSatisfy(trashesFolder(forUnit:))
-        if ids.count == 1 { return folders ? "Move Movie Folder to Trash…" : "Move Movie to Trash…" }
-        return folders ? "Move \(ids.count) Movie Folders to Trash…" : "Move \(ids.count) Movies to Trash…"
+        if ids.count == 1 { return folders ? String(localized: "Move Movie Folder to Trash…") : String(localized: "Move Movie to Trash…") }
+        return folders ? String(localized: "Move \(String(ids.count)) Movie Folders to Trash…") : String(localized: "Move \(String(ids.count)) Movies to Trash…")
     }
 }
 
@@ -42,10 +42,10 @@ struct CleanupView: View {
             return rows.isEmpty ? nil : CleanupGroup(id: g.id, title: g.title, explanation: g.explanation, rows: rows)
         }
         if index.cleanupGroups.isEmpty {
-            EmptyStateView(symbol: "sparkles", title: "Nothing to clean up",
-                           message: "No junk files, sample clips or leftover folders were found.")
+            EmptyStateView(symbol: "sparkles", title: String(localized: "Nothing to clean up"),
+                           message: String(localized: "No junk files, sample clips or leftover folders were found."))
         } else if groups.isEmpty {
-            EmptyStateView(symbol: "magnifyingglass", title: "No matches", message: "Nothing here matches “\(model.search)”.")
+            EmptyStateView(symbol: "magnifyingglass", title: String(localized: "No matches"), message: String(localized: "Nothing here matches “\(model.search)”."))
         } else {
             List(selection: $sel) {
                 summary
@@ -58,7 +58,8 @@ struct CleanupView: View {
                             DisclosureGroup(isExpanded: $showSystem) {
                                 ForEach(system) { CleanupLine(row: $0).tag($0.src) }
                             } label: {
-                                Label("\(system.count.formatted()) hidden system file\(system.count == 1 ? "" : "s") (.DS_Store and similar): left alone, your Mac makes them again anyway",
+                                Label(system.count == 1 ? String(localized: "1 hidden system file (.DS_Store and similar): left alone, your Mac makes them again anyway")
+                                      : String(localized: "\(system.count.formatted()) hidden system files (.DS_Store and similar): left alone, your Mac makes them again anyway"),
                                       systemImage: "eye.slash")
                                     .font(.callout)
                                     .foregroundStyle(.secondary)
@@ -84,8 +85,9 @@ struct CleanupView: View {
         let moving = movable.count - skipped.count
         return HStack(spacing: 10) {
             Image(systemName: "tray.and.arrow.down.fill").foregroundStyle(Color.accentColor)
-            Text("Clean Up moves \(moving.formatted()) item\(moving == 1 ? "" : "s") (\(Format.bytes(bytes))) to the holding folder."
-                 + (skipped.isEmpty ? "" : " You deselected \(skipped.count.formatted())."))
+            Text((moving == 1 ? String(localized: "Clean Up moves 1 item (\(Format.bytes(bytes))) to the holding folder.")
+                  : String(localized: "Clean Up moves \(moving.formatted()) items (\(Format.bytes(bytes))) to the holding folder."))
+                 + (skipped.isEmpty ? "" : " " + String(localized: "You deselected \(skipped.count.formatted()).")))
                 .font(.callout)
             Spacer()
             if !movable.isEmpty {
@@ -109,8 +111,8 @@ private struct CleanupLine: View {
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             if row.engineWillMove {
-                IncludeToggle(isOn: includeBinding, help: "Checked: moved to the holding folder. Uncheck it to leave it where it is.",
-                              label: "Move \((row.src as NSString).lastPathComponent) to the holding folder")
+                IncludeToggle(isOn: includeBinding, help: String(localized: "Checked: moved to the holding folder. Uncheck it to leave it where it is."),
+                              label: String(localized: "Move \((row.src as NSString).lastPathComponent) to the holding folder"))
                     .padding(.top, 2)
             } else {
                 Image(systemName: row.isSystemFile ? "eye.slash" : "minus.circle")
@@ -156,10 +158,10 @@ struct QualityView: View {
         let visibleIDs = Set(rows.map(\.id))
         let selectedUnits = Set(SelectionMath.onlyVisible(sel, visible: visibleIDs).compactMap { unitOf[$0] })
         if index.quality.isEmpty {
-            EmptyStateView(symbol: "checkmark.circle", title: "No quality problems",
-                           message: "Every movie is above your minimum quality and can be played.")
+            EmptyStateView(symbol: "checkmark.circle", title: String(localized: "No quality problems"),
+                           message: String(localized: "Every movie is above your minimum quality and can be played."))
         } else if rows.isEmpty {
-            EmptyStateView(symbol: "magnifyingglass", title: "No matches", message: "Nothing here matches “\(model.search)”.")
+            EmptyStateView(symbol: "magnifyingglass", title: String(localized: "No matches"), message: String(localized: "Nothing here matches “\(model.search)”."))
         } else {
             Table(rows, selection: $sel) {
                 TableColumn("Movie") { r in
@@ -232,8 +234,8 @@ struct AttentionView: View {
     @State private var sel: Set<String> = []
 
     /// Group names, used the same way everywhere.
-    static let lookupTitle = "Need an online look-up"
-    static let leftAloneTitle = "Left alone (something's in the way)"
+    static let lookupTitle = String(localized: "Need an online look-up")
+    static let leftAloneTitle = String(localized: "Left alone (something's in the way)")
 
     var body: some View {
         let q = FoldedQuery(model.search)
@@ -244,8 +246,8 @@ struct AttentionView: View {
         let partials = index.partials.filter { q.matches($0.searchKey) }
         let errors = index.errors.filter { q.matches($0.searchKey) }
         if lookups.isEmpty && art.isEmpty && left.isEmpty && skipped.isEmpty && partials.isEmpty && errors.isEmpty {
-            EmptyStateView(symbol: "checkmark.circle", title: q.isEmpty ? "Nothing needs attention" : "No matches",
-                           message: q.isEmpty ? "Every movie was identified and nothing was left out." : "Nothing here matches “\(q.raw)”.")
+            EmptyStateView(symbol: "checkmark.circle", title: q.isEmpty ? String(localized: "Nothing needs attention") : String(localized: "No matches"),
+                           message: q.isEmpty ? String(localized: "Every movie was identified and nothing was left out.") : String(localized: "Nothing here matches “\(q.raw)”."))
         } else {
             List(selection: $sel) {
                 if !lookups.isEmpty {
@@ -254,7 +256,7 @@ struct AttentionView: View {
                     } header: {
                         HStack(alignment: .top) {
                             SectionTitle(title: Self.lookupTitle, count: lookups.count,
-                                         subtitle: "Media Fixer could not tell for sure which movie these are, so Rename & Organize leaves their names alone.")
+                                         subtitle: String(localized: "Media Fixer could not tell for sure which movie these are, so Rename & Organize leaves their names alone."))
                             Spacer()
                             SettingsLink { Text("Turn On Online Look-up…") }
                                 .help("Open Settings, turn on online look-up, then scan again.")
@@ -267,7 +269,7 @@ struct AttentionView: View {
                         ForEach(left) { SimpleLine(row: $0, symbol: "lock", tint: .orange, index: index).tag($0.id) }
                     } header: {
                         SectionTitle(title: Self.leftAloneTitle, count: left.count,
-                                     subtitle: "Rename & Organize keeps these movies' names as they are. Each one says what is in the way.")
+                                     subtitle: String(localized: "Rename & Organize keeps these movies' names as they are. Each one says what is in the way."))
                             .textCase(nil)
                     }
                 }
@@ -275,7 +277,7 @@ struct AttentionView: View {
                     Section {
                         ForEach(skipped) { SimpleLine(row: $0, symbol: "lock", tint: .secondary).tag($0.id) }
                     } header: {
-                        SectionTitle(title: "Never touched", count: skipped.count, subtitle: "Folders Media Fixer always leaves alone.")
+                        SectionTitle(title: String(localized: "Never touched"), count: skipped.count, subtitle: String(localized: "Folders Media Fixer always leaves alone."))
                             .textCase(nil)
                     }
                 }
@@ -283,7 +285,7 @@ struct AttentionView: View {
                     Section {
                         ForEach(partials) { SimpleLine(row: $0, symbol: "arrow.down.circle.dotted", tint: .blue).tag($0.id) }
                     } header: {
-                        SectionTitle(title: "Unfinished downloads", count: partials.count, subtitle: "Their folders are never touched.")
+                        SectionTitle(title: String(localized: "Unfinished downloads"), count: partials.count, subtitle: String(localized: "Their folders are never touched."))
                             .textCase(nil)
                     }
                 }
@@ -291,7 +293,7 @@ struct AttentionView: View {
                     Section {
                         ForEach(errors) { SimpleLine(row: $0, symbol: "exclamationmark.triangle", tint: .red) }
                     } header: {
-                        SectionTitle(title: "Could not be read", count: errors.count, subtitle: "Folders that could not be opened during the scan.")
+                        SectionTitle(title: String(localized: "Could not be read"), count: errors.count, subtitle: String(localized: "Folders that could not be opened during the scan."))
                             .textCase(nil)
                     }
                 }
@@ -312,8 +314,8 @@ struct AttentionView: View {
                         }
                     } header: {
                         HStack(alignment: .top) {
-                            SectionTitle(title: "Missing artwork", count: art.count,
-                                         subtitle: "Movies without a full set of pictures (poster, fan art, clear logo, clear art, banner, disc art, landscape).")
+                            SectionTitle(title: String(localized: "Missing artwork"), count: art.count,
+                                         subtitle: String(localized: "Movies without a full set of pictures (poster, fan art, clear logo, clear art, banner, disc art, landscape)."))
                             Spacer()
                             Button { model.requestFix(.artwork) } label: { Label("Download Missing Artwork…", systemImage: "photo.badge.arrow.down") }
                                 .buttonStyle(.borderedProminent)
