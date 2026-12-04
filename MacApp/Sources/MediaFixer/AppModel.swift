@@ -792,6 +792,8 @@ final class AppModel {
         } else {
             historyGeneration += 1
             historyState = .idle
+            // A held-back Move to Trash was for the library as it was: drop it.
+            trashAwaitingHistory = nil
         }
     }
 
@@ -1148,7 +1150,7 @@ final class AppModel {
         if historyState == .loaded {
             requestTrash(rels)
         } else {
-            toast = "Move to Trash needs History, which could not be read. Scan again first."
+            toast = "History could not be read, so nothing was moved to the Trash. Open History & Undo to see why."
         }
     }
 
