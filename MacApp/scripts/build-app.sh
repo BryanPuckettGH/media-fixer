@@ -72,18 +72,39 @@ MACAPP_DIR="$(dirname "$SCRIPT_DIR")"
 PROJECT_DIR="$(dirname "$MACAPP_DIR")"
 PACKAGING_DIR="$MACAPP_DIR/Packaging"
 
-DEFAULT_SCRATCH="${TMPDIR:-/tmp}"
-SCRATCH="${PLEXFIXER_SCRATCH:-${DEFAULT_SCRATCH%/}/plexfixer-build}"
-SCRATCH="${SCRATCH%/}"
-PACKAGE_PATH="${PLEXFIXER_PACKAGE_PATH:-$MACAPP_DIR}"
-BUILD_DIR="${PLEXFIXER_BUILD_DIR:-$SCRATCH/build-release}"
-DIST_DIR="${PLEXFIXER_DIST_DIR:-$PROJECT_DIR/dist}"
+# normpath PATH: PATH with repeated slashes collapsed and no trailing slash; for an absolute path,
+# the longest part that exists is also resolved (cd -P: symbolic links such as /var -> /private/var).
+# $TMPDIR ends with "/", so "$TMPDIR/x" gives "...T//x"; Python reports module paths in their
+# normal form, so every path the script compares is normalised here first.
+normpath() {
+    local p rest="" head
+    p="$(printf '%s' "$1" | tr -s '/')"
+    [ "$p" = "/" ] || p="${p%/}"
+    case "$p" in
+        /*) ;;
+        *) printf '%s' "$p"; return 0 ;;   # relative: left for the checks below to reject
+    esac
+    head="$p"
+    while [ -n "$head" ] && [ ! -d "$head" ]; do
+        rest="/${head##*/}$rest"
+        head="${head%/*}"
+    done
+    [ -n "$head" ] || head="/"
+    head="$(cd -P "$head" 2>/dev/null && pwd -P)" || head="${p%"$rest"}"
+    head="${head%/}$rest"
+    printf '%s' "${head:-/}"
+}
+
+DEFAULT_SCRATCH="$(normpath "${TMPDIR:-/tmp}")"
+SCRATCH="$(normpath "${PLEXFIXER_SCRATCH:-$DEFAULT_SCRATCH/plexfixer-build}")"
+PACKAGE_PATH="$(normpath "${PLEXFIXER_PACKAGE_PATH:-$MACAPP_DIR}")"
+BUILD_DIR="$(normpath "${PLEXFIXER_BUILD_DIR:-$SCRATCH/build-release}")"
+DIST_DIR="$(normpath "${PLEXFIXER_DIST_DIR:-$PROJECT_DIR/dist}")"
 ARCHS="${PLEXFIXER_ARCHS:-arm64 x86_64}"
 WORK="$SCRATCH/packaging"
 STAGE="$WORK/stage"
 APP="$STAGE/$APP_NAME.app"
-INSTALL_DIR="${PLEXFIXER_INSTALL_DIR:-/Applications}"
-INSTALL_DIR="${INSTALL_DIR%/}"
+INSTALL_DIR="$(normpath "${PLEXFIXER_INSTALL_DIR:-/Applications}")"
 INSTALL_DEST="$INSTALL_DIR/$APP_NAME.app"
 
 # ---------------------------------------------------------------------------------------------
@@ -694,7 +715,7 @@ fi
 RUNTIME_DIR="$APP/Contents/Resources/runtime"
 if [ "$DO_RUNTIME" = 1 ]; then
     step "Bundling Python and ffprobe"
-    RUNTIME_CACHE="${PLEXFIXER_RUNTIME_CACHE:-${DEFAULT_SCRATCH%/}/mediafixer-runtime}"
+    RUNTIME_CACHE="$(normpath "${PLEXFIXER_RUNTIME_CACHE:-$DEFAULT_SCRATCH/mediafixer-runtime}")"
     bounded 3000 "$SCRIPT_DIR/fetch-runtime.sh" "$RUNTIME_CACHE" || die "Could not fetch the Python and ffprobe runtime (use --no-runtime for a slim build)."
     mkdir -p "$RUNTIME_DIR"
     for arch in $ARCHS; do
@@ -751,6 +772,7 @@ chmod 755 "$APP/Contents/MacOS/$PRODUCT"
 # ---------------------------------------------------------------------------------------------
 step "Checking the bundled engine starts"
 CHECK_HOME="$WORK/engine-check-home"
+ENGINE_DIR_REAL="$(cd -P "$ENGINE_DIR" && pwd -P)" || die "The engine folder $ENGINE_DIR is missing."
 CHECK_LOG="$WORK/engine-check.log"
 mkdir -p "$CHECK_HOME"
 : >"$CHECK_LOG"
@@ -768,10 +790,11 @@ for py in /opt/homebrew/bin/python3 /usr/local/bin/python3 /usr/bin/python3; do
         continue
     fi
     # Run from a neutral folder so only the bundled copy of plexfixer can be imported.
-    where="$(cd "$WORK" && bounded 60 "${ENGINE_ENV[@]}" "$py" -B -c 'import plexfixer; print(plexfixer.__file__)' 2>>"$CHECK_LOG")" \
+    # Compare real paths: Python reports the module's path in its own normal form.
+    where="$(cd "$WORK" && bounded 60 "${ENGINE_ENV[@]}" "$py" -B -c 'import os, plexfixer; print(os.path.realpath(plexfixer.__file__))' 2>>"$CHECK_LOG")" \
         || die "Python $ver ($py) could not import the bundled engine. Details: $CHECK_LOG"
     case "$where" in
-        "$ENGINE_DIR/"*) ;;
+        "$ENGINE_DIR_REAL/"*) ;;
         *) die "Python $ver imported plexfixer from $where instead of the app." ;;
     esac
     (cd "$WORK" && bounded 60 "${ENGINE_ENV[@]}" "$py" -B -m plexfixer --help) >>"$CHECK_LOG" 2>&1 \

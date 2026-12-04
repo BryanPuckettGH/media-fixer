@@ -42,8 +42,27 @@ FF_X86_SHA="41ca7b7cba7992e33f1da3f1bf54db8ec103a4d387b1bfac3162062e8b1074ad"
 # ---- Setup ------------------------------------------------------------------------------------
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 PROJECT_DIR="$(dirname "$(dirname "$SCRIPT_DIR")")"
-CACHE="${1:-${PLEXFIXER_RUNTIME_CACHE:-${TMPDIR:-/tmp}/mediafixer-runtime}}"
-CACHE="${CACHE%/}"
+# normpath PATH: repeated slashes collapsed, no trailing slash, and for an absolute path the longest
+# part that exists resolved with cd -P (same as build-app.sh), so "$TMPDIR/x" ("...T//x") is "...T/x".
+normpath() {
+    local p rest="" head
+    p="$(printf '%s' "$1" | tr -s '/')"
+    [ "$p" = "/" ] || p="${p%/}"
+    case "$p" in
+        /*) ;;
+        *) printf '%s' "$p"; return 0 ;;   # relative: rejected below
+    esac
+    head="$p"
+    while [ -n "$head" ] && [ ! -d "$head" ]; do
+        rest="/${head##*/}$rest"
+        head="${head%/*}"
+    done
+    [ -n "$head" ] || head="/"
+    head="$(cd -P "$head" 2>/dev/null && pwd -P)" || head="${p%"$rest"}"
+    head="${head%/}$rest"
+    printf '%s' "${head:-/}"
+}
+CACHE="$(normpath "${1:-${PLEXFIXER_RUNTIME_CACHE:-${TMPDIR:-/tmp}/mediafixer-runtime}}")"
 STAMP="python $PBS_PYTHON ($PBS_TAG); ffprobe $FF_VERSION; $PBS_ARM64_SHA $PBS_X86_SHA $FF_ARM64_SHA $FF_X86_SHA"
 
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
