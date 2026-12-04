@@ -489,13 +489,54 @@ def episode_stem(label: str, season: Optional[int], episodes: List[int], air_dat
     stem = "{} - {}".format(label, marker_text(season, episodes, air_date))
     if title:
         stem += " - " + title
+    return stem + _stem_tail(tag, part, clash)
+
+
+def _stem_tail(tag: Optional[str], part: Optional[int], clash: int = 1) -> str:
+    """" (2) [1080p] - pt1": what follows the title in an episode name."""
+    tail = ""
     if clash > 1:
-        stem += " ({})".format(clash)
+        tail += " ({})".format(clash)
     if tag:
-        stem += " [{}]".format(tag)
+        tail += " [{}]".format(tag)
     if part:
-        stem += " - pt{}".format(int(part))
-    return stem
+        tail += " - pt{}".format(int(part))
+    return tail
+
+
+# Room kept free when a long episode name has to be cut, so its subtitles and
+# other sidecars (".en.forced.srt", "-thumb.jpg") still fit next to it in full.
+SIDECAR_ROOM = 20
+
+
+def episode_file_name(label: str, season: Optional[int], episodes: List[int],
+                      air_date: Optional[str], title: Optional[str], part: Optional[int],
+                      tag: Optional[str], ext: str, clash: int = 1) -> str:
+    """The episode's safe file name: sanitize_component(episode_stem(...) + ext).
+
+    A name too long for the drive is cut in the title first and then in the show
+    name; the episode marker (" - s01e01"), the clash number (" (2)"), the quality
+    tag, the part marker and the extension are always kept, so two episodes never
+    end up with the same name.
+    """
+    full = episode_stem(label, season, episodes, air_date, title, part, tag, clash) + ext
+    if names.component_fits(full):
+        return names.sanitize_component(full)
+    tail = _stem_tail(tag, part, clash) + ext
+    marker = " - " + marker_text(season, episodes, air_date)
+    clean_label = names.clean_component_text(label) or "Untitled"
+    clean_title = names.clean_component_text(title or "")
+    room = names.MAX_COMPONENT_CHARS - SIDECAR_ROOM - len(tail)
+    room_bytes = names.MAX_COMPONENT_BYTES - SIDECAR_ROOM - len(tail.encode("utf-8"))
+    if clean_title:
+        fixed = clean_label + marker + " - "
+        short = names.cut_text(clean_title, room - len(fixed),
+                               room_bytes - len(fixed.encode("utf-8")))
+        if short:
+            return names.sanitize_component(fixed + short + tail)
+    short_label = names.cut_text(clean_label, room - len(marker),
+                                 room_bytes - len(marker.encode("utf-8"))) or "Untitled"
+    return names.sanitize_component(short_label + marker + tail)
 
 
 def same_show(a_norm: str, b_norm: str) -> bool:

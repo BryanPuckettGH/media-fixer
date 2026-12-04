@@ -842,15 +842,60 @@ def sanitize_component(name: str) -> str:
     characters / 240 UTF-8 bytes (a known extension is kept), reserved Windows
     names get "_" ("CON" -> "CON_"). Text is NFC-normalised. Never returns "".
     """
+    text = clean_component_text(name)
+    text = _truncate(text).strip(" .")
+    text = _fix_reserved(text)
+    return text or "Untitled"
+
+
+def clean_component_text(name: Optional[str], strip: bool = True) -> str:
+    """sanitize_component without the length limit and the reserved-name fix."""
     text = unicodedata.normalize("NFC", name or "")
     text = re.sub(r"[\x00-\x1f\x7f]", "", text)
     text = re.sub(r"\s*:\s+", " - ", text).replace(":", "-")
     text = re.sub(r"[/\\]", "-", text).replace('"', "'")
     text = re.sub(r"[?*<>|]", "", text)
-    text = _collapse_spaces(text).strip(" .")
-    text = _truncate(text).strip(" .")
-    text = _fix_reserved(text)
-    return text or "Untitled"
+    text = _collapse_spaces(text)
+    return text.strip(" .") if strip else text
+
+
+def component_fits(name: str, reserve: int = 0) -> bool:
+    """Is `name` short enough that sanitize_component never cuts it?
+
+    `reserve` keeps that many characters (and bytes) spare for a longer
+    sibling name, such as a subtitle's ".en.forced.srt" next to ".mkv".
+    """
+    text = clean_component_text(name)
+    return (len(text) + reserve <= MAX_COMPONENT_CHARS
+            and len(text.encode("utf-8")) + reserve <= MAX_COMPONENT_BYTES)
+
+
+def cut_text(text: str, max_chars: int, max_bytes: int) -> str:
+    """`text` cut at the end to at most max_chars characters and max_bytes UTF-8 bytes."""
+    if max_chars <= 0 or max_bytes <= 0:
+        return ""
+    text = text[:max_chars]
+    while text and len(text.encode("utf-8")) > max_bytes:
+        text = text[:-1]
+    return text.rstrip(" .-")
+
+
+def fit_component(head: str, tail: str, reserve: int = 0) -> str:
+    """sanitize_component(head + tail), but when that is too long only `head` is cut.
+
+    `tail` (an extension, a clash number such as " (2)", a language code ...)
+    always survives whole, so two names that differ only in the tail never
+    turn into the same name.
+    """
+    if component_fits(head + tail, reserve):
+        return sanitize_component(head + tail)
+    clean_head = clean_component_text(head)
+    clean_tail = clean_component_text(tail, strip=False).rstrip(" .")
+    room_chars = MAX_COMPONENT_CHARS - reserve - len(clean_tail)
+    room_bytes = MAX_COMPONENT_BYTES - reserve - len(clean_tail.encode("utf-8"))
+    short = cut_text(clean_head, room_chars, room_bytes) or cut_text("Untitled", room_chars,
+                                                                     room_bytes)
+    return sanitize_component(short + clean_tail)
 
 
 # ---------------------------------------------------------------------------
