@@ -57,22 +57,25 @@ public struct NfoRunSummary: Equatable, Sendable {
     }
 
     public var headline: String {
-        "Added \(created.formatted()) info file\(created == 1 ? "" : "s") (.nfo)."
+        created == 1 ? String(localized: "Added 1 info file (.nfo).")
+            : String(localized: "Added \(created.formatted()) info files (.nfo).")
     }
 
     /// Headline first, then what was left alone, then the safety promise.
     public var lines: [String] {
         var out = [headline]
         if alreadyThere > 0 {
-            out.append("\(alreadyThere.formatted()) already had one. Those files were not touched.")
+            out.append(String(localized: "\(alreadyThere.formatted()) already had one. Those files were not touched."))
         }
         let alone = leftAlone + skippedFiles
         if alone > 0 {
-            out.append("\(alone.formatted()) \(alone == 1 ? "was" : "were") left alone (no IMDb or TMDB id, not renamed yet, or not sure which movie it is).")
+            out.append(alone == 1
+                ? String(localized: "1 was left alone (no IMDb or TMDB id, not renamed yet, or not sure which movie it is).")
+                : String(localized: "\(alone.formatted()) were left alone (no IMDb or TMDB id, not renamed yet, or not sure which movie it is)."))
         }
-        if failed > 0 { out.append("\(failed.formatted()) could not be written.") }
-        if interrupted { out.append("It was stopped early. Everything added so far is on the undo list.") }
-        out.append("Only new files were added. Nothing was renamed, moved or deleted. You can undo this from History & Undo.")
+        if failed > 0 { out.append(String(localized: "\(failed.formatted()) could not be written.")) }
+        if interrupted { out.append(String(localized: "It was stopped early. Everything added so far is on the undo list.")) }
+        out.append(String(localized: "Only new files were added. Nothing was renamed, moved or deleted. You can undo this from History & Undo."))
         return out
     }
 }

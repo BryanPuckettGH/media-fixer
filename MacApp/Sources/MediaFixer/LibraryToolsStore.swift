@@ -67,7 +67,7 @@ final class LibraryToolsStore {
         insightsReportDir = reportDir
         guard FileManager.default.fileExists(atPath: planURL.path) else {
             insights = nil
-            insightsPhase = .failed("Stats are only made for movie libraries.")
+            insightsPhase = .failed(String(localized: "Stats are only made for movie libraries."))
             return
         }
         if !force, Self.isFresh(file, comparedTo: planURL), let loaded = try? LibraryInsights.load(from: file) {
@@ -75,7 +75,7 @@ final class LibraryToolsStore {
             insightsPhase = .idle
             return
         }
-        insightsPhase = .running(done: 0, total: 0, message: "Working out your library stats")
+        insightsPhase = .running(done: 0, total: 0, message: String(localized: "Working out your library stats"))
         Task {
             let exit = await run(EngineArgs.insights(report: reportDir.path), label: "insights", slot: .insights) { _ in }
             guard self.insightsReportDir == reportDir else { return }
@@ -86,7 +86,7 @@ final class LibraryToolsStore {
                 self.insights = loaded
                 self.insightsPhase = .idle
             } else {
-                self.insightsPhase = .failed(exit.errorMessage ?? "The library stats could not be worked out.")
+                self.insightsPhase = .failed(exit.errorMessage ?? String(localized: "The library stats could not be worked out."))
             }
         }
     }
@@ -118,10 +118,10 @@ final class LibraryToolsStore {
 
     func startHealthCheck(reportDir: URL) {
         guard !healthPhase.isRunning else { return }
-        guard let model, !model.readOnly else { model?.toast = "Checking is switched off in this test mode."; return }
+        guard let model, !model.readOnly else { model?.toast = String(localized: "Checking is switched off in this test mode."); return }
         guard let ffmpeg = ffmpegPath else { showFFmpegHelp = true; return }
         healthReportDir = reportDir
-        healthPhase = .running(done: 0, total: 0, message: "Finding the videos to check")
+        healthPhase = .running(done: 0, total: 0, message: String(localized: "Finding the videos to check"))
         let args = EngineArgs.healthCheck(report: reportDir.path, ffmpeg: ffmpeg)
         Task {
             let exit = await run(args, label: "health", slot: .health) { ev in
@@ -142,9 +142,9 @@ final class LibraryToolsStore {
                 self.showFFmpegHelp = true
             } else if exit.succeeded || exit.interrupted {
                 self.healthPhase = .idle
-                if exit.interrupted { self.model?.toast = "The check was stopped. What was checked so far is shown." }
+                if exit.interrupted { self.model?.toast = String(localized: "The check was stopped. What was checked so far is shown.") }
             } else {
-                self.healthPhase = .failed(exit.errorMessage ?? "The check did not finish.")
+                self.healthPhase = .failed(exit.errorMessage ?? String(localized: "The check did not finish."))
             }
         }
     }
@@ -225,9 +225,9 @@ final class LibraryToolsStore {
 
     func chooseTVFolder() {
         let panel = NSOpenPanel()
-        panel.title = "Choose your TV folder"
-        panel.message = "Pick the folder your TV library uses. It has to be on the same drive as your movies."
-        panel.prompt = "Choose"
+        panel.title = String(localized: "Choose your TV folder")
+        panel.message = String(localized: "Pick the folder your TV library uses. It has to be on the same drive as your movies.")
+        panel.prompt = String(localized: "Choose")
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.canCreateDirectories = true
@@ -258,22 +258,22 @@ final class LibraryToolsStore {
 
     func scanSplit() {
         guard let model, let tv = splitTVFolder, !splitMovies.isEmpty else { return }
-        guard !model.readOnly else { model.toast = "This is switched off in this test mode."; return }
+        guard !model.readOnly else { model.toast = String(localized: "This is switched off in this test mode."); return }
         guard Self.sameVolume(splitMovies, tv) else {
-            splitPhase = .failed("The TV folder is on a different drive from your movies. Shows are moved instantly (renamed, never copied), so the TV folder has to be on the same drive.")
+            splitPhase = .failed(String(localized: "The TV folder is on a different drive from your movies. Shows are moved instantly (renamed, never copied), so the TV folder has to be on the same drive."))
             return
         }
         let out = EngineArgs.splitReportDir(home: model.home)
-        guard processes[.split] == nil else { model.toast = "Please wait until the last step has stopped."; return }
+        guard processes[.split] == nil else { model.toast = String(localized: "Please wait until the last step has stopped."); return }
         splitPhase = .scanning
-        splitProgress = "Looking for TV shows"
+        splitProgress = String(localized: "Looking for TV shows")
         splitGeneration += 1
         let generation = splitGeneration
         let args = EngineArgs.splitScan(movies: splitMovies, tvDest: tv.path, out: out.path)
         Task {
             let exit = await run(args, label: "split scan", slot: .split) { ev in
                 guard self.splitGeneration == generation, self.splitPhase == .scanning else { return }
-                if case .progress(_, let d, let t, let m) = ev, t > 0 { self.splitProgress = "\(m ?? "Looking") (\(d) of \(t))" }
+                if case .progress(_, let d, let t, let m) = ev, t > 0 { self.splitProgress = String(localized: "\(m ?? String(localized: "Looking")) (\(d) of \(t))") }
             }
             guard self.splitGeneration == generation, self.splitPhase == .scanning else { return }
             let dir = exit.done?.reportDir.map { URL(fileURLWithPath: $0) } ?? out
@@ -285,7 +285,7 @@ final class LibraryToolsStore {
             } else if exit.interrupted {
                 self.splitPhase = .choosing
             } else {
-                self.splitPhase = .failed(exit.errorMessage ?? "Media Fixer could not look through the movie folder.")
+                self.splitPhase = .failed(exit.errorMessage ?? String(localized: "Media Fixer could not look through the movie folder."))
             }
         }
     }
@@ -294,18 +294,18 @@ final class LibraryToolsStore {
 
     func applySplit() {
         guard let model, let plan = splitPlan, let dir = splitReportDir, splitPhase == .preview else { return }
-        guard !model.readOnly else { model.toast = "This is switched off in this test mode."; return }
-        guard !model.isBusy else { model.toast = "Please wait until the current job is done."; return }
+        guard !model.readOnly else { model.toast = String(localized: "This is switched off in this test mode."); return }
+        guard !model.isBusy else { model.toast = String(localized: "Please wait until the current job is done."); return }
         guard !splitMovingItems.isEmpty else { return }
         let lists = model.home.appendingPathComponent("selections")
         let exclude = try? Selections.writeList(splitSelection.excludeList(plan), named: "split exclude", in: lists)
         let include = try? Selections.writeList(splitSelection.includeList(plan), named: "split include", in: lists)
         splitPhase = .applying
-        splitProgress = "Moving TV shows to \(splitTVFolder?.lastPathComponent ?? "the TV folder")"
+        splitProgress = String(localized: "Moving TV shows to \(splitTVFolder?.lastPathComponent ?? String(localized: "the TV folder"))")
         let args = EngineArgs.splitApply(report: dir.path, yes: true, excludeFile: exclude?.path, includeFile: include?.path)
         Task {
             let exit = await run(args, label: "split apply", slot: .split) { ev in
-                if case .progress(_, let d, let t, _) = ev, t > 0 { self.splitProgress = "Moved \(d) of \(t)" }
+                if case .progress(_, let d, let t, _) = ev, t > 0 { self.splitProgress = String(localized: "Moved \(d) of \(t)") }
             }
             let s = exit.done?.summary ?? [:]
             self.splitOutcome = SplitOutcome(moved: s["moved"]?.int ?? 0, skipped: s["skipped"]?.int ?? 0,
@@ -319,7 +319,7 @@ final class LibraryToolsStore {
             if exit.done != nil && (exit.succeeded || self.splitOutcome.moved > 0) {
                 self.splitPhase = .done
             } else {
-                self.splitPhase = .failed(exit.errorMessage ?? "The TV shows could not be moved. Nothing was deleted.")
+                self.splitPhase = .failed(exit.errorMessage ?? String(localized: "The TV shows could not be moved. Nothing was deleted."))
             }
         }
     }
@@ -327,9 +327,9 @@ final class LibraryToolsStore {
     /// Puts the last split run back (the History page can undo it later too).
     func undoSplit() {
         guard let model, let runDir = splitOutcome.runDir, splitPhase == .done else { return }
-        guard !model.isBusy else { model.toast = "Please wait until the current job is done."; return }
+        guard !model.isBusy else { model.toast = String(localized: "Please wait until the current job is done."); return }
         splitPhase = .undoing
-        splitProgress = "Putting the TV shows back"
+        splitProgress = String(localized: "Putting the TV shows back")
         Task {
             let exit = await run(EngineArgs.splitUndo(runDir: runDir), label: "split undo", slot: .split) { _ in }
             let s = exit.done?.summary ?? [:]
@@ -337,7 +337,7 @@ final class LibraryToolsStore {
             self.splitOutcome.problems = s["problems"]?.int ?? 0
             self.model?.reportIsStale = true
             if exit.done != nil || self.splitOutcome.putBack > 0 { self.model?.historyChanged() }
-            self.splitPhase = exit.succeeded ? .undone : .failed(exit.errorMessage ?? "Some items could not be put back. See the log.")
+            self.splitPhase = exit.succeeded ? .undone : .failed(exit.errorMessage ?? String(localized: "Some items could not be put back. See the log."))
         }
     }
 
@@ -382,7 +382,7 @@ final class LibraryToolsStore {
     private func run(_ args: [String], label: String, slot: Slot,
                      onEvent: @escaping @MainActor (EngineEvent) -> Void) async -> EngineExit {
         guard let model, let paths = model.paths else {
-            return EngineExit(status: -1, errorMessage: model?.setupProblem?.errorDescription ?? "Media Fixer is not ready yet.")
+            return EngineExit(status: -1, errorMessage: model?.setupProblem?.errorDescription ?? String(localized: "Media Fixer is not ready yet."))
         }
         let log = model.home.appendingPathComponent("logs").appendingPathComponent("\(DateParsing.folderStamp()) \(label).log")
         let proc = EngineProcess(executable: paths.python, arguments: args,
@@ -412,7 +412,7 @@ final class LibraryToolsStore {
         if FileManager.default.fileExists(atPath: url.path) {
             NSWorkspace.shared.activateFileViewerSelecting([url])
         } else {
-            model.toast = "That file is not there any more."
+            model.toast = String(localized: "That file is not there any more.")
         }
     }
 
@@ -422,7 +422,7 @@ final class LibraryToolsStore {
         let name = searchName(relpath: relpath)
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(name, forType: .string)
-        model?.toast = "Copied “\(name)”. Paste it into your download app to get a fresh copy; the damaged file stays until you remove it."
+        model?.toast = String(localized: "Copied “\(name)”. Paste it into your download app to get a fresh copy; the damaged file stays until you remove it.")
     }
 
     func searchName(relpath: String) -> String {

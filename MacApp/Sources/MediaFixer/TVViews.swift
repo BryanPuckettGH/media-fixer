@@ -15,20 +15,20 @@ struct TVOverviewView: View {
                     Text(plan.root).font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
                 }
                 LazyVGrid(columns: grid, spacing: 14) {
-                    StatCard(title: "Episodes to rename", value: plan.changedCount.formatted(),
-                             detail: "Standard TV naming: Show (Year)/Season 01/…", symbol: "character.cursor.ibeam",
+                    StatCard(title: String(localized: "Episodes to rename"), value: plan.changedCount.formatted(),
+                             detail: String(localized: "Standard TV naming: Show (Year)/Season 01/…"), symbol: "character.cursor.ibeam",
                              tint: .blue, action: plan.changedCount == 0 ? nil : { model.section = .tvShows })
-                    StatCard(title: "Duplicate episodes", value: plan.duplicates.count.formatted(),
-                             detail: "The same episode more than once", symbol: "square.on.square", tint: .orange, action: plan.duplicates.isEmpty ? nil : { model.section = .duplicates })
-                    StatCard(title: "Space you can free", value: Format.bytes(index.holdBytes),
-                             detail: "\(index.holdCount.formatted()) items to the holding folder", symbol: "externaldrive.badge.minus",
+                    StatCard(title: String(localized: "Duplicate episodes"), value: plan.duplicates.count.formatted(),
+                             detail: String(localized: "The same episode more than once"), symbol: "square.on.square", tint: .orange, action: plan.duplicates.isEmpty ? nil : { model.section = .duplicates })
+                    StatCard(title: String(localized: "Space you can free"), value: Format.bytes(index.holdBytes),
+                             detail: String(localized: "\(index.holdCount.formatted()) items to the holding folder"), symbol: "externaldrive.badge.minus",
                              tint: .green, action: index.holdCount == 0 ? nil : { model.section = .cleanup })
-                    StatCard(title: "Not episodes", value: (plan.notEpisodes.count + plan.junk.count).formatted(),
-                             detail: "Junk and files that are not episodes", symbol: "sparkles", tint: .pink,
+                    StatCard(title: String(localized: "Not episodes"), value: (plan.notEpisodes.count + plan.junk.count).formatted(),
+                             detail: String(localized: "Junk and files that are not episodes"), symbol: "sparkles", tint: .pink,
                              action: (plan.notEpisodes.count + plan.junk.count) == 0 ? nil : { model.section = .cleanup })
                     if index.reviewCount > 0 {
-                        StatCard(title: "Need a look", value: index.reviewCount.formatted(),
-                                 detail: "Never changed automatically. Click to check and approve them.",
+                        StatCard(title: String(localized: "Need a look"), value: index.reviewCount.formatted(),
+                                 detail: String(localized: "Never changed automatically. Click to check and approve them."),
                                  symbol: "eye", tint: .orange, action: { model.section = .attention })
                     }
                 }
@@ -58,8 +58,8 @@ struct TVShowsView: View {
             .padding(.vertical, 8)
             Divider()
             if shows.isEmpty {
-                EmptyStateView(symbol: "tv", title: model.search.isEmpty ? "Every episode is already tidy" : "No matches",
-                               message: model.search.isEmpty ? "No episode needs a new name." : "No show matches “\(model.search)”.")
+                EmptyStateView(symbol: "tv", title: model.search.isEmpty ? String(localized: "Every episode is already tidy") : String(localized: "No matches"),
+                               message: model.search.isEmpty ? String(localized: "No episode needs a new name.") : String(localized: "No show matches “\(model.search)”."))
             } else {
                 List(selection: $sel) {
                     ForEach(shows) { show in
@@ -115,12 +115,13 @@ private struct EpisodeRow: View {
                     get: { !model.selections.leaveAlone.contains(episode.id) },
                     set: { on in
                         if on { model.selections.leaveAlone.remove(episode.id) } else { model.selections.leaveAlone.insert(episode.id) }
-                    }), help: "Checked: this episode gets its new name. Uncheck it to leave it as it is.",
-                    label: "Rename \((episode.current as NSString).lastPathComponent)")
+                    }), help: String(localized: "Checked: this episode gets its new name. Uncheck it to leave it as it is."),
+                    label: String(localized: "Rename \((episode.current as NSString).lastPathComponent)"))
             } else if store.reviewKeys.contains(episode.id) {
                 IncludeToggle(isOn: store.binding(for: episode.id),
-                              help: "Needs a look: never changed automatically. Check it to approve it"
-                                + (episode.reason.isEmpty ? "." : " (\(episode.reason))."))
+                              help: episode.reason.isEmpty
+                                ? String(localized: "Needs a look: never changed automatically. Check it to approve it.")
+                                : String(localized: "Needs a look: never changed automatically. Check it to approve it (\(episode.reason))."))
                 ActionBadge(action: "review")
             } else if episode.status == "review" {
                 ActionBadge(action: "review").help("Needs a look: never changed automatically")
@@ -152,14 +153,14 @@ struct TVDuplicatesView: View {
     var body: some View {
         let dups = index.plan.duplicates.filter { SearchKey.matches(SearchKey.make($0.title), query: model.search) }
         if index.plan.duplicates.isEmpty {
-            EmptyStateView(symbol: "checkmark.circle", title: "No duplicate episodes", message: "Every episode is there only once.")
+            EmptyStateView(symbol: "checkmark.circle", title: String(localized: "No duplicate episodes"), message: String(localized: "Every episode is there only once."))
         } else {
             List(selection: $sel) {
               ForEach(dups) { d in
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
                         Text(d.title).font(.headline)
-                        if d.status != "auto" { Pill(text: "needs a look", color: .orange) }
+                        if d.status != "auto" { Pill(text: String(localized: "needs a look"), color: .orange) }
                     }
                     ForEach(d.members, id: \.id) { m in
                         HStack(alignment: .top, spacing: 10) {
@@ -169,7 +170,7 @@ struct TVDuplicatesView: View {
                                     get: { !model.selections.keptCopies.contains(m.id) },
                                     set: { on in
                                         if on { model.selections.keptCopies.remove(m.id) } else { model.selections.keptCopies.insert(m.id) }
-                                    }), help: "Ticked: this copy goes to the holding folder. Untick to keep it.")
+                                    }), help: String(localized: "Ticked: this copy goes to the holding folder. Untick to keep it."))
                             }
                             if let t = m.tierLabel { Pill(text: t, color: resolutionColor(t), filled: true) }
                             VStack(alignment: .leading, spacing: 2) {
@@ -201,7 +202,7 @@ struct TVCleanupView: View {
         let plan = index.plan
         let holds = plan.operations.filter { $0.op == "to_holding" }
         if holds.isEmpty && plan.junk.isEmpty && plan.notEpisodes.isEmpty {
-            EmptyStateView(symbol: "sparkles", title: "Nothing to clean up", message: "No junk or stray files were found.")
+            EmptyStateView(symbol: "sparkles", title: String(localized: "Nothing to clean up"), message: String(localized: "No junk or stray files were found."))
         } else {
             List(selection: $sel) {
                 if !holds.isEmpty {
@@ -213,8 +214,8 @@ struct TVCleanupView: View {
                                         get: { !model.selections.skippedCleanup.contains(s) },
                                         set: { on in
                                             if on { model.selections.skippedCleanup.remove(s) } else { model.selections.skippedCleanup.insert(s) }
-                                        }), help: "Checked: moved to the holding folder.",
-                                        label: "Move \((s as NSString).lastPathComponent) to the holding folder")
+                                        }), help: String(localized: "Checked: moved to the holding folder."),
+                                        label: String(localized: "Move \((s as NSString).lastPathComponent) to the holding folder"))
                                 } else {
                                     ActionBadge(action: "review")
                                 }

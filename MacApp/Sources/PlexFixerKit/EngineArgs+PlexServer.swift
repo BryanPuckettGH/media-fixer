@@ -29,9 +29,9 @@ public enum MediaServerKind: String, CaseIterable, Codable, Sendable, Identifiab
     /// What the secret is called in this server's own words.
     public var secretLabel: String {
         switch self {
-        case .plex: return "Plex token"
-        case .jellyfin, .emby: return "API key"
-        case .kodi: return "Password"
+        case .plex: return String(localized: "Plex token")
+        case .jellyfin, .emby: return String(localized: "API key")
+        case .kodi: return String(localized: "Password")
         }
     }
 
@@ -221,10 +221,10 @@ public enum MediaServerRunner {
                            timeout: TimeInterval) -> MediaServerResult {
         let out = QuickRun.run(python.path, arguments, environment: environment, timeout: timeout)
         if out.status == -2 {
-            return MediaServerResult(failure: "The media server did not answer in time.", error: "timeout")
+            return MediaServerResult(failure: String(localized: "The media server did not answer in time."), error: "timeout")
         }
         if let r = MediaServerResult.parse(stdout: out.stdout) { return r }
         let tail = out.stderr.split(whereSeparator: \.isNewline).suffix(3).joined(separator: " ")
-        return MediaServerResult(failure: tail.isEmpty ? "The rescan helper did not answer (exit \(out.status))." : tail)
+        return MediaServerResult(failure: tail.isEmpty ? String(localized: "The rescan helper did not answer (exit \(out.status)).") : tail)
     }
 }

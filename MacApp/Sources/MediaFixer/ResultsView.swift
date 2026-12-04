@@ -36,15 +36,17 @@ struct ResultsView: View {
             } message: { req in
                 let names = req.names
                 let shown = names.prefix(6).joined(separator: "\n")
-                Text("\(names.count == 1 ? "This item goes" : "These \(names.count) items go") to the Trash. You can put \(names.count == 1 ? "it" : "them") back from the Trash.\n\n\(shown)" + (names.count > 6 ? "\n…and \(names.count - 6) more" : ""))
+                Text((names.count == 1 ? String(localized: "This item goes to the Trash. You can put it back from the Trash.")
+                      : String(localized: "These \(names.count) items go to the Trash. You can put them back from the Trash."))
+                     + "\n\n\(shown)" + (names.count > 6 ? "\n" + String(localized: "…and \(names.count - 6) more") : ""))
             }
         } else {
-            EmptyStateView(symbol: "doc.questionmark", title: "No report open", message: "Choose a library folder to scan, or open a previous report.")
+            EmptyStateView(symbol: "doc.questionmark", title: String(localized: "No report open"), message: String(localized: "Choose a library folder to scan, or open a previous report."))
         }
     }
 
     private var searchPrompt: String {
-        model.report?.type == .tv ? "Search shows and episodes" : "Search movies"
+        model.report?.type == .tv ? String(localized: "Search shows and episodes") : String(localized: "Search movies")
     }
 
     /// The "Nothing changes until…" promise shows only on Overview, and only
@@ -62,18 +64,18 @@ struct ResultsView: View {
         VStack(spacing: 8) {
             if model.reportIsStale {
                 Banner(symbol: "arrow.clockwise.circle.fill",
-                       text: "Your library changed since this report was made. Scan again to see it as it is now.",
-                       tint: .orange, buttonTitle: model.readOnly ? nil : "Scan Again") { model.startScan() }
+                       text: String(localized: "Your library changed since this report was made. Scan again to see it as it is now."),
+                       tint: .orange, buttonTitle: model.readOnly ? nil : String(localized: "Scan Again")) { model.startScan() }
             } else if showsPromise {
                 Banner(symbol: "eye",
                        text: report.type == .tv
-                           ? "Nothing changes until you press Fix Everything. Everything can be undone."
-                           : "Nothing changes until you press a button like Remove Duplicates, Clean Up, Rename & Organize or Fix Everything. Everything can be undone.",
+                           ? String(localized: "Nothing changes until you press Fix Everything. Everything can be undone.")
+                           : String(localized: "Nothing changes until you press a button like Remove Duplicates, Clean Up, Rename & Organize or Fix Everything. Everything can be undone."),
                        tint: .blue)
             }
             if !report.libraryReachable && !model.readOnly {
                 Banner(symbol: "externaldrive.badge.exclamationmark",
-                       text: "The library folder can't be found right now (\(report.root)). Connect the drive to fix things.",
+                       text: String(localized: "The library folder can't be found right now (\(report.root)). Connect the drive to fix things."),
                        tint: .red)
             }
         }
@@ -109,8 +111,8 @@ struct ResultsView: View {
                 }
             case .stats: LibraryStatsView(store: model.tools)
             case .history: HistoryView()
-            case .tvShows: EmptyStateView(symbol: "tv", title: "This is a movie library", message: "Scan a TV Shows folder to see shows here.")
-            case .missingEpisodes: EmptyStateView(symbol: "tv", title: "This is a movie library", message: "Scan a TV Shows folder to see missing episodes.")
+            case .tvShows: EmptyStateView(symbol: "tv", title: String(localized: "This is a movie library"), message: String(localized: "Scan a TV Shows folder to see shows here."))
+            case .missingEpisodes: EmptyStateView(symbol: "tv", title: String(localized: "This is a movie library"), message: String(localized: "Scan a TV Shows folder to see missing episodes."))
             }
         } else if let tv = report.tv {
             switch model.section {
@@ -213,11 +215,11 @@ private struct ResultsToolbar: ToolbarContent {
             if report.type == .movies {
                 Button { model.requestFix(.cleanup) } label: { Label("Clean Up", systemImage: "sparkles") }
                     .labelStyle(.titleAndIcon)
-                    .help(help(.cleanup, "Move only junk files, samples and leftovers to the holding folder"))
+                    .help(help(.cleanup, String(localized: "Move only junk files, samples and leftovers to the holding folder")))
                     .disabled(model.readiness(for: .cleanup) != .ok)
                 Button { model.requestFix(.tidy) } label: { Label("Rename & Organize", systemImage: "character.cursor.ibeam") }
                     .labelStyle(.titleAndIcon)
-                    .help(help(.tidy, "Only rename and organize. Nothing is moved to holding."))
+                    .help(help(.tidy, String(localized: "Only rename and organize. Nothing is moved to holding.")))
                     .disabled(model.readiness(for: .tidy) != .ok)
             }
             Button { model.requestFix(.fixAll) } label: {
@@ -225,7 +227,7 @@ private struct ResultsToolbar: ToolbarContent {
                     .labelStyle(.titleAndIcon)
             }
             .buttonStyle(.borderedProminent)
-            .help(help(.fixAll, "Duplicates, junk, then rename and organize, in one go"))
+            .help(help(.fixAll, String(localized: "Duplicates, junk, then rename and organize, in one go")))
             .disabled(model.readiness(for: .fixAll) != .ok)
             Menu {
                 Button("Show Library in Finder") { model.showLibraryInFinder() }

@@ -10,9 +10,9 @@ public enum HealthStatus: String, Sendable, Hashable, CaseIterable {
 
     public var title: String {
         switch self {
-        case .damaged: return "Damaged"
-        case .ok: return "Plays OK"
-        case .unchecked: return "Not checked"
+        case .damaged: return String(localized: "Damaged")
+        case .ok: return String(localized: "Plays OK")
+        case .unchecked: return String(localized: "Not checked")
         }
     }
 }
@@ -52,11 +52,11 @@ public struct VideoHealth: Decodable, Hashable, Sendable, Identifiable {
 
     /// What to tell a person, in one line.
     public var plainProblem: String {
-        if let first = problems.first { return problems.count > 1 ? first + " (and \(problems.count - 1) more)" : first }
+        if let first = problems.first { return problems.count > 1 ? String(localized: "\(first) (and \(problems.count - 1) more)") : first }
         switch status {
-        case .ok: return "Plays from start to end."
-        case .damaged: return "Something is wrong with this file."
-        case .unchecked: return "Could not be checked."
+        case .ok: return String(localized: "Plays from start to end.")
+        case .damaged: return String(localized: "Something is wrong with this file.")
+        case .unchecked: return String(localized: "Could not be checked.")
         }
     }
 }

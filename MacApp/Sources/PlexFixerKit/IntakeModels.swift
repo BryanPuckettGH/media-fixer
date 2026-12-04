@@ -312,7 +312,7 @@ public enum IntakePlanError: Error, LocalizedError, Equatable {
     case notAnIntakePlan(String)
     public var errorDescription: String? {
         switch self {
-        case .notAnIntakePlan(let p): return "This is not an \"Add New Downloads\" plan: \(p)"
+        case .notAnIntakePlan(let p): return String(localized: "This is not an \"Add New Downloads\" plan: \(p)")
         }
     }
 }

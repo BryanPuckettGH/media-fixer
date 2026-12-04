@@ -79,7 +79,7 @@ final class IntakeStore {
     /// Set by AppModel: true while a main-window job (started from the menu bar while the
     /// sheet is open) or a TV split is running. Scan and Add refuse to start then.
     @ObservationIgnored var isBlocked: () -> Bool = { false }
-    static let blockedMessage = "Media Fixer is busy with another job. Wait for it to finish, then try again."
+    static let blockedMessage = String(localized: "Media Fixer is busy with another job. Wait for it to finish, then try again.")
     /// A short note shown in the sheet (for example why Add did not start).
     var notice: String?
 
@@ -138,8 +138,8 @@ final class IntakeStore {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
-        panel.prompt = "Choose"
-        panel.message = "Choose the folder your finished movie downloads arrive in."
+        panel.prompt = String(localized: "Choose")
+        panel.message = String(localized: "Choose the folder your finished movie downloads arrive in.")
         if hasDownloadsFolder { panel.directoryURL = URL(fileURLWithPath: downloadsFolder) }
         if panel.runModal() == .OK, let url = panel.url { setDownloadsFolder(url) }
     }
@@ -157,8 +157,8 @@ final class IntakeStore {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
-        panel.prompt = "Choose"
-        panel.message = "Choose your Movies folder (the one that holds all the movie folders)."
+        panel.prompt = String(localized: "Choose")
+        panel.message = String(localized: "Choose your Movies folder (the one that holds all the movie folders).")
         if panel.runModal() == .OK, let url = panel.url {
             libraryFolder = url.standardizedFileURL.path
             plan = nil
@@ -194,12 +194,12 @@ final class IntakeStore {
         result = nil
         undoDone = false
         phase = .scanning
-        progressTitle = "Looking at your downloads"
+        progressTitle = String(localized: "Looking at your downloads")
         run(args, label: "intake scan") { [weak self] exit in
             guard let self else { return }
             if exit.interrupted { self.phase = .idle; return }
             guard exit.succeeded else {
-                self.phase = .failed(self.message(for: exit, fallback: "The downloads could not be looked at."))
+                self.phase = .failed(self.message(for: exit, fallback: String(localized: "The downloads could not be looked at.")))
                 return
             }
             let dir = exit.done?.reportDir.map { URL(fileURLWithPath: $0) } ?? out
@@ -250,7 +250,7 @@ final class IntakeStore {
         let args = EngineArgs.intakeApply(report: reportDir.path, yes: true,
                                           includeFile: includeFile?.path, excludeFile: excludeFile?.path)
         phase = .applying
-        progressTitle = plan.differentDrives ? "Copying movies into your library" : "Adding movies to your library"
+        progressTitle = plan.differentDrives ? String(localized: "Copying movies into your library") : String(localized: "Adding movies to your library")
         let library = plan.library.isEmpty ? libraryFolder : plan.library
         run(args, label: "intake apply") { [weak self] exit in
             guard let self else { return }
@@ -266,7 +266,7 @@ final class IntakeStore {
                 self.resultRunDir = exit.done?.runDir
                 self.phase = .finished
             } else {
-                self.phase = .failed(self.message(for: exit, fallback: "The movies could not be added."))
+                self.phase = .failed(self.message(for: exit, fallback: String(localized: "The movies could not be added.")))
             }
         }
     }
@@ -278,7 +278,7 @@ final class IntakeStore {
         if refuseIfBlocked() { return }
         notice = nil
         phase = .undoing
-        progressTitle = "Putting the downloads back"
+        progressTitle = String(localized: "Putting the downloads back")
         let library = plan?.library.isEmpty == false ? plan?.library : libraryFolder
         run(EngineArgs.intakeUndo(runDir: runDir), label: "intake undo") { [weak self] exit in
             guard let self else { return }
@@ -288,7 +288,7 @@ final class IntakeStore {
                 self.phase = .finished
                 self.refreshNewItemCount()
             } else {
-                self.phase = .failed(self.message(for: exit, fallback: "The run could not be undone."))
+                self.phase = .failed(self.message(for: exit, fallback: String(localized: "The run could not be undone.")))
             }
         }
     }
@@ -332,7 +332,7 @@ final class IntakeStore {
 
     private func run(_ args: [String], label: String, onExit: @escaping (EngineExit) -> Void) {
         guard let paths else {
-            phase = .failed("Media Fixer's engine (Python) was not found. Open Settings to fix it.")
+            phase = .failed(String(localized: "Media Fixer's engine (Python) was not found. Open Settings to fix it."))
             return
         }
         progressMessage = nil

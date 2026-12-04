@@ -17,9 +17,9 @@ public enum HoldingTrash {
 
         public var errorDescription: String? {
             switch self {
-            case .notARunFolder(let p): return "Only a run folder inside the holding folder can be moved to the Trash (\(p))."
-            case .missing(let p): return "That run folder is not there any more (\(p))."
-            case .couldNotTrash(let why): return "The folder could not be moved to the Trash: \(why)"
+            case .notARunFolder(let p): return String(localized: "Only a run folder inside the holding folder can be moved to the Trash (\(p)).")
+            case .missing(let p): return String(localized: "That run folder is not there any more (\(p)).")
+            case .couldNotTrash(let why): return String(localized: "The folder could not be moved to the Trash: \(why)")
             }
         }
     }
@@ -84,7 +84,7 @@ extension HistoryRun {
     /// "3 days ago", "2 months ago" for the run's date ("" when it has none).
     public func ageText(now: Date = Date()) -> String {
         guard let d = date else { return "" }
-        if now.timeIntervalSince(d) < 60 { return "just now" }
+        if now.timeIntervalSince(d) < 60 { return String(localized: "just now") }
         let f = RelativeDateTimeFormatter()
         f.unitsStyle = .full
         f.dateTimeStyle = .named

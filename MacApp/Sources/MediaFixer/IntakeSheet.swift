@@ -45,12 +45,12 @@ struct IntakeSheet: View {
                         .font(.callout).foregroundStyle(.secondary)
                 }
             }
-            folderRow(title: "Downloads", symbol: "arrow.down.circle",
-                      path: store.downloadsFolder, placeholder: "Choose the folder your downloads arrive in",
-                      badge: store.newItemCount.flatMap { $0 > 0 ? "\($0) new" : nil },
+            folderRow(title: String(localized: "Downloads"), symbol: "arrow.down.circle",
+                      path: store.downloadsFolder, placeholder: String(localized: "Choose the folder your downloads arrive in"),
+                      badge: store.newItemCount.flatMap { $0 > 0 ? String(localized: "\(String($0)) new") : nil },
                       action: store.chooseDownloadsFolder)
-            folderRow(title: "Movie library", symbol: "film.stack",
-                      path: store.libraryFolder ?? "", placeholder: "Choose your Movies folder",
+            folderRow(title: String(localized: "Movie library"), symbol: "film.stack",
+                      path: store.libraryFolder ?? "", placeholder: String(localized: "Choose your Movies folder"),
                       badge: nil, action: store.chooseLibraryFolder)
         }
     }
@@ -78,8 +78,8 @@ struct IntakeSheet: View {
         switch store.phase {
         case .idle:
             EmptyStateView(symbol: "tray.and.arrow.down",
-                           title: store.hasDownloadsFolder ? "Ready to look" : "Choose your downloads folder",
-                           message: "Media Fixer looks at the downloads folder (it changes nothing) and shows which movies it would add, and which ones need your OK first.")
+                           title: store.hasDownloadsFolder ? String(localized: "Ready to look") : String(localized: "Choose your downloads folder"),
+                           message: String(localized: "Media Fixer looks at the downloads folder (it changes nothing) and shows which movies it would add, and which ones need your OK first."))
         case .scanning, .applying, .undoing:
             working
         case .ready:
@@ -121,21 +121,21 @@ struct IntakeSheet: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 if plan.items.isEmpty {
-                    EmptyStateView(symbol: "checkmark.circle", title: "Nothing new",
-                                   message: "There are no finished movie downloads in this folder.")
+                    EmptyStateView(symbol: "checkmark.circle", title: String(localized: "Nothing new"),
+                                   message: String(localized: "There are no finished movie downloads in this folder."))
                         .frame(height: 260)
                 }
                 if plan.differentDrives {
                     Banner(symbol: "externaldrive.badge.plus",
-                           text: "Your downloads are on another drive: each movie is copied, checked, and only then is the original moved to that drive's holding folder.",
+                           text: String(localized: "Your downloads are on another drive: each movie is copied, checked, and only then is the original moved to that drive's holding folder."),
                            tint: .blue)
                 }
-                group(plan, .auto, title: "Ready to add",
-                      subtitle: "New movies. Untick any you don't want.")
-                group(plan, .review, title: "Needs your OK",
-                      subtitle: "Tick the ones you want added. Nothing here is added unless you tick it.")
-                group(plan, .blocked, title: "Won't be added",
-                      subtitle: "These stay in the downloads folder.")
+                group(plan, .auto, title: String(localized: "Ready to add"),
+                      subtitle: String(localized: "New movies. Untick any you don't want."))
+                group(plan, .review, title: String(localized: "Needs your OK"),
+                      subtitle: String(localized: "Tick the ones you want added. Nothing here is added unless you tick it."))
+                group(plan, .blocked, title: String(localized: "Won't be added"),
+                      subtitle: String(localized: "These stay in the downloads folder."))
                 if !plan.leftInInbox.isEmpty {
                     DisclosureGroup("Not looked at (\(plan.leftInInbox.count))") {
                         VStack(alignment: .leading, spacing: 4) {
@@ -176,19 +176,19 @@ struct IntakeSheet: View {
             VStack(alignment: .leading, spacing: 14) {
                 if store.undoDone {
                     Banner(symbol: "arrow.uturn.backward.circle.fill",
-                           text: "Undone: the downloads are back where they were.", tint: .green)
+                           text: String(localized: "Undone: the downloads are back where they were."), tint: .green)
                 } else if let r = store.result {
                     Banner(symbol: r.failed.isEmpty ? "checkmark.circle.fill" : "exclamationmark.triangle.fill",
                            text: headline(r), tint: r.failed.isEmpty ? .green : .orange)
-                    outcomeList("Added", r.added, symbol: "checkmark.circle", tint: .green) { $0.dst ?? $0.src }
-                    outcomeList("Skipped", r.skipped, symbol: "minus.circle", tint: .secondary) { "\($0.src): \($0.why ?? "")" }
-                    outcomeList("Not added", r.failed, symbol: "xmark.circle", tint: .red) { "\($0.src): \($0.why ?? "")" }
+                    outcomeList(String(localized: "Added"), r.added, symbol: "checkmark.circle", tint: .green) { $0.dst ?? $0.src }
+                    outcomeList(String(localized: "Skipped"), r.skipped, symbol: "minus.circle", tint: .secondary) { String(localized: "\($0.src): \($0.why ?? "")") }
+                    outcomeList(String(localized: "Not added"), r.failed, symbol: "xmark.circle", tint: .red) { String(localized: "\($0.src): \($0.why ?? "")") }
                     if r.method == "copy" && !r.added.isEmpty {
                         Text("The originals were moved to the holding folder on the downloads drive. Empty it yourself once you are happy.")
                             .font(.callout).foregroundStyle(.secondary)
                     }
                 } else {
-                    Banner(symbol: "checkmark.circle", text: "Finished.", tint: .green)
+                    Banner(symbol: "checkmark.circle", text: String(localized: "Finished."), tint: .green)
                 }
             }
             .padding(22)
@@ -196,9 +196,11 @@ struct IntakeSheet: View {
     }
 
     private func headline(_ r: IntakeResult) -> String {
-        var parts = ["Added \(Format.count(r.added.count, "movie")) to your library."]
-        if r.interrupted { parts.append("Stopped early.") }
-        if !r.failed.isEmpty { parts.append("\(r.failed.count) could not be added.") }
+        let added = r.added.count.formatted()
+        var parts = [r.added.count == 1 ? String(localized: "Added 1 movie to your library.")
+                     : String(localized: "Added \(added) movies to your library.")]
+        if r.interrupted { parts.append(String(localized: "Stopped early.")) }
+        if !r.failed.isEmpty { parts.append(String(localized: "\(String(r.failed.count)) could not be added.")) }
         return parts.joined(separator: " ")
     }
 
@@ -223,7 +225,9 @@ struct IntakeSheet: View {
             case .ready:
                 let n = store.chosenItems.count
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(n == 0 ? "Nothing ticked" : "\(Format.count(n, "movie")) to add, \(Format.bytes(store.chosenBytes))")
+                    Text(n == 0 ? "Nothing ticked"
+                         : n == 1 ? "1 movie to add, \(Format.bytes(store.chosenBytes))"
+                         : "\(n.formatted()) movies to add, \(Format.bytes(store.chosenBytes))")
                         .font(.callout.weight(.semibold))
                     Text("Nothing is deleted, and every change can be undone.")
                         .font(.caption).foregroundStyle(.secondary)
@@ -231,7 +235,7 @@ struct IntakeSheet: View {
                 Spacer()
                 Button("Look Again") { store.scan() }.disabled(!store.canScan)
                 Button("Close", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
-                Button(n == 0 ? "Add" : "Add \(Format.count(n, "Movie"))") { store.apply() }
+                Button(n == 0 ? "Add" : n == 1 ? "Add 1 Movie" : "Add \(n.formatted()) Movies") { store.apply() }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
                     .disabled(n == 0 || store.isBusy || store.readOnly || store.isBlocked())
@@ -274,7 +278,7 @@ struct IntakeItemRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             IncludeToggle(isOn: Binding(get: { store.isChosen(item) }, set: { store.setChosen(item, $0) }),
-                          help: item.canMove ? "Add this movie" : "This one can't be added")
+                          help: item.canMove ? String(localized: "Add this movie") : String(localized: "This one can't be added"))
                 .disabled(!item.canMove || store.isBusy)
                 .padding(.top, 2)
             VStack(alignment: .leading, spacing: 8) {
@@ -282,7 +286,7 @@ struct IntakeItemRow: View {
                     Text(item.displayTitle).font(.headline)
                     if let q = item.quality { Pill(text: q, color: resolutionColor(q)) }
                     if let e = item.edition { Pill(text: e, color: .purple) }
-                    if let c = item.collection { Pill(text: "\(c) series", color: .teal) }
+                    if let c = item.collection { Pill(text: String(localized: "\(c) series"), color: .teal) }
                     Spacer()
                     Text(Format.bytes(item.sizeBytes)).font(.caption).foregroundStyle(.secondary)
                 }
@@ -335,10 +339,10 @@ struct IntakeItemRow: View {
     private var comparison: some View {
         HStack(alignment: .top, spacing: 10) {
             ForEach(item.existing) { e in
-                copyCard(title: "In your library", symbol: "building.columns", path: e.folder,
+                copyCard(title: String(localized: "In your library"), symbol: "building.columns", path: e.folder,
                          quality: e.quality, size: e.sizeBytes, edition: e.edition, tint: .secondary)
             }
-            copyCard(title: "This download", symbol: "arrow.down.circle", path: item.src,
+            copyCard(title: String(localized: "This download"), symbol: "arrow.down.circle", path: item.src,
                      quality: item.quality, size: item.sizeBytes, edition: item.edition, tint: .accentColor)
         }
     }
@@ -349,7 +353,7 @@ struct IntakeItemRow: View {
             Label(title, systemImage: symbol).font(.caption.weight(.semibold)).foregroundStyle(tint)
             PathText(path: path, font: .caption)
             HStack(spacing: 6) {
-                Pill(text: quality ?? "quality unknown", color: quality.map(resolutionColor) ?? .gray)
+                Pill(text: quality ?? String(localized: "quality unknown"), color: quality.map(resolutionColor) ?? .gray)
                 if let edition { Pill(text: edition, color: .purple) }
                 Text(Format.bytes(size)).font(.caption).foregroundStyle(.secondary)
             }

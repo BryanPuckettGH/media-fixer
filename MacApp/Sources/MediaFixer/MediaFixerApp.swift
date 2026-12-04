@@ -73,9 +73,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let ok = MainActor.assumeIsolated { model.stopForQuit() }
         if ok { return .terminateNow }
         let alert = NSAlert()
-        alert.messageText = "Media Fixer is still changing your library"
-        alert.informativeText = "Wait until it has finished, or press Stop first. It stops safely between two files and keeps its undo list."
-        alert.addButton(withTitle: "OK")
+        alert.messageText = String(localized: "Media Fixer is still changing your library")
+        alert.informativeText = String(localized: "Wait until it has finished, or press Stop first. It stops safely between two files and keeps its undo list.")
+        alert.addButton(withTitle: String(localized: "OK"))
         alert.runModal()
         return .terminateCancel
     }

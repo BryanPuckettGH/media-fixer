@@ -8,17 +8,17 @@ enum ResultSection: String, CaseIterable, Identifiable, Hashable {
 
     var title: String {
         switch self {
-        case .overview: return "Overview"
-        case .duplicates: return "Duplicates"
-        case .rename: return "Rename & Organize"
-        case .collections: return "Collections"
-        case .cleanup: return "Clean-up"
-        case .quality: return "Quality"
-        case .attention: return "Needs Attention"
-        case .stats: return "Library Stats"
-        case .missingEpisodes: return "Missing Episodes"
-        case .tvShows: return "TV Shows"
-        case .history: return "History & Undo"
+        case .overview: return String(localized: "Overview")
+        case .duplicates: return String(localized: "Duplicates")
+        case .rename: return String(localized: "Rename & Organize")
+        case .collections: return String(localized: "Collections")
+        case .cleanup: return String(localized: "Clean-up")
+        case .quality: return String(localized: "Quality")
+        case .attention: return String(localized: "Needs Attention")
+        case .stats: return String(localized: "Library Stats")
+        case .missingEpisodes: return String(localized: "Missing Episodes")
+        case .tvShows: return String(localized: "TV Shows")
+        case .history: return String(localized: "History & Undo")
         }
     }
 

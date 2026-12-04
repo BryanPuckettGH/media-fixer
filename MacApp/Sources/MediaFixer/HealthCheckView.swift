@@ -94,7 +94,7 @@ struct HealthCheckView: View {
             .frame(maxWidth: 460)
             Spacer()
             if !report.complete {
-                Pill(text: "stopped part way", color: .orange)
+                Pill(text: String(localized: "stopped part way"), color: .orange)
             }
         }
         let rows = report.videos(filter)
@@ -112,9 +112,9 @@ struct HealthCheckView: View {
 
     private func emptyText(_ s: HealthStatus) -> String {
         switch s {
-        case .damaged: return "No damaged videos were found."
-        case .ok: return "No video has been confirmed to play yet."
-        case .unchecked: return "Every video could be checked."
+        case .damaged: return String(localized: "No damaged videos were found.")
+        case .ok: return String(localized: "No video has been confirmed to play yet.")
+        case .unchecked: return String(localized: "Every video could be checked.")
         }
     }
 }

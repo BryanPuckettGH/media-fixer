@@ -47,13 +47,13 @@ public struct HistoryRun: Decodable, Hashable, Sendable, Identifiable {
 
     public var kindTitle: String {
         switch kind {
-        case "tidy": return "Rename & organize"
-        case "tv": return "TV shows clean-up"
-        case "artwork": return "Artwork download"
-        case "split": return "Moved TV shows out"
-        case "intake": return "Added new downloads"
-        case "nfo": return "Wrote info files"
-        default: return "Clean-up"
+        case "tidy": return String(localized: "Rename & organize")
+        case "tv": return String(localized: "TV shows clean-up")
+        case "artwork": return String(localized: "Artwork download")
+        case "split": return String(localized: "Moved TV shows out")
+        case "intake": return String(localized: "Added new downloads")
+        case "nfo": return String(localized: "Wrote info files")
+        default: return String(localized: "Clean-up")
         }
     }
 
@@ -66,33 +66,38 @@ public struct HistoryRun: Decodable, Hashable, Sendable, Identifiable {
     /// A plain-English line for what the run did: "Renamed 28 movies",
     /// "Moved 15 items to the holding folder". Falls back to `kindTitle`.
     public var friendlyTitle: String {
-        func n(_ count: Int, _ one: String, _ many: String) -> String {
-            "\(count.formatted()) \(count == 1 ? one : many)"
-        }
+        // Singular and plural are whole sentences, so each language can word them its own way.
+        func pick(_ count: Int, _ one: String, _ many: String) -> String { count == 1 ? one : many }
         switch kind {
         case "tidy":
             let count = movies > 0 ? movies : (renamed > 0 ? renamed : items)
             guard count > 0 || parked > 0 else { return kindTitle }
-            var text = count > 0 ? "Renamed \(n(count, "movie", "movies"))" : ""
-            if parked > 0 {
-                let held = "moved \(n(parked, "item", "items")) to the holding folder"
-                text = text.isEmpty ? "M" + held.dropFirst() : text + ", " + held
+            let c = count.formatted(), p = parked.formatted()
+            if count > 0 && parked > 0 {
+                let renamedText = pick(count, String(localized: "Renamed 1 movie"), String(localized: "Renamed \(c) movies"))
+                return pick(parked, String(localized: "\(renamedText), moved 1 item to the holding folder"),
+                            String(localized: "\(renamedText), moved \(p) items to the holding folder"))
             }
-            return text
+            if count > 0 { return pick(count, String(localized: "Renamed 1 movie"), String(localized: "Renamed \(c) movies")) }
+            return pick(parked, String(localized: "Moved 1 item to the holding folder"), String(localized: "Moved \(p) items to the holding folder"))
         case "split":
-            let count = shows > 0 ? shows : items
-            return count > 0 ? "Moved \(n(count, "TV show", "TV shows")) out" : kindTitle
+            let count = shows > 0 ? shows : items, c = count.formatted()
+            return count > 0 ? pick(count, String(localized: "Moved 1 TV show out"), String(localized: "Moved \(c) TV shows out")) : kindTitle
         case "intake":
-            let count = movies > 0 ? movies : items
-            return count > 0 ? "Added \(n(count, "new movie", "new movies"))" : kindTitle
+            let count = movies > 0 ? movies : items, c = count.formatted()
+            return count > 0 ? pick(count, String(localized: "Added 1 new movie"), String(localized: "Added \(c) new movies")) : kindTitle
         case "nfo":
-            return items > 0 ? "Wrote \(n(items, "info file", "info files"))" : kindTitle
+            let c = items.formatted()
+            return items > 0 ? pick(items, String(localized: "Wrote 1 info file"), String(localized: "Wrote \(c) info files")) : kindTitle
         case "artwork":
-            return items > 0 ? "Saved \(n(items, "artwork file", "artwork files"))" : kindTitle
+            let c = items.formatted()
+            return items > 0 ? pick(items, String(localized: "Saved 1 artwork file"), String(localized: "Saved \(c) artwork files")) : kindTitle
         case "tv":
-            return items > 0 ? "Cleaned up \(n(items, "TV item", "TV items"))" : kindTitle
+            let c = items.formatted()
+            return items > 0 ? pick(items, String(localized: "Cleaned up 1 TV item"), String(localized: "Cleaned up \(c) TV items")) : kindTitle
         default:
-            return items > 0 ? "Moved \(n(items, "item", "items")) to the holding folder" : kindTitle
+            let c = items.formatted()
+            return items > 0 ? pick(items, String(localized: "Moved 1 item to the holding folder"), String(localized: "Moved \(c) items to the holding folder")) : kindTitle
         }
     }
 
@@ -181,7 +186,7 @@ public struct RunOutcome: Sendable, Equatable {
         func line(_ item: JSONValue) -> String {
             if let s = item.string { return s }
             let src = item["src"]?.string ?? item["path"]?.string ?? item["relpath"]?.string
-                ?? item["rel"]?.string ?? item["unit_id"]?.string ?? "an item"
+                ?? item["rel"]?.string ?? item["unit_id"]?.string ?? String(localized: "an item")
             if let why = item["reason"]?.string, !why.isEmpty { return "\(src) (\(why))" }
             return src
         }
@@ -236,25 +241,30 @@ public struct RunOutcome: Sendable, Equatable {
     public var headline: String {
         switch kind {
         case .cleanup, .tv:
-            if moved == 0 && renamed == 0 { return "Nothing needed to be moved." }
-            var parts: [String] = []
-            if moved > 0 { parts.append("Moved \(moved.formatted()) item\(moved == 1 ? "" : "s") (\(Format.bytes(movedBytes))) to the holding folder") }
-            if renamed > 0 { parts.append("renamed \(renamed.formatted()) file\(renamed == 1 ? "" : "s")") }
-            return parts.joined(separator: ", ") + "."
+            if moved == 0 && renamed == 0 { return String(localized: "Nothing needed to be moved.") }
+            let size = Format.bytes(movedBytes), m = moved.formatted(), r = renamed.formatted()
+            let movedText = moved == 1 ? String(localized: "Moved 1 item (\(size)) to the holding folder")
+                : String(localized: "Moved \(m) items (\(size)) to the holding folder")
+            let renamedText = renamed == 1 ? String(localized: "renamed 1 file") : String(localized: "renamed \(r) files")
+            if moved > 0 && renamed > 0 { return String(localized: "\(movedText), \(renamedText).") }
+            return String(localized: "\(moved > 0 ? movedText : renamedText).")
         case .tidy:
-            if renamed == 0 && moviesTidied == 0 { return "Nothing needed renaming." }
-            return "Tidied \(moviesTidied.formatted()) movie\(moviesTidied == 1 ? "" : "s") (\(renamed.formatted()) files renamed)."
+            if renamed == 0 && moviesTidied == 0 { return String(localized: "Nothing needed renaming.") }
+            let t = moviesTidied.formatted(), r = renamed.formatted()
+            return moviesTidied == 1 ? String(localized: "Tidied 1 movie (\(r) files renamed).")
+                : String(localized: "Tidied \(t) movies (\(r) files renamed).")
         case .undo:
-            let items = "\(putBack.formatted()) item\(putBack == 1 ? "" : "s")"
+            let items = putBack == 1 ? String(localized: "1 item") : String(localized: "\(putBack.formatted()) items")
             if problems > 0 || !failed.isEmpty {
                 let n = max(problems, failed.count)
-                let notBack = "\(n.formatted()) item\(n == 1 ? "" : "s") could not be put back"
-                return putBack > 0 ? "Put back \(items), but \(notBack)." : "Nothing was put back: \(notBack)."
+                let notBack = n == 1 ? String(localized: "1 item could not be put back")
+                    : String(localized: "\(n.formatted()) items could not be put back")
+                return putBack > 0 ? String(localized: "Put back \(items), but \(notBack).") : String(localized: "Nothing was put back: \(notBack).")
             }
-            if interrupted { return "Put back \(items) before it was stopped." }
-            if putBack > 0 { return "Put back \(items). Everything from that run is back in place." }
-            if sawUndoCounts { return "Nothing needed to be put back. Everything from that run was already in place." }
-            return "The undo finished, but Media Fixer could not tell what was put back. Check the folder before deleting anything."
+            if interrupted { return String(localized: "Put back \(items) before it was stopped.") }
+            if putBack > 0 { return String(localized: "Put back \(items). Everything from that run is back in place.") }
+            if sawUndoCounts { return String(localized: "Nothing needed to be put back. Everything from that run was already in place.") }
+            return String(localized: "The undo finished, but Media Fixer could not tell what was put back. Check the folder before deleting anything.")
         }
     }
 }

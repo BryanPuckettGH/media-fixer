@@ -14,10 +14,10 @@ struct DuplicatesView: View {
         // The order the copies appear on screen (clear-cut section first), so ↑/↓ and ⇧-click follow what is shown.
         let order = (clear + look).flatMap { $0.copies.map(\.path) }
         if index.duplicates.isEmpty {
-            EmptyStateView(symbol: "checkmark.circle", title: "No duplicate movies",
-                           message: "Every movie is in your library only once. Nice!")
+            EmptyStateView(symbol: "checkmark.circle", title: String(localized: "No duplicate movies"),
+                           message: String(localized: "Every movie is in your library only once. Nice!"))
         } else if rows.isEmpty {
-            EmptyStateView(symbol: "magnifyingglass", title: "No matches", message: "No duplicate matches “\(model.search)”.")
+            EmptyStateView(symbol: "magnifyingglass", title: String(localized: "No matches"), message: String(localized: "No duplicate matches “\(model.search)”."))
         } else {
             VStack(spacing: 0) {
             actionBar
@@ -29,16 +29,16 @@ struct DuplicatesView: View {
                         Section {
                             ForEach(clear) { DuplicateCard(row: $0, order: order, sel: $sel, anchor: $anchor) }
                         } header: {
-                            header("Safe to remove", count: clear.count,
-                                   subtitle: "Safe to clean up. Uncheck a copy to keep it anyway.")
+                            header(String(localized: "Safe to remove"), count: clear.count,
+                                   subtitle: String(localized: "Safe to clean up. Uncheck a copy to keep it anyway."))
                         }
                     }
                     if !look.isEmpty {
                         Section {
                             ForEach(look) { DuplicateCard(row: $0, order: order, sel: $sel, anchor: $anchor) }
                         } header: {
-                            header("Needs a look", count: look.count,
-                                   subtitle: "Media Fixer was not completely sure, so these are never removed automatically. Compare them yourself.")
+                            header(String(localized: "Needs a look"), count: look.count,
+                                   subtitle: String(localized: "Media Fixer was not completely sure, so these are never removed automatically. Compare them yourself."))
                         }
                     }
                 }
@@ -56,14 +56,15 @@ struct DuplicatesView: View {
     private var actionBar: some View {
         let n = model.duplicateCopiesToRemove(index)
         return HStack(spacing: 12) {
-            Text(n > 0 ? "\(n.formatted()) duplicate cop\(n == 1 ? "y" : "ies") will go to the holding folder. Click rows to select; double-click shows them in Finder."
+            Text(n == 1 ? "1 duplicate copy will go to the holding folder. Click rows to select; double-click shows them in Finder."
+                 : n > 0 ? "\(n.formatted()) duplicate copies will go to the holding folder. Click rows to select; double-click shows them in Finder."
                        : "Nothing here is removed automatically. Click rows to select; double-click shows them in Finder.")
                 .font(.callout).foregroundStyle(.secondary)
             Spacer()
             Button { model.requestFix(.duplicates) } label: { Label("Remove Duplicates…", systemImage: "square.on.square.dashed") }
                 .buttonStyle(.borderedProminent)
                 .disabled(model.readiness(for: .duplicates) != .ok)
-                .help(model.readiness(for: .duplicates) == .ok ? "Move only the duplicate copies to the holding folder" : model.readinessHelp(model.readiness(for: .duplicates)))
+                .help(model.readiness(for: .duplicates) == .ok ? String(localized: "Move only the duplicate copies to the holding folder") : model.readinessHelp(model.readiness(for: .duplicates)))
         }
         .padding(.horizontal, 16).padding(.vertical, 8)
     }
@@ -87,8 +88,8 @@ private struct DuplicateCard: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
                 Text(row.displayTitle).font(.title3.weight(.semibold))
-                if row.kind == "possible" { Pill(text: "maybe the same movie", color: .orange) }
-                else if row.needsLook { Pill(text: "needs a look", color: .orange) }
+                if row.kind == "possible" { Pill(text: String(localized: "maybe the same movie"), color: .orange) }
+                else if row.needsLook { Pill(text: String(localized: "needs a look"), color: .orange) }
                 Spacer()
                 if row.reclaimBytes > 0 {
                     Text("Frees \(Format.bytes(row.reclaimBytes))")
@@ -138,8 +139,8 @@ private struct CopyLine: View {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 if copy.removable {
                     IncludeToggle(isOn: includeBinding,
-                                  help: "Checked: this copy goes to the holding folder. Uncheck it to keep the copy.",
-                                  label: "Move \(fileName) to the holding folder")
+                                  help: String(localized: "Checked: this copy goes to the holding folder. Uncheck it to keep the copy."),
+                                  label: String(localized: "Move \(fileName) to the holding folder"))
                 } else {
                     Toggle(isOn: .constant(false)) { Text(copy.action == "keep" ? "\(fileName) is kept" : "\(fileName) is not removed automatically") }
                         .toggleStyle(.checkbox)
@@ -155,7 +156,7 @@ private struct CopyLine: View {
                     Pill(text: copy.resolution, color: resolutionColor(copy.resolution), filled: true)
                     if let d = copy.dimensions { Text(d).font(.callout.monospacedDigit()) }
                     if let hdr = copy.hdr { Pill(text: hdr, color: .purple) }
-                    if !copy.readable { Pill(text: "can't be read", color: .red) }
+                    if !copy.readable { Pill(text: String(localized: "can't be read"), color: .red) }
                     Spacer()
                     Text(Format.bytes(copy.sizeBytes)).font(.callout.weight(.semibold).monospacedDigit())
                 }
@@ -189,11 +190,11 @@ private struct CopyLine: View {
     }
 
     private var reasonText: String {
-        if copy.action == "remove" && kept { return "You chose to keep this copy." }
+        if copy.action == "remove" && kept { return String(localized: "You chose to keep this copy.") }
         if copy.action == "remove" && !copy.removable {
-            return copy.reason + " (not removed automatically; have a look)"
+            return String(localized: "\(copy.reason) (not removed automatically; have a look)")
         }
-        return copy.reason.isEmpty ? (copy.action == "keep" ? "The copy that is kept" : "") : copy.reason.prefix(1).uppercased() + copy.reason.dropFirst()
+        return copy.reason.isEmpty ? (copy.action == "keep" ? String(localized: "The copy that is kept") : "") : copy.reason.prefix(1).uppercased() + copy.reason.dropFirst()
     }
 
     private var rowTint: Color {

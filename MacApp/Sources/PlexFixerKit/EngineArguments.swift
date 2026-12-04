@@ -5,7 +5,7 @@ public enum LibraryType: String, Codable, CaseIterable, Sendable, Identifiable {
     case movies
     case tv
     public var id: String { rawValue }
-    public var title: String { self == .movies ? "Movies" : "TV Shows" }
+    public var title: String { self == .movies ? String(localized: "Movies") : String(localized: "TV Shows") }
     public var module: String { self == .movies ? "plexfixer" : "plexfixer.tv" }
     public var symbol: String { self == .movies ? "film" : "tv" }
 }
@@ -45,17 +45,17 @@ public enum MediaTarget: String, CaseIterable, Codable, Sendable, Identifiable {
         case .emby: return "Emby"
         case .kodi: return "Kodi"
         case .infuse: return "Infuse"
-        case .generic: return "Just tidy my files"
+        case .generic: return String(localized: "Just tidy my files")
         }
     }
     public var detail: String {
         switch self {
-        case .plex: return "Plex-style names and collection folders. The default."
-        case .jellyfin: return "Names and folders Jellyfin matches reliably."
-        case .emby: return "Names and folders Emby matches reliably."
-        case .kodi: return "Names and folders Kodi's scrapers understand."
-        case .infuse: return "Tidy names for Infuse on Apple TV, iPhone and iPad."
-        case .generic: return "Clean, readable names that work anywhere."
+        case .plex: return String(localized: "Plex-style names and collection folders. The default.")
+        case .jellyfin: return String(localized: "Names and folders Jellyfin matches reliably.")
+        case .emby: return String(localized: "Names and folders Emby matches reliably.")
+        case .kodi: return String(localized: "Names and folders Kodi's scrapers understand.")
+        case .infuse: return String(localized: "Tidy names for Infuse on Apple TV, iPhone and iPad.")
+        case .generic: return String(localized: "Clean, readable names that work anywhere.")
         }
     }
     public var symbol: String {
@@ -69,9 +69,9 @@ public enum MediaTarget: String, CaseIterable, Codable, Sendable, Identifiable {
         }
     }
     /// How the app talks about the program that reads the library.
-    public var serverName: String { self == .generic ? "your media server" : title }
+    public var serverName: String { self == .generic ? String(localized: "your media server") : title }
     /// "Optimized for Jellyfin" / "Tidied for any media player".
-    public var headline: String { self == .generic ? "Just tidying files" : "Optimized for \(title)" }
+    public var headline: String { self == .generic ? String(localized: "Just tidying files") : String(localized: "Optimized for \(title)") }
 
     /// The saved choice (Plex when nothing valid is saved).
     public static func current(_ d: UserDefaults = .standard) -> MediaTarget {
@@ -84,16 +84,16 @@ public enum KeepPolicy: String, CaseIterable, Codable, Sendable, Identifiable {
     public var id: String { rawValue }
     public var title: String {
         switch self {
-        case .highest: return "Highest quality"
-        case .lowest: return "Lowest quality that is still OK"
-        case .smallest: return "Smallest file"
+        case .highest: return String(localized: "Highest quality")
+        case .lowest: return String(localized: "Lowest quality that is still OK")
+        case .smallest: return String(localized: "Smallest file")
         }
     }
     public var explanation: String {
         switch self {
-        case .highest: return "Keep the copy with the best real picture. Recommended."
-        case .lowest: return "Keep the lowest resolution that is still above your minimum quality. Saves space."
-        case .smallest: return "Keep the smallest readable file that is still above your minimum quality."
+        case .highest: return String(localized: "Keep the copy with the best real picture. Recommended.")
+        case .lowest: return String(localized: "Keep the lowest resolution that is still above your minimum quality. Saves space.")
+        case .smallest: return String(localized: "Keep the smallest readable file that is still above your minimum quality.")
         }
     }
 }
@@ -103,9 +103,9 @@ public enum FourKChoice: String, CaseIterable, Codable, Sendable, Identifiable {
     public var id: String { rawValue }
     public var title: String {
         switch self {
-        case .ask: return "Ask me"
-        case .fourKOnly: return "Keep only the 4K copy"
-        case .keepBoth: return "Keep both"
+        case .ask: return String(localized: "Ask me")
+        case .fourKOnly: return String(localized: "Keep only the 4K copy")
+        case .keepBoth: return String(localized: "Keep both")
         }
     }
 }
@@ -115,7 +115,7 @@ public enum IdTag: String, CaseIterable, Codable, Sendable, Identifiable {
     public var id: String { rawValue }
     public var title: String {
         switch self {
-        case .none: return "None"
+        case .none: return String(localized: "None")
         case .imdb: return "IMDb  {imdb-tt0123456}"
         case .tmdb: return "TMDB  {tmdb-123}"
         }
@@ -127,9 +127,9 @@ public enum OnlineSource: String, CaseIterable, Codable, Sendable, Identifiable 
     public var id: String { rawValue }
     public var title: String {
         switch self {
-        case .auto: return "Automatic"
-        case .free: return "Free (no account needed)"
-        case .tmdb: return "TMDB (needs your API key)"
+        case .auto: return String(localized: "Automatic")
+        case .free: return String(localized: "Free (no account needed)")
+        case .tmdb: return String(localized: "TMDB (needs your API key)")
         }
     }
 }

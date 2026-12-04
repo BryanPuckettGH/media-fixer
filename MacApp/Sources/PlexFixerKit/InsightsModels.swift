@@ -55,7 +55,7 @@ public struct InsightCopy: Decodable, Hashable, Sendable, Identifiable {
         unitId = c.str("unit_id") ?? ""
         title = c.str("title") ?? (unitId as NSString).lastPathComponent
         year = c.int("year")
-        quality = c.str("quality") ?? "Unknown"
+        quality = c.str("quality") ?? String(localized: "Unknown")
         sizeBytes = c.int64("size_bytes") ?? 0
         runtimeMin = c.int("runtime_min")
         bitrateMbps = c.double("bitrate_mbps")
@@ -101,7 +101,7 @@ public struct UpgradeCandidate: Decodable, Hashable, Sendable, Identifiable {
         unitId = c.str("unit_id") ?? ""
         title = c.str("title") ?? (unitId as NSString).lastPathComponent
         year = c.int("year")
-        quality = c.str("quality") ?? "Unknown"
+        quality = c.str("quality") ?? String(localized: "Unknown")
         width = c.int("width")
         height = c.int("height")
         sizeBytes = c.int64("size_bytes") ?? 0

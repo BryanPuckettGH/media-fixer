@@ -67,7 +67,7 @@ public struct MissingSeason: Decodable, Hashable, Sendable, Identifiable {
         complete = c.bool("complete") ?? missing.isEmpty
     }
 
-    public var label: String { season == 0 ? "Specials" : "Season \(season)" }
+    public var label: String { season == 0 ? String(localized: "Specials") : String(localized: "Season \(season)") }
     /// Not one aired episode of this season is in the library.
     public var notInLibrary: Bool { status == "not_in_library" }
 }
@@ -160,7 +160,7 @@ public struct MissingEpisodesShow: Decodable, Hashable, Sendable, Identifiable {
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: AnyKey.self)
-        title = c.str("title") ?? "Unknown show"
+        title = c.str("title") ?? String(localized: "Unknown show")
         year = c.int("year")
         tvmazeId = c.int("tvmaze_id")
         tvmazeName = c.str("tvmaze_name")
@@ -217,7 +217,7 @@ public struct MissingEpisodesSummary: Sendable, Equatable {
 
 public struct MissingEpisodesReport: Decodable, Sendable {
     public static let fileName = "missing-episodes.json"
-    public static let defaultCredit = "Episode lists from TVmaze (https://www.tvmaze.com), CC BY-SA 4.0."
+    public static let defaultCredit = String(localized: "Episode lists from TVmaze (https://www.tvmaze.com), CC BY-SA 4.0.")
 
     public var kind: String
     public var version: Int
@@ -265,14 +265,14 @@ public struct MissingEpisodesReport: Decodable, Sendable {
     public func plainTextList() -> String {
         var lines: [String] = []
         for show in incompleteShows {
-            lines.append("\(show.displayTitle): \(show.missingAired) missing")
+            lines.append(String(localized: "\(show.displayTitle): \(String(show.missingAired)) missing"))
             for season in show.seasonsWithGaps {
                 lines.append("  \(season.label)")
                 for ep in season.missing { lines.append("    " + ep.listLine) }
             }
             lines.append("")
         }
-        if lines.isEmpty { lines.append("No missing episodes.") }
+        if lines.isEmpty { lines.append(String(localized: "No missing episodes.")) }
         lines.append(credit)
         return lines.joined(separator: "\n")
     }
@@ -302,11 +302,11 @@ public struct MissingEpisodesRow: Identifiable, Hashable, Sendable {
     public var detail: String {
         switch section {
         case .missing:
-            return "\(show.missingAired.formatted()) missing · have \(show.have.formatted()) of \(show.totalAired.formatted())"
+            return String(localized: "\(show.missingAired.formatted()) missing · have \(show.have.formatted()) of \(show.totalAired.formatted())")
         case .upcoming:
-            return "\(show.upcoming.count.formatted()) coming up"
+            return String(localized: "\(show.upcoming.count.formatted()) coming up")
         case .misnumbered:
-            return "\(show.unknownPresent.count.formatted()) to check"
+            return String(localized: "\(show.unknownPresent.count.formatted()) to check")
         case .notSure:
             return show.message
         }

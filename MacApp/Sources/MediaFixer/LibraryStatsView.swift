@@ -15,7 +15,7 @@ struct LibraryStatsView: View {
                 switch store.insightsPhase {
                 case .failed(let message):
                     VStack(spacing: 12) {
-                        EmptyStateView(symbol: "chart.bar.xaxis", title: "No stats yet", message: message)
+                        EmptyStateView(symbol: "chart.bar.xaxis", title: String(localized: "No stats yet"), message: message)
                         if let dir = model.report?.reportDir {
                             Button("Try Again") { store.refreshInsights(reportDir: dir) }
                         }
@@ -48,12 +48,12 @@ private struct StatsContent: View {
                 totals
                 highlights
                 LazyVGrid(columns: chartGrid, alignment: .leading, spacing: 14) {
-                    BucketChart(title: "Video formats", buckets: ins.codecs, color: .blue,
-                                note: "HEVC (H.265) and AV1 need about half the space of H.264 for the same picture.")
-                    BucketChart(title: "Sound", buckets: ins.audio, color: .teal, note: nil)
+                    BucketChart(title: String(localized: "Video formats"), buckets: ins.codecs, color: .blue,
+                                note: String(localized: "HEVC (H.265) and AV1 need about half the space of H.264 for the same picture."))
+                    BucketChart(title: String(localized: "Sound"), buckets: ins.audio, color: .teal, note: nil)
                     DecadeChart(buckets: ins.decades)
                     if ins.totals.hdrCopies > 0 {
-                        BucketChart(title: "HDR formats", buckets: ins.hdr, color: .purple, note: nil)
+                        BucketChart(title: String(localized: "HDR formats"), buckets: ins.hdr, color: .purple, note: nil)
                     }
                 }
                 biggest
@@ -71,10 +71,10 @@ private struct StatsContent: View {
     private var totals: some View {
         let t = ins.totals
         return HStack(spacing: 28) {
-            fact("\(t.movies.formatted())", t.movies == 1 ? "movie" : "movies")
-            fact("\(t.copies.formatted())", t.copies == 1 ? "copy on disk" : "copies on disk")
-            fact(Format.bytes(t.videoBytes), "of video")
-            if t.runtimeHours > 0 { fact("\(Int(t.runtimeHours.rounded()).formatted()) h", "to watch it all") }
+            fact("\(t.movies.formatted())", t.movies == 1 ? String(localized: "movie") : String(localized: "movies"))
+            fact("\(t.copies.formatted())", t.copies == 1 ? String(localized: "copy on disk") : String(localized: "copies on disk"))
+            fact(Format.bytes(t.videoBytes), String(localized: "of video"))
+            if t.runtimeHours > 0 { fact("\(Int(t.runtimeHours.rounded()).formatted()) h", String(localized: "to watch it all")) }
             Spacer()
         }
     }
@@ -105,7 +105,7 @@ private struct StatsContent: View {
 
     private var biggest: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionTitle(title: "Biggest files", count: nil, subtitle: "The \(min(15, ins.biggest.count)) largest movie files")
+            SectionTitle(title: String(localized: "Biggest files"), count: nil, subtitle: String(localized: "The \(min(15, ins.biggest.count)) largest movie files"))
             ForEach(ins.biggest.prefix(15)) { c in
                 CopyRow(copy: c, trailing: Format.bytes(c.sizeBytes), detail: copyDetail(c)) {
                     store.reveal(c.unitId, root: root)
@@ -118,10 +118,10 @@ private struct StatsContent: View {
 
     private var spaceHogs: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionTitle(title: "Space hogs (could be re-encoded or replaced)", count: ins.totals.spaceHogs,
+            SectionTitle(title: String(localized: "Space hogs (could be re-encoded or replaced)"), count: ins.totals.spaceHogs,
                          subtitle: ins.spaceHogs.isEmpty
-                            ? "No file is much bigger than others of the same quality."
-                            : "These use at least twice the usual space for their quality. Together about \(Format.bytes(ins.totals.spaceHogsExtraBytes)) more than a typical copy would.")
+                            ? String(localized: "No file is much bigger than others of the same quality.")
+                            : String(localized: "These use at least twice the usual space for their quality. Together about \(Format.bytes(ins.totals.spaceHogsExtraBytes)) more than a typical copy would."))
             ForEach(ins.spaceHogs) { h in
                 CopyRow(copy: h.copy, trailing: "+" + Format.bytes(h.extraBytes),
                         detail: hogDetail(h)) { store.reveal(h.copy.unitId, root: root) }
@@ -133,8 +133,8 @@ private struct StatsContent: View {
 
     private var upgrades: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionTitle(title: "Worth upgrading", count: ins.totals.upgradeCandidates,
-                         subtitle: "Movies whose best copy is below 1080p")
+            SectionTitle(title: String(localized: "Worth upgrading"), count: ins.totals.upgradeCandidates,
+                         subtitle: String(localized: "Movies whose best copy is below 1080p"))
             ForEach(ins.upgradeCandidates.prefix(20)) { u in
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -159,7 +159,7 @@ private struct StatsContent: View {
 
     private func hogDetail(_ h: SpaceHog) -> String {
         var parts = [h.copy.quality, Format.bytes(h.copy.sizeBytes)]
-        if let r = h.ratio { parts.append(String(format: "%.1f× the usual bit rate", r)) }
+        if let r = h.ratio { parts.append(String(localized: "\(String(format: "%.1f", r))× the usual bit rate")) }
         return parts.joined(separator: " · ")
     }
 }

@@ -20,9 +20,8 @@ struct MissingEpisodesView: View {
 
     @ViewBuilder private var content: some View {
         if !onlineLookup {
-            EmptyStateView(symbol: "network.slash", title: "Online lookup is off",
-                           message: "Media Fixer finds missing episodes by comparing your shows with TVmaze's free episode lists. "
-                           + "Turn on online lookup in Settings to check. Only show names (and any show ID numbers already in your folders) are sent; nothing in your library is changed.")
+            EmptyStateView(symbol: "network.slash", title: String(localized: "Online lookup is off"),
+                           message: String(localized: "Media Fixer finds missing episodes by comparing your shows with TVmaze's free episode lists. Turn on online lookup in Settings to check. Only show names (and any show ID numbers already in your folders) are sent; nothing in your library is changed."))
                 .overlay(alignment: .bottom) { SettingsLink { Text("Open Settings…") }.padding(.bottom, 40) }
         } else if let report = store.missing {
             ReportList(report: report, store: store, includeSpecials: includeSpecials, copied: $copied,
@@ -31,7 +30,7 @@ struct MissingEpisodesView: View {
             progress(done: done, total: total, message: message)
         } else {
             VStack(spacing: 14) {
-                EmptyStateView(symbol: "list.bullet.rectangle", title: "Which episodes are missing?",
+                EmptyStateView(symbol: "list.bullet.rectangle", title: String(localized: "Which episodes are missing?"),
                                message: emptyMessage)
                     .frame(maxHeight: 260)
                 if case .failed(let why) = store.missingState {
@@ -49,11 +48,9 @@ struct MissingEpisodesView: View {
     }
 
     private var emptyMessage: String {
-        var text = "Media Fixer compares your episodes with TVmaze's free episode lists and lists the ones that have aired but are not in your library. "
-            + "Nothing in your library is changed."
+        var text = String(localized: "Media Fixer compares your episodes with TVmaze's free episode lists and lists the ones that have aired but are not in your library. Nothing in your library is changed.")
         if !store.scanWasOnline {
-            text += "\n\nThis scan was made without online lookup, so shows are matched by name only. "
-                + "Matches get better with online lookup on: scan the TV folder again to use it."
+            text += "\n\n" + String(localized: "This scan was made without online lookup, so shows are matched by name only. Matches get better with online lookup on: scan the TV folder again to use it.")
         }
         return text
     }
@@ -102,14 +99,14 @@ private struct ReportList: View {
                         .listRowSeparator(.hidden)
                 }
                 if !store.scanWasOnline {
-                    Banner(symbol: "info.circle", text: "This scan was made without online lookup. Matches get better with online lookup on: scan the TV folder again to use it.", tint: .blue)
+                    Banner(symbol: "info.circle", text: String(localized: "This scan was made without online lookup. Matches get better with online lookup on: scan the TV folder again to use it."), tint: .blue)
                         .listRowSeparator(.hidden)
                 }
                 if report.includeSpecials != includeSpecials {
                     Banner(symbol: "arrow.clockwise", text: includeSpecials
-                           ? "Specials are now counted. Check again to include them."
-                           : "Specials are no longer counted. Check again to leave them out.", tint: .blue,
-                           buttonTitle: "Check Again", action: checkAgain)
+                           ? String(localized: "Specials are now counted. Check again to include them.")
+                           : String(localized: "Specials are no longer counted. Check again to leave them out."), tint: .blue,
+                           buttonTitle: String(localized: "Check Again"), action: checkAgain)
                         .listRowSeparator(.hidden)
                 }
                 if incomplete.isEmpty {
@@ -179,7 +176,8 @@ private struct ReportList: View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(report.summary.missingAired == 0 ? "No missing episodes"
-                     : "\(report.summary.missingAired.formatted()) missing episode\(report.summary.missingAired == 1 ? "" : "s")")
+                     : report.summary.missingAired == 1 ? "1 missing episode"
+                     : "\(report.summary.missingAired.formatted()) missing episodes")
                     .font(.title2.weight(.bold))
                 Text(subtitle).font(.caption).foregroundStyle(.secondary)
             }
@@ -203,10 +201,10 @@ private struct ReportList: View {
 
     private var subtitle: String {
         let s = report.summary
-        var parts = ["\(s.matched.formatted()) of \(s.shows.formatted()) shows checked"]
-        if s.incompleteShows > 0 { parts.append("\(s.incompleteShows.formatted()) with gaps") }
-        if !report.today.isEmpty { parts.append("aired by \(report.today)") }
-        if report.includeSpecials { parts.append("specials counted") }
+        var parts = [String(localized: "\(s.matched.formatted()) of \(s.shows.formatted()) shows checked")]
+        if s.incompleteShows > 0 { parts.append(String(localized: "\(s.incompleteShows.formatted()) with gaps")) }
+        if !report.today.isEmpty { parts.append(String(localized: "aired by \(report.today)")) }
+        if report.includeSpecials { parts.append(String(localized: "specials counted")) }
         return parts.joined(separator: " · ")
     }
 
@@ -267,7 +265,7 @@ private struct EpisodeLine: View {
     var body: some View {
         HStack(spacing: 10) {
             Text(episode.code).font(.callout.monospaced().weight(.semibold)).frame(width: 80, alignment: .leading)
-            Text(episode.title ?? "Untitled").font(.callout)
+            Text(episode.title ?? String(localized: "Untitled")).font(.callout)
             Spacer()
             if let d = episode.airdate { Text(d).font(.caption.monospacedDigit()).foregroundStyle(.secondary) }
         }

@@ -100,7 +100,7 @@ final class MediaServerStore {
         return !trash.isWorking
     }
 
-    static let emptyTrashWarning = "Do this only after your movies show up in Plex again. Plex forgets items whose files it cannot find, together with their watch history. If a drive is unplugged or still waking up, those movies would be forgotten too."
+    static let emptyTrashWarning = String(localized: "Do this only after your movies show up in Plex again. Plex forgets items whose files it cannot find, together with their watch history. If a drive is unplugged or still waking up, those movies would be forgotten too.")
 
     // MARK: - Secret (Keychain)
 
@@ -121,19 +121,20 @@ final class MediaServerStore {
     /// "Test Connection": runs `plexserver check`.
     func testConnection() async {
         guard let ctx = context() else {
-            connection = .failed("Media Fixer is still getting ready. Try again in a moment.")
+            connection = .failed(String(localized: "Media Fixer is still getting ready. Try again in a moment."))
             return
         }
-        connection = .working("Looking for \(serverName)…")
+        connection = .working(String(localized: "Looking for \(serverName)…"))
         let args = EngineArgs.mediaServerCheck(kind: kind, url: url)
         let result = await run(args, ctx: ctx, timeout: 45)
         if result.ok {
             if kind.needsSecret && result.tokenOK != true {
-                connection = .failed(result.message.isEmpty ? "\(serverName) was found, but the \(kind.secretLabel.lowercased()) is missing." : result.message)
+                connection = .failed(result.message.isEmpty ? String(localized: "\(serverName) was found, but the \(kind.secretLabel.lowercased()) is missing.") : result.message)
             } else {
                 let libs = result.sections.map(\.title).filter { !$0.isEmpty }
-                let found = result.discovered == true ? " on this Mac" : ""
-                connection = .succeeded("Connected to \(serverName)\(found)." + (libs.isEmpty ? "" : " Libraries: " + libs.joined(separator: ", ") + "."))
+                let connected = result.discovered == true ? String(localized: "Connected to \(serverName) on this Mac.")
+                    : String(localized: "Connected to \(serverName).")
+                connection = .succeeded(connected + (libs.isEmpty ? "" : " " + String(localized: "Libraries: \(libs.joined(separator: ", ")).")))
             }
         } else {
             connection = .failed(result.message)
@@ -148,7 +149,7 @@ final class MediaServerStore {
         guard isConfigured, let ctx = context() else { return nil }
         generation += 1
         let mine = generation
-        refresh = .working("Asking \(serverName) to rescan…")
+        refresh = .working(String(localized: "Asking \(serverName) to rescan…"))
         trash = .idle
         lastRefreshed = nil
         let args = EngineArgs.mediaServerRefresh(kind: kind, url: url, library: library.path, type: type,
@@ -172,7 +173,7 @@ final class MediaServerStore {
     func emptyTrash() async -> MediaServerResult? {
         guard canEmptyTrash, let last = lastRefreshed, let ctx = context() else { return nil }
         let mine = generation
-        trash = .working("Waiting for Plex to finish scanning, then emptying the trash…")
+        trash = .working(String(localized: "Waiting for Plex to finish scanning, then emptying the trash…"))
         let args = EngineArgs.mediaServerRefresh(kind: kind, url: url, library: last.library.path,
                                                  type: last.type, emptyTrash: true)
         let result = await run(args, ctx: ctx, timeout: 400)

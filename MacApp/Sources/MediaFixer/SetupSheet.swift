@@ -27,14 +27,14 @@ struct SetupSheet: View {
             }
 
             if !somethingMissing {
-                step(ok: true, checking: model.checkingSetup, title: "Everything Media Fixer needs is ready") {
+                step(ok: true, checking: model.checkingSetup, title: String(localized: "Everything Media Fixer needs is ready")) {
                     Text("This copy of Media Fixer brings its own engine and movie checker.")
                         .font(.callout).foregroundStyle(.secondary)
                 }
             } else {
             step(ok: model.paths != nil, checking: model.checkingSetup,
-                 title: model.paths != nil ? "Media Fixer's engine is ready"
-                        : (model.setupProblem?.errorDescription ?? "Media Fixer's engine is missing")) {
+                 title: model.paths != nil ? String(localized: "Media Fixer's engine is ready")
+                        : (model.setupProblem?.errorDescription ?? String(localized: "Media Fixer's engine is missing"))) {
                 if model.paths == nil {
                     if model.setupProblem == .engineNotFound {
                         Text(LocatorError.engineNotFound.helpText).font(.callout).foregroundStyle(.secondary)
@@ -59,8 +59,8 @@ struct SetupSheet: View {
             }
 
             step(ok: model.ffprobePath != nil || !useProbe, checking: model.checkingSetup, optional: true,
-                 title: model.ffprobePath != nil ? "Movie checker is ready (checks picture quality)"
-                        : (useProbe ? "Movie checker (optional) is not installed" : "Scanning without the movie checker")) {
+                 title: model.ffprobePath != nil ? String(localized: "Movie checker is ready (checks picture quality)")
+                        : (useProbe ? String(localized: "Movie checker (optional) is not installed") : String(localized: "Scanning without the movie checker"))) {
                 if model.ffprobePath == nil {
                     Text("The movie checker (ffprobe, part of the free ffmpeg) looks at the real picture quality of every file, because names often lie. Without it, quality is guessed from the names.")
                         .font(.callout).foregroundStyle(.secondary)
@@ -90,7 +90,7 @@ struct SetupSheet: View {
 
             }
 
-            step(ok: model.chosenFolder != nil || model.report != nil, checking: false, todo: true, title: "Pick your library") {
+            step(ok: model.chosenFolder != nil || model.report != nil, checking: false, todo: true, title: String(localized: "Pick your library")) {
                 Text("Then drop your Movies or TV Shows folder on the window, or press Choose Folder.")
                     .font(.callout).foregroundStyle(.secondary)
             }

@@ -80,15 +80,15 @@ private struct DuplicateSettings: View {
                 Picker("With a 4K and a 1080p copy", selection: $fourK) {
                     ForEach(FourKChoice.allCases) { Text($0.title).tag($0.rawValue) }
                 }
-                Footnote(text: "Ask me: keep the 4K copy, but list the movie under “needs a look”. Keep both: the two copies share one folder as separate versions, so phones and older TVs can play the 1080p copy without converting.")
+                Footnote(text: String(localized: "Ask me: keep the 4K copy, but list the movie under “needs a look”. Keep both: the two copies share one folder as separate versions, so phones and older TVs can play the 1080p copy without converting."))
             }
             Section {
                 Picker("Minimum quality", selection: $minQuality) {
                     ForEach(ScanOptions.minQualityChoices, id: \.self) { Text("\($0)p").tag($0) }
                 }
-                Footnote(text: "Movies below this are listed as very low quality. Normally 720p.")
+                Footnote(text: String(localized: "Movies below this are listed as very low quality. Normally 720p."))
             }
-            Footnote(text: "These choices are used the next time you scan.")
+            Footnote(text: String(localized: "These choices are used the next time you scan."))
         }
         .formStyle(.grouped)
     }
@@ -113,24 +113,24 @@ private struct NamingSettings: View {
         Form {
             Section("Movies") {
                 Toggle("Add the picture quality to names", isOn: $qualityTags)
-                Footnote(text: qualityTags ? "Example: Avatar (2009) [4K HDR]/Avatar (2009) [4K HDR].mkv" : "Example: Avatar (2009)/Avatar (2009).mkv")
+                Footnote(text: qualityTags ? String(localized: "Example: Avatar (2009) [4K HDR]/Avatar (2009) [4K HDR].mkv") : String(localized: "Example: Avatar (2009)/Avatar (2009).mkv"))
                 Picker("Movie ID in folder names", selection: $idTag) {
                     ForEach(IdTag.allCases) { Text($0.title).tag($0.rawValue) }
                 }
-                Footnote(text: "Your media server matches a folder with {imdb-…} or {tmdb-…} exactly, so it never picks the wrong movie.")
+                Footnote(text: String(localized: "Your media server matches a folder with {imdb-…} or {tmdb-…} exactly, so it never picks the wrong movie."))
                 Toggle("Group series in collection folders", isOn: $useCollections)
                 Stepper("Only when a series has at least \(collectionMin) movies", value: $collectionMin, in: 2...10)
                     .disabled(!useCollections)
-                Footnote(text: "Example: Harry Potter/Harry Potter and the Goblet of Fire (2005)/… Series folders keep Finder tidy; your media server builds its own collections.")
+                Footnote(text: String(localized: "Example: Harry Potter/Harry Potter and the Goblet of Fire (2005)/… Series folders keep Finder tidy; your media server builds its own collections."))
             }
             Section("TV shows") {
                 Toggle("Add episode titles to file names", isOn: $episodeTitles)
-                Footnote(text: episodeTitles ? "Example: Bluey (2018) - s01e01 - Magic Xylophone.mkv" : "Example: Bluey (2018) - s01e01.mkv")
+                Footnote(text: episodeTitles ? String(localized: "Example: Bluey (2018) - s01e01 - Magic Xylophone.mkv") : String(localized: "Example: Bluey (2018) - s01e01.mkv"))
                 Picker("TV show ID in folder names", selection: $tvIdTag) {
                     Text("None").tag("none")
                     Text("TVDB  {tvdb-12345}").tag("tvdb")
                 }
-                Footnote(text: "Adds the show's TVDB number to its folder, like Bluey (2018) {tvdb-353546}. Plex, Jellyfin, Emby and Kodi then match the show exactly. Used the next time you scan.")
+                Footnote(text: String(localized: "Adds the show's TVDB number to its folder, like Bluey (2018) {tvdb-353546}. Plex, Jellyfin, Emby and Kodi then match the show exactly. Used the next time you scan."))
             }
             Section("Online") {
                 Toggle("Look up movies that could not be identified", isOn: $online)
@@ -138,7 +138,7 @@ private struct NamingSettings: View {
                     ForEach(OnlineSource.allCases) { Text($0.title).tag($0.rawValue) }
                 }
                 .disabled(!online)
-                Footnote(text: "Automatic uses TMDB when you have a key, and free sources (IMDb suggestions, Cinemeta, Wikidata, TVmaze) otherwise.")
+                Footnote(text: String(localized: "Automatic uses TMDB when you have a key, and free sources (IMDb suggestions, Cinemeta, Wikidata, TVmaze) otherwise."))
             }
             Section("Your API keys (optional)") {
                 SecureField("TMDB API key", text: $tmdbKey)
@@ -152,7 +152,7 @@ private struct NamingSettings: View {
                     Button("Save Keys") { save() }
                 }
                 if let errorText { Text(errorText).foregroundStyle(.red).font(.caption) }
-                Footnote(text: "Saved privately in config.local.json in Media Fixer's data folder. They are never put into reports.")
+                Footnote(text: String(localized: "Saved privately in config.local.json in Media Fixer's data folder. They are never put into reports."))
             }
         }
         .formStyle(.grouped)
@@ -187,7 +187,7 @@ private struct CheckingSettings: View {
         Form {
             Section {
                 Toggle("Check every video file with ffprobe", isOn: $useProbe)
-                Footnote(text: "Recommended. Without it, picture quality is guessed from the file names, which often lie.")
+                Footnote(text: String(localized: "Recommended. Without it, picture quality is guessed from the file names, which often lie."))
                 HStack {
                     TextField("ffprobe", text: $ffprobePath, prompt: Text(model.ffprobePath ?? "Not found"))
                     Button("Choose…") { if let p = pickProgram("Choose ffprobe") { ffprobePath = p } }
@@ -199,12 +199,12 @@ private struct CheckingSettings: View {
                         .font(.caption).foregroundStyle(.orange)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Stepper("Check \(workers) file\(workers == 1 ? "" : "s") at the same time", value: $workers, in: 1...16)
-                Footnote(text: "Lower it if your network drive struggles. Normally 8.")
+                Stepper(workers == 1 ? "Check 1 file at a time" : "Check \(workers) files at the same time", value: $workers, in: 1...16)
+                Footnote(text: String(localized: "Lower it if your network drive struggles. Normally 8."))
             }
             Section("Missing episodes") {
                 Toggle("Include specials in Missing Episodes", isOn: $includeSpecials)
-                Footnote(text: "Specials (season 0) are often extras that nobody collects, so they are left out unless you turn this on.")
+                Footnote(text: String(localized: "Specials (season 0) are often extras that nobody collects, so they are left out unless you turn this on."))
             }
         }
         .formStyle(.grouped)
@@ -239,7 +239,7 @@ private struct AdvancedSettings: View {
                 if let p = model.paths {
                     Label("Using Python \(p.pythonVersion) at \(p.python.path)", systemImage: "checkmark.circle.fill")
                         .font(.caption).foregroundStyle(.green)
-                    Footnote(text: "Engine: \(p.engineDir.path)")
+                    Footnote(text: String(localized: "Engine: \(p.engineDir.path)"))
                 } else if let problem = model.setupProblem {
                     Label(problem.errorDescription ?? "", systemImage: "exclamationmark.triangle.fill")
                         .font(.caption).foregroundStyle(.orange)
@@ -267,14 +267,14 @@ private struct AdvancedSettings: View {
                     Button("Clear Cache…") { clearCache() }
                     if let cacheMessage { Text(cacheMessage).font(.caption).foregroundStyle(.secondary) }
                 }
-                Footnote(text: "Media Fixer remembers files it already checked, so later scans are faster. Clearing it is safe; the next scan checks every file again. It moves the cache to the Trash.")
+                Footnote(text: String(localized: "Media Fixer remembers files it already checked, so later scans are faster. Clearing it is safe; the next scan checks every file again. It moves the cache to the Trash."))
             }
             Section("Corrections") {
                 Button("Show fixes.json") {
                     let f = model.home.appendingPathComponent("fixes.json")
                     NSWorkspace.shared.activateFileViewerSelecting([FileManager.default.fileExists(atPath: f.path) ? f : model.home])
                 }
-                Footnote(text: "Hand-made corrections (right titles, series names, approved removals). Every scan uses it.")
+                Footnote(text: String(localized: "Hand-made corrections (right titles, series names, approved removals). Every scan uses it."))
             }
         }
         .formStyle(.grouped)
@@ -283,16 +283,16 @@ private struct AdvancedSettings: View {
 
     private func clearCache() {
         let cache = model.home.appendingPathComponent("reports").appendingPathComponent(".cache")
-        guard FileManager.default.fileExists(atPath: cache.path) else { cacheMessage = "The cache is already empty."; return }
+        guard FileManager.default.fileExists(atPath: cache.path) else { cacheMessage = String(localized: "The cache is already empty."); return }
         let alert = NSAlert()
-        alert.messageText = "Clear the cache?"
-        alert.informativeText = "The next scan will check every video file again, which takes longer."
-        alert.addButton(withTitle: "Clear Cache")
-        alert.addButton(withTitle: "Cancel")
+        alert.messageText = String(localized: "Clear the cache?")
+        alert.informativeText = String(localized: "The next scan will check every video file again, which takes longer.")
+        alert.addButton(withTitle: String(localized: "Clear Cache"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         do {
             try FileManager.default.trashItem(at: cache, resultingItemURL: nil)
-            cacheMessage = "Cleared."
+            cacheMessage = String(localized: "Cleared.")
         } catch {
             cacheMessage = "Could not clear it: \(error.localizedDescription)"
         }
