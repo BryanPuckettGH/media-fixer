@@ -311,7 +311,8 @@ def quality_tag(ep: Episode) -> Optional[str]:
     return label
 
 
-def stable_title(label: str, ep: Episode, title: Optional[str], tag: Optional[str]) -> Optional[str]:
+def stable_title(label: str, ep: Episode, title: Optional[str], tag: Optional[str],
+                 ext: str = ".mkv") -> Optional[str]:
     """The title as it will read back from the new name, so a later scan never renames again.
 
     ("Cat's in the Bag..." from TVmaze reads back as "Cat's in the Bag"; [brackets] are
@@ -320,8 +321,9 @@ def stable_title(label: str, ep: Episode, title: Optional[str], tag: Optional[st
     for _ in range(3):
         if not title:
             return None
-        stem = P.episode_stem(label, ep.season, ep.episodes, ep.air_date, title, ep.part, tag)
-        back = P.parse_episode_name(names.sanitize_component(stem + ".mkv"), season_known=True)
+        name = P.episode_file_name(label, ep.season, ep.episodes, ep.air_date, title, ep.part,
+                                   tag, ext)
+        back = P.parse_episode_name(name, season_known=True)
         if back.title == title:
             return title
         title = back.title
@@ -348,6 +350,15 @@ def episode_title(ep: Episode, info: ShowInfo, opts: TvOptions) -> Optional[str]
 # ---------------------------------------------------------------------------
 # the plan
 # ---------------------------------------------------------------------------
+
+# Most " (2)", " (3)" ... numbers tried before a file is left where it is.
+CLASH_LIMIT = 500
+NO_FREE_NAME = "no free file name was found for it"
+
+
+def _no_free_name_error(relpath: str) -> str:
+    return "No free file name was found for {!r}; it was left where it is.".format(relpath)
+
 
 class _Names:
     """Target paths already taken (case- and Unicode-insensitive)."""
@@ -563,6 +574,7 @@ def build_plan(result: TvScan, settings: Settings, opts: TvOptions, holding_dir:
         return _real_case(path, dir_map)
 
     namer = _Names(existing)
+    name_errors: List[str] = []
     ops: List[Dict[str, Any]] = []
     ep_rows: Dict[str, Dict[str, Any]] = {}
     show_targets: Dict[str, str] = {}
@@ -584,14 +596,14 @@ def build_plan(result: TvScan, settings: Settings, opts: TvOptions, holding_dir:
             if ep.id in losers:
                 continue
             tag = quality_tag(ep) if opts.quality_tags else None
+            ext = _stem_ext(ep.file.name)[1].lower()
             title = stable_title(P.show_label(info.title, info.year), ep,
-                                 episode_title(ep, info, opts), tag)
+                                 episode_title(ep, info, opts), tag, ext)
             titles[ep.id] = title
             season_dir = P.season_folder_name(ep.season)
-            stem = P.episode_stem(P.show_label(info.title, info.year), ep.season, ep.episodes,
-                                  ep.air_date, title, ep.part, tag)
-            ext = _stem_ext(ep.file.name)[1].lower()
-            desired[ep.id] = (_join(folder, season_dir), stem + ext, title, tag)
+            name = P.episode_file_name(P.show_label(info.title, info.year), ep.season,
+                                       ep.episodes, ep.air_date, title, ep.part, tag, ext)
+            desired[ep.id] = (_join(folder, season_dir), name, title, tag)
     final: Dict[str, str] = {}
     pending: List[Episode] = []
     for ep in sorted(all_eps, key=lambda e: e.id):
@@ -608,15 +620,18 @@ def build_plan(result: TvScan, settings: Settings, opts: TvOptions, holding_dir:
         folder, _name, title, tag = desired[ep.id]
         info = infos[ep.show_key]
         ext = _stem_ext(ep.file.name)[1].lower()
-        n = 1
-        while True:
-            stem = P.episode_stem(P.show_label(info.title, info.year), ep.season, ep.episodes,
-                                  ep.air_date, title, ep.part, tag, clash=n)
-            dst = _effective(ep.id, place(_join(folder, names.sanitize_component(stem + ext))))
-            cand = dst or ep.id
-            if namer.free(ep.id, cand):
+        cand = None
+        for n in range(1, CLASH_LIMIT + 1):
+            name = P.episode_file_name(P.show_label(info.title, info.year), ep.season,
+                                       ep.episodes, ep.air_date, title, ep.part, tag, ext, clash=n)
+            dst = _effective(ep.id, place(_join(folder, names.sanitize_component(name))))
+            if namer.free(ep.id, dst or ep.id):
+                cand = dst or ep.id
                 break
-            n += 1
+        if cand is None:            # no free name: leave the file where it is, for review
+            cand = ep.id
+            ep.unsure.append(NO_FREE_NAME)
+            name_errors.append(_no_free_name_error(ep.id))
         namer.take(cand)
         final[ep.id] = cand
     for ep in sorted(all_eps, key=lambda e: e.id):
@@ -647,8 +662,8 @@ def build_plan(result: TvScan, settings: Settings, opts: TvOptions, holding_dir:
         status = "review" if ep.unsure else "auto"
         for f, in_subs in files:
             ext = os.path.splitext(f.name)[1]
-            n = 1
-            while True:
+            cand = dst = None
+            for n in range(1, CLASH_LIMIT + 1):
                 if f.kind == Kind.SUBTITLE:
                     lang, flags = _sub_suffix(f, in_subs)
                     name = _sub_name(new_stem, lang, flags, ext, n)
@@ -657,11 +672,15 @@ def build_plan(result: TvScan, settings: Settings, opts: TvOptions, holding_dir:
                     name = new_stem + (rest if n == 1 else _numbered(rest or ext, n))
                 else:
                     name = new_stem + (ext.lower() if n == 1 else " ({}){}".format(n, ext.lower()))
-                dst = _effective(f.relpath, place(_join(new_folder, names.sanitize_component(name))))
-                cand = dst or f.relpath
-                if namer.free(f.relpath, cand):
+                # a long name is cut in the episode part, never in ".en.srt" or " (2)"
+                name = names.fit_component(new_stem, name[len(new_stem):])
+                dst = _effective(f.relpath, place(_join(new_folder, name)))
+                if namer.free(f.relpath, dst or f.relpath):
+                    cand = dst or f.relpath
                     break
-                n += 1
+            if cand is None:        # no free name: the sidecar stays where it is
+                cand, dst = f.relpath, None
+                name_errors.append(_no_free_name_error(f.relpath))
             namer.take(cand)
             if dst is not None:
                 add_op("move", f.relpath, dst, "follows its episode", ep.id, f, status,
@@ -712,6 +731,9 @@ def build_plan(result: TvScan, settings: Settings, opts: TvOptions, holding_dir:
                     if namer.free(f.relpath, cand) or n > 26:
                         break
                     n += 1
+                if not namer.free(f.relpath, cand):     # all 26 taken: leave it alone
+                    cand, dst = f.relpath, None
+                    name_errors.append(_no_free_name_error(f.relpath))
                 namer.take(cand)
                 claimed_files.add(f.relpath)
                 if dst is not None:
@@ -724,14 +746,17 @@ def build_plan(result: TvScan, settings: Settings, opts: TvOptions, holding_dir:
                 if _SEASON_ART_RE.match(stem.strip()):
                     art = None
                 if art in _CANON_ART:
-                    name, n = _CANON_ART[art] + ext.lower(), 1
-                    while True:
+                    name = _CANON_ART[art] + ext.lower()
+                    cand = dst = None
+                    for n in range(1, CLASH_LIMIT + 1):
                         cand_name = name if n == 1 else _numbered(name, n, art=True)
                         dst = _effective(f.relpath, place(_join(target, cand_name)))
-                        cand = dst or f.relpath
-                        if namer.free(f.relpath, cand):
+                        if namer.free(f.relpath, dst or f.relpath):
+                            cand = dst or f.relpath
                             break
-                        n += 1
+                    if cand is None:
+                        cand, dst = f.relpath, None
+                        name_errors.append(_no_free_name_error(f.relpath))
                     namer.take(cand)
                     claimed_files.add(f.relpath)
                     if dst is not None:
@@ -746,12 +771,24 @@ def build_plan(result: TvScan, settings: Settings, opts: TvOptions, holding_dir:
                 mapped.append(P.season_folder_name(num) if num is not None else part)
             mapped.append(inside_parts[-1])
             want = place(_join(target, *mapped))
-            n = 1
-            while True:
-                cand = want if n == 1 else _join(_parent(want), _numbered(want.rsplit("/", 1)[-1], n))
-                if namer.free(f.relpath, cand):
+            cand = None
+            for n in range(1, CLASH_LIMIT + 1):
+                name = want.rsplit("/", 1)[-1]
+                if n > 1:
+                    numbered = _numbered(name, n)
+                    if not names.component_fits(numbered):
+                        stem, ext = os.path.splitext(name)
+                        numbered = names.fit_component(stem, " ({}){}".format(n, ext))
+                    name = numbered
+                try_name = _join(_parent(want), name)
+                if namer.free(f.relpath, try_name):
+                    cand = try_name
                     break
-                n += 1
+            if cand is None:        # no free name: it stays where it is
+                namer.take(f.relpath)
+                claimed_files.add(f.relpath)
+                name_errors.append(_no_free_name_error(f.relpath))
+                continue
             namer.take(cand)
             claimed_files.add(f.relpath)
             add_op("move", f.relpath, cand, "moves along with the show folder", key, f, status,
@@ -889,7 +926,7 @@ def build_plan(result: TvScan, settings: Settings, opts: TvOptions, holding_dir:
         "partial_downloads": sum(1 for f in result.files if f.kind == Kind.PARTIAL),
         "probe_failed": sum(1 for ep in all_eps if ep.probe is not None and not ep.probe.ok),
         "nothing_to_do": not operations,
-        "errors": list(result.errors),
+        "errors": list(result.errors) + name_errors,
     }
     plan_settings = {"keep_policy": opts.keep_policy, "quality_tags": opts.quality_tags,
                      "id_tag": opts.id_tag, "episode_titles": opts.episode_titles,

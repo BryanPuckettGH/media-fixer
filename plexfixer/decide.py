@@ -78,9 +78,10 @@ show often share the show's title and year, and must not be removed as
 """
 from __future__ import annotations
 
+import bisect
 import re
 from dataclasses import dataclass
-from typing import Dict, Iterable, List, Optional, Set, Tuple
+from typing import Callable, Dict, Iterable, Iterator, List, Optional, Set, Tuple
 
 from . import names
 from .identify import CONFIDENCE_RANK, NOTE_NFO_DIFFERENT, name_candidates, name_key
@@ -942,31 +943,104 @@ def _pair_score(a: _Copy, b: _Copy, variants: Dict[str, list], settings: Setting
     return best
 
 
-def _token_index(variants: Dict[str, list]) -> Dict[str, Set[str]]:
-    index: Dict[str, Set[str]] = {}
-    for uid, items in variants.items():
-        for norm, _ in items:
+# A word shared by more units than this (in one year, or one length window) is
+# too common to say anything: "IMG", "Video", "Clip" across 10,000 home videos.
+# Such a bucket is skipped; a real match still pairs up through a rarer word.
+POSSIBLE_BUCKET_CAP = 200
+PROGRESS_EVERY = 250
+
+ProgressFn = Optional[Callable[[int, int], None]]
+
+
+def _length_window(seconds: float, settings: Settings) -> Tuple[float, float]:
+    """Every length that _durations_match can accept next to `seconds` (a superset)."""
+    tol_s, pct = settings.duration_tolerance_s, settings.duration_tolerance_pct
+    low = seconds - max(tol_s, pct * seconds)
+    high = seconds + tol_s
+    if pct < 1:
+        high = max(high, seconds / (1 - pct))
+    else:
+        high = float("inf")
+    return low - 1e-6, high + 1e-6     # a hair wider: the real test is _durations_match
+
+
+class _Candidates:
+    """Blocked index of name variants: (word, year) buckets and, for year-less
+    names, per-word lists sorted by length. It only ever leaves out pairs that
+    _variant_match would reject anyway, except for buckets over the cap."""
+
+    def __init__(self, copies: Dict[str, _Copy], variants: Dict[str, list], settings: Settings):
+        self.settings = settings
+        self.by_year: Dict[Tuple[str, int], Set[str]] = {}
+        none_lists: Dict[str, Set[Tuple[float, str]]] = {}
+        all_lists: Dict[str, Set[Tuple[float, str]]] = {}
+        for uid in sorted(variants):
+            duration = copies[uid].duration
+            for norm, year in variants[uid]:
+                for token in _sim_tokens(norm):
+                    if year is not None:
+                        self.by_year.setdefault((token, year), set()).add(uid)
+                    if duration is not None:
+                        all_lists.setdefault(token, set()).add((duration, uid))
+                        if year is None:
+                            none_lists.setdefault(token, set()).add((duration, uid))
+        self.none_lists = {t: sorted(v) for t, v in none_lists.items()}
+        self.all_lists = {t: sorted(v) for t, v in all_lists.items()}
+
+    def _window(self, items: Optional[List[Tuple[float, str]]], seconds: float) -> List[str]:
+        if not items:
+            return []
+        low, high = _length_window(seconds, self.settings)
+        start = bisect.bisect_left(items, (low, ""))
+        end = start
+        while end < len(items) and items[end][0] <= high:
+            end += 1
+            if end - start > POSSIBLE_BUCKET_CAP:
+                return []
+        return [uid for _, uid in items[start:end]]
+
+    def near(self, copy: _Copy, variants: list) -> Set[str]:
+        out: Set[str] = set()
+        duration = copy.duration
+        for norm, year in variants:
             for token in _sim_tokens(norm):
-                index.setdefault(token, set()).add(uid)
-    return index
+                if year is not None:
+                    for y in (year - 1, year, year + 1):
+                        bucket = self.by_year.get((token, y))
+                        if bucket and len(bucket) <= POSSIBLE_BUCKET_CAP:
+                            out |= bucket
+                    if duration is not None:   # a year-less name needs matching lengths
+                        out.update(self._window(self.none_lists.get(token), duration))
+                elif duration is not None:
+                    out.update(self._window(self.all_lists.get(token), duration))
+        return out
 
 
 def _candidate_pairs(copies: Dict[str, _Copy], keys: Dict[str, str],
-                     variants: Dict[str, list]) -> List[Tuple[str, str]]:
-    """Unit pairs worth scoring: different groups, at least one without ids, a shared word."""
-    index = _token_index(variants)
-    pairs = set()
-    for uid in sorted(copies):
-        if copies[uid].has_ids:
+                     variants: Dict[str, list], settings: Optional[Settings] = None,
+                     progress: ProgressFn = None) -> Iterator[Tuple[str, str]]:
+    """Unit pairs worth scoring: different groups, at least one without ids, a shared
+    word, and a year one apart at most (or matching lengths when a year is missing).
+
+    Pairs are yielded one at a time (each once, as (smaller id, larger id)), so a
+    big library never holds them all in memory.
+    """
+    settings = settings or Settings()
+    index = _Candidates(copies, variants, settings)
+    order = sorted(copies)
+    total = len(order)
+    for done, uid in enumerate(order, 1):
+        if progress is not None and (done % PROGRESS_EVERY == 0 or done == total):
+            progress(done, total)
+        copy = copies[uid]
+        if copy.has_ids:
             continue
-        near: Set[str] = set()
-        for norm, _ in variants[uid]:
-            for token in _sim_tokens(norm):
-                near |= index.get(token, set())
-        for other in near:
-            if other != uid and keys[other] != keys[uid]:
-                pairs.add((min(uid, other), max(uid, other)))
-    return sorted(pairs)
+        for other in sorted(index.near(copy, variants[uid])):
+            if other == uid or keys[other] == keys[uid]:
+                continue
+            if not copies[other].has_ids and other < uid:
+                continue    # already seen from the other side
+            yield (min(uid, other), max(uid, other))
 
 
 def _possible_group(a: _Copy, b: _Copy, settings: Settings) -> DuplicateGroup:
@@ -990,11 +1064,12 @@ def _possible_group(a: _Copy, b: _Copy, settings: Settings) -> DuplicateGroup:
 
 
 def _possible_groups(copies: Dict[str, _Copy], keys: Dict[str, str],
-                     removed: Set[str], settings: Settings) -> List[DuplicateGroup]:
+                     removed: Set[str], settings: Settings,
+                     progress: ProgressFn = None) -> List[DuplicateGroup]:
     """One "possible" card per pair of strong groups that look like the same movie."""
     variants = {uid: _name_variants(c) for uid, c in copies.items()}
     best: Dict[Tuple[str, str], tuple] = {}
-    for ua, ub in _candidate_pairs(copies, keys, variants):
+    for ua, ub in _candidate_pairs(copies, keys, variants, settings, progress):
         a, b = copies[ua], copies[ub]
         if a.has_ids and b.has_ids:
             continue  # different ids = different movies
@@ -1095,11 +1170,13 @@ def _quality_flags(copies: Dict[str, _Copy], keys: Dict[str, str],
 # ---------------------------------------------------------------------------
 
 def decide(units: List[MovieUnit], identities: Dict[str, Identity],
-           settings: Optional[Settings] = None
+           settings: Optional[Settings] = None, progress: ProgressFn = None
            ) -> Tuple[List[DuplicateGroup], List[QualityFlag]]:
     """Duplicate groups (sure ones first, then possible ones) and quality flags.
 
-    Output is sorted and does not depend on the order of `units`.
+    Output is sorted and does not depend on the order of `units`. `progress`,
+    when given, is called as progress(done, total) while possible duplicates are
+    searched (the slow part of a big library).
     """
     settings = settings or Settings()
     copies = _build_copies(units, identities)
@@ -1112,6 +1189,6 @@ def decide(units: List[MovieUnit], identities: Dict[str, Identity],
             group_keys = {uid: k for uid, k in keys.items() if uid not in tv}
     groups = _duplicate_groups(group_copies, group_keys, settings)
     removed = {m.unit_id for g in groups for m in g.members if m.action == "remove"}
-    possibles = _possible_groups(group_copies, group_keys, removed, settings)
+    possibles = _possible_groups(group_copies, group_keys, removed, settings, progress)
     flags = _quality_flags(copies, keys, settings)
     return sorted(groups, key=lambda g: g.group_id) + possibles, flags
