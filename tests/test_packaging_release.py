@@ -58,6 +58,8 @@ class _TempDirCase(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp(prefix="mf-packaging-test-")).resolve()
         self.bin = self.tmp / "bin"
         self.bin.mkdir()
+        # Safety net: no test may ever start a real Swift build (tests that need swift replace this).
+        _write_exe(self.bin / "swift", 'echo "swift must not run in these tests" >&2\nexit 1\n')
 
     def tearDown(self):
         for dirpath, dirnames, _ in os.walk(self.tmp):
