@@ -51,6 +51,15 @@ All notable changes to Media Fixer (formerly Plex Fixer) are listed here.
 - Accessibility: every checkbox has a spoken name, cards and recent libraries work from the keyboard,
   and the first-run screens use plain English.
 - Faster scans of very large libraries.
+- **Jellyfin, Emby and Kodi: one folder per movie (one-time move).** Every edition and version of a
+  movie now shares one folder with no quality tag, and each file keeps its own
+  (`Blade Runner (1982)/Blade Runner (1982) - Final Cut [4K].mkv`). A library that 2.0.2 already
+  tidied for these servers had one folder per edition (`Blade Runner (1982) [4K]`), so the first
+  tidy-up after updating moves those files into the shared folder once. The run after that plans
+  nothing. Plex and Infuse libraries are not affected.
+- Kodi and plain tidy names keep an IMDb/TMDB tag that is already in a folder name, in the syntax it
+  was written in (`{imdb-tt...}` or `[imdbid-tt...]`), so Write Info Files still knows the movie's id
+  after a tidy-up. They still never add one.
 
 ### Fixed
 
@@ -68,8 +77,11 @@ All notable changes to Media Fixer (formerly Plex Fixer) are listed here.
 - Names with ':' or '\\' (Finder's "Face/Off") can be moved, tidied and undone.
 - TV undo works after the drive was mounted under a new name.
 - Stable names on re-runs: initialisms like S.W.A.T., decomposed accents, lowercase downloads,
-  case-only renames, Jellyfin editions, `.default` subtitles and `.DS_Store` files no longer cause
-  churn in an already tidy library.
+  case-only renames, `.default` subtitles and `.DS_Store` files no longer cause churn in an already
+  tidy library.
+- Jellyfin and Emby: a folder shared by several editions keeps its `[imdbid-...]` / `[tmdbid-...]`
+  tag on the next run instead of being renamed again (after the one-time move described under
+  Changed).
 
 ## Unreleased
 
