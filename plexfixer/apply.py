@@ -1527,8 +1527,8 @@ def _later_runs_hint(journal: Journal) -> str:
     movie folder that are still in the holding folder and not undone (any kind)."""
     generic = "undo the later runs (tidy-up / clean-up) first"
     try:
-        from .cli import _RUN_LABELS, collect_runs
-        mine = _run_order(journal)
+        from .cli import _RUN_LABELS, _stamp_of, collect_runs
+        mine = (_run_order(journal)[0] or _stamp_of(journal.run_dir))[:19]
         holding = os.path.dirname(journal.run_dir)
         own = _fold(journal.run_dir)
         later = []
@@ -1536,7 +1536,7 @@ def _later_runs_hint(journal: Journal) -> str:
             if _fold(run["run_dir"]) == own or run.get("undone"):
                 continue
             when = str(run.get("created_at") or "")[:19]
-            if mine[0] and when and when < mine[0][:19]:
+            if mine and when and when < mine:
                 continue                      # an older run
             later.append("the {} \"{}\"".format(_RUN_LABELS.get(run["kind"], run["kind"]),
                                                  run["name"]))
@@ -1648,6 +1648,7 @@ def undo_run(path: str, yes: bool = False, library: Optional[str] = None,
     move_rels = {rec["rel"].casefold() for rec in journal.moves if rec.get("action") != "copy"}
     state: Dict[str, str] = {}                # this run's items: back / todo / stuck / gone
     held: Dict[str, str] = {}                 # where a "todo" item is in the run folder
+    hint: Optional[str] = None                # "undo the later runs first ..." (read once)
 
     def owner_of(rec: Dict[str, Any]) -> Optional[str]:
         """The removed copy (an item of this run) the subtitle copy belongs to."""
@@ -1738,8 +1739,10 @@ def undo_run(path: str, yes: bool = False, library: Optional[str] = None,
             problems.append((rec["rel"], "something with that name is back in the movie folder"))
             state[rel] = "stuck"
         elif not os.path.isdir(os.path.dirname(src)):
+            if hint is None:                  # read the other runs once, and only when needed
+                hint = _later_runs_hint(journal)
             problems.append((rec["rel"], "its folder is no longer in the movie folder ({}, or "
-                                         "put that folder back)".format(_later_runs_hint(journal))))
+                                         "put that folder back)".format(hint)))
             state[rel] = "stuck"
         else:
             todo.append((src, dst, rec))

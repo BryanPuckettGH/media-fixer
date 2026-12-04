@@ -200,8 +200,19 @@ class EmptyRunTests(unittest.TestCase):
         write_journal(self.run_dir("2026-11-08_09-00-00 tv"), cli.TV_JOURNAL_NAME,
                       [dict(header, created_at="2026-11-08T09:00:00"),
                        {"type": "intent", "i": 1, "op": "to_holding", "size": 7}])
-        for run in cli.collect_runs(self.holding, self.lib):
+        tidy = self.run_dir("2026-11-09_09-00-00 tidy")
+        write_journal(tidy, "plex-fixer-tidy-undo.jsonl",
+                      [dict(header, kind="tidy", created_at="2026-11-09T09:00:00"),
+                       # only the first step of a capitals rename was written (cut off)
+                       {"type": "intent", "i": 1, "action": "dirmove", "case_step": 1,
+                        "unit": "u1", "rel": "heat (1995)", "dst": "heat (1995).pf-tmp",
+                        "size": 0},
+                       {"type": "done", "i": 1}])
+        runs = cli.collect_runs(self.holding, self.lib)
+        self.assertEqual(sorted(r["kind"] for r in runs), ["cleanup", "intake", "tidy", "tv"])
+        for run in runs:
             with self.subTest(kind=run["kind"]):
+                self.assertNotIn("problem", run)
                 self.assertFalse(run["undone"])
                 self.assertFalse(run["nothing_to_undo"])
 

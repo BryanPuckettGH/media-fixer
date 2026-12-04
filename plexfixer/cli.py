@@ -1380,6 +1380,7 @@ def _undo_other_kind(kind: str, args: argparse.Namespace, json_mode: bool,
 _STAMP_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})_(\d{2})-(\d{2})-(\d{2})")
 _RUN_COPY_RE = re.compile(r" \((\d+)\)$")
 _FOLDER_ACTIONS = ("mkdir", "rmdir", "rmdir_if_empty")
+_TIDY_FOLDER_ACTIONS = ("mkdir", "rmdir", "make_folder", "remove_folder_if_empty")
 
 
 def _folder_name_key(path: str) -> str:
@@ -1445,12 +1446,18 @@ def _tidy_run(run_dir: str, journal_path: str) -> Dict[str, Any]:
     relevant = {i for i, e in journal.entries.items()
                 if counts(e) and i not in journal.abandoned}
     put_back = len(relevant & journal.undone)
+    # a first step (move_tmp, or a capitals rename's first dirmove) the run was cut off
+    # after still needs undo to look at the drive
+    outstanding = [i for i, e in journal.entries.items()
+                   if i not in journal.abandoned and i not in journal.undone
+                   and e.get("action") not in _TIDY_FOLDER_ACTIONS]
+    empty = not relevant and not outstanding
     return {"created_at": journal.header.get("created_at") or "",
             "library": journal.header.get("library") or "",
             "plan": journal.header.get("plan") or "",
             "items": len(renamed) + len(parked), "bytes": sum(_int(e.get("size")) for e in parked),
-            "undone": not relevant or put_back == len(relevant), "undone_items": put_back,
-            "nothing_to_undo": not relevant,
+            "undone": empty or (bool(relevant) and put_back == len(relevant)),
+            "undone_items": put_back, "nothing_to_undo": empty,
             "movies": len({e.get("unit") for e in renamed}), "renamed": len(renamed),
             "parked": len(parked)}
 
