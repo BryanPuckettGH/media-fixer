@@ -12,6 +12,8 @@ struct ActionBadge: View {
         Text(label)
             .font(.caption2.weight(.heavy))
             .tracking(0.6)
+            .lineLimit(1)
+            .fixedSize()
             .padding(.horizontal, 7)
             .padding(.vertical, 3)
             .foregroundStyle(.white)

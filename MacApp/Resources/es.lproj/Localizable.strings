@@ -13,7 +13,7 @@
 "TVmaze" = "TVmaze";
 "Free movie information from IMDb suggestions, Cinemeta and Wikidata." = "Información gratuita de películas de las sugerencias de IMDb, Cinemeta y Wikidata.";
 "Picture quality checked with ffprobe from the FFmpeg project." = "La calidad de imagen se revisa con ffprobe, del proyecto FFmpeg.";
-"Plex, Jellyfin, Emby, Kodi and Infuse are trademarks of their owners. Media Fixer is not affiliated with them." = "Plex, Jellyfin, Emby, Kodi e Infuse son marcas de sus dueños. Media Fixer no tiene relación con ellos.";
+"Plex, Jellyfin, Emby, Kodi and Infuse are trademarks of their owners. Media Fixer is not affiliated with them." = "Plex, Jellyfin, Emby, Kodi e Infuse son marcas de sus dueños. Media Fixer no tiene relación con ellas.";
 /* MediaFixer/AppModel.swift */
 "Media Fixer is busy. Wait for it to finish, or press Stop." = "Media Fixer está ocupado. Espera a que termine o presiona Detener.";
 "Close Add New Downloads first." = "Primero cierra Agregar descargas nuevas.";
@@ -75,7 +75,7 @@
 "Media Fixer scans the library again before renaming, and that scan did not finish." = "Media Fixer vuelve a escanear la biblioteca antes de renombrar, y ese escaneo no terminó.";
 "Nothing was renamed." = "No se renombró nada.";
 "The final check scan did not finish." = "El escaneo de revisión final no terminó.";
-"Rename & organize finished" = "Renombrar y organizar terminó";
+"Rename & organize finished" = "Se terminó de renombrar y organizar";
 "Clean up duplicates, junk and samples" = "Limpiar duplicados, basura y muestras";
 "Scan again" = "Escanear de nuevo";
 "Fixing everything" = "Arreglando todo";
@@ -107,7 +107,7 @@
 "%@ items were left where they were." = "%@ elementos se quedaron donde estaban.";
 "1 item was left alone because they changed since the scan." = "1 elemento no se tocó porque cambió desde el escaneo.";
 "%@ items were left alone because they changed since the scan." = "%@ elementos no se tocaron porque cambiaron desde el escaneo.";
-"1 movie kept their names because Media Fixer was not sure." = "1 película conservó sus nombres porque Media Fixer no estaba seguro.";
+"1 movie kept their names because Media Fixer was not sure." = "1 película conservó su nombre porque Media Fixer no estaba seguro.";
 "%@ movies kept their names because Media Fixer was not sure." = "%@ películas conservaron sus nombres porque Media Fixer no estaba seguro.";
 "The engine stopped with code %@." = "El motor se detuvo con el código %@.";
 "This report has no web page." = "Este informe no tiene página web.";
@@ -117,11 +117,11 @@
 "Checking History first…" = "Revisando primero el historial…";
 "That item is not inside the library folder, so it was left alone." = "Ese elemento no está dentro de la carpeta de la biblioteca, así que no se tocó.";
 "The library changed. Nothing was moved to the Trash." = "La biblioteca cambió. No se movió nada al basurero.";
-"Moved %@ to the Trash; 1 changed since the scan and was left alone. Scan again first." = "Se movió %@ al basurero; 1 cambió desde el escaneo y no se tocó. Primero escanea de nuevo.";
-"Moved %@ to the Trash; %@ changed since the scan and were left alone. Scan again first." = "Se movió %@ al basurero; %@ cambiaron desde el escaneo y no se tocaron. Primero escanea de nuevo.";
+"Moved %@ to the Trash; 1 changed since the scan and was left alone. Scan again first." = "Movidos al basurero: %@. 1 cambió desde el escaneo y no se tocó. Primero escanea de nuevo.";
+"Moved %@ to the Trash; %@ changed since the scan and were left alone. Scan again first." = "Movidos al basurero: %@. %@ cambiaron desde el escaneo y no se tocaron. Primero escanea de nuevo.";
 "Moved 1 item to the Trash. Scan again to refresh the lists." = "Se movió 1 elemento al basurero. Escanea de nuevo para actualizar las listas.";
 "Moved %@ items to the Trash. Scan again to refresh the lists." = "Se movieron %@ elementos al basurero. Escanea de nuevo para actualizar las listas.";
-"Moved %@ to the Trash; %@ could not be moved." = "Se movió %@ al basurero; %@ no se pudieron mover.";
+"Moved %@ to the Trash; %@ could not be moved." = "Movidos al basurero: %@. %@ no se pudieron mover.";
 "History could not be read, so nothing was moved to the Trash. Open History & Undo to see why." = "No se pudo leer el historial, así que no se movió nada al basurero. Abre Historial y deshacer para ver por qué.";
 "The holding folder is not there (yet)." = "La carpeta de espera no existe (todavía).";
 /* MediaFixer/AppTypes.swift */
@@ -211,7 +211,7 @@
 "Poster for %@" = "Póster de %@";
 /* MediaFixer/ContentView.swift */
 "Opening the report…" = "Abriendo el informe…";
-"OK" = "OK";
+"OK" = "Aceptar";
 "Show Details" = "Mostrar detalles";
 /* MediaFixer/DuplicatesView.swift */
 "No duplicate movies" = "No hay películas duplicadas";
@@ -283,7 +283,7 @@
 "Checking each video file" = "Revisando cada archivo de video";
 "Working out which movie is which" = "Averiguando qué película es cuál";
 "Looking things up online" = "Buscando información en línea";
-"Planning the tidy-up" = "Planeando el orden";
+"Planning the tidy-up" = "Planeando cómo ordenar";
 "Writing the report" = "Escribiendo el informe";
 "Moving files to the holding folder" = "Moviendo archivos a la carpeta de espera";
 "Renaming and organizing" = "Renombrando y organizando";
@@ -326,8 +326,8 @@
 "Fix Everything" = "Arreglar todo";
 "Download Artwork" = "Descargar carátulas";
 "Media Fixer checks the library before and after." = "Media Fixer revisa la biblioteca antes y después.";
-"Rename 1 episode file to clean TV naming (%@)" = "Renombrar 1 archivo de episodio con nombres de TV ordenados (%@)";
-"Rename %@ episode files to clean TV naming (%@)" = "Renombrar %@ archivos de episodios con nombres de TV ordenados (%@)";
+"Rename 1 episode file to clean TV naming (%@)" = "Renombrar 1 archivo de episodio con nombres de TV limpios (%@)";
+"Rename %@ episode files to clean TV naming (%@)" = "Renombrar %@ archivos de episodios con nombres de TV limpios (%@)";
 "Move 1 duplicate and junk item (%@) to the holding folder" = "Mover 1 elemento duplicado o basura (%@) a la carpeta de espera";
 "Move %@ duplicate and junk items (%@) to the holding folder" = "Mover %@ elementos duplicados y basura (%@) a la carpeta de espera";
 "Move 1 duplicate copy (%@)" = "Mover 1 copia duplicada (%@)";
@@ -367,9 +367,9 @@
 "Later" = "Más tarde";
 "Scan Again Now" = "Escanear de nuevo ahora";
 "Done" = "Listo";
-"Undo this %@?" = "¿Deshacer esto: %@?";
-"Media Fixer puts back everything this run moved or renamed on %@. Running undo twice is harmless." = "Media Fixer devuelve todo lo que esta vez se movió o renombró el %@. Deshacer dos veces no causa ningún problema.";
-"Media Fixer puts back everything this run moved or renamed. Running undo twice is harmless." = "Media Fixer devuelve todo lo que esta vez se movió o renombró. Deshacer dos veces no causa ningún problema.";
+"Undo this %@?" = "¿Deshacer este cambio (%@)?";
+"Media Fixer puts back everything this run moved or renamed on %@. Running undo twice is harmless." = "Media Fixer devuelve todo lo que este cambio movió o renombró el %@. Deshacer dos veces no causa ningún problema.";
+"Media Fixer puts back everything this run moved or renamed. Running undo twice is harmless." = "Media Fixer devuelve todo lo que este cambio movió o renombró. Deshacer dos veces no causa ningún problema.";
 "1 newer change was made after this one. Undo the newest first." = "Se hizo 1 cambio más nuevo después de este. Primero deshaz el más nuevo.";
 "%@ newer changes were made after this one. Undo the newest first." = "Se hicieron %@ cambios más nuevos después de este. Primero deshaz el más nuevo.";
 "Undo" = "Deshacer";
@@ -426,7 +426,7 @@
 "Looking for past changes…" = "Buscando cambios anteriores…";
 "History is not available" = "El historial no está disponible";
 "No changes yet" = "Todavía no hay cambios";
-"When you clean up or rename, each run shows up here with an Undo button." = "Cuando limpies o renombres, cada vez aparecerá aquí con un botón Deshacer.";
+"When you clean up or rename, each run shows up here with an Undo button." = "Cuando limpies o renombres, cada cambio aparecerá aquí con un botón Deshacer.";
 "undone" = "deshecho";
 "newest" = "más nuevo";
 "Show this fix's folder in the holding folder, or move it to the Trash" = "Mostrar la carpeta de este arreglo dentro de la carpeta de espera, o moverla al basurero";
@@ -445,6 +445,24 @@
 "just now" = "hace un momento";
 /* PlexFixerKit/InsightsModels.swift */
 "Unknown" = "Desconocido";
+"Unknown year" = "Sin año";
+"Other" = "Otro";
+"Mono (1.0)" = "Mono (1.0)";
+"Stereo (2.0)" = "Estéreo (2.0)";
+"5.1 surround" = "Envolvente 5.1";
+"7.1 surround" = "Envolvente 7.1";
+"Poster" = "Póster";
+"Background" = "Fondo";
+"Logo" = "Logo";
+"Clear art" = "Arte transparente";
+"Banner" = "Banner";
+"Disc" = "Disco";
+"Landscape" = "Horizontal";
+"Can't be read" = "No se puede leer";
+"No picture" = "Sin imagen";
+"Very low quality" = "Calidad muy baja";
+"Suspiciously small" = "Sospechosamente pequeño";
+"Looks like a sample clip" = "Parece una muestra";
 /* PlexFixerKit/IntakeModels.swift */
 "This is not an \"Add New Downloads\" plan: %@" = "Esto no es un plan de \"Agregar descargas nuevas\": %@";
 /* MediaFixer/IntakeSheet.swift */
@@ -520,7 +538,7 @@
 /* PlexFixerKit/LibraryIndex.swift */
 "%@ (from the name)" = "%@ (según el nombre)";
 "An empty folder that is removed when it is empty." = "Una carpeta vacía que se quita cuando queda vacía.";
-"Part of the tidy-up." = "Parte del orden.";
+"Part of the tidy-up." = "Parte de la organización.";
 "Needs a look: never moved automatically." = "Necesita revisión: nunca se mueve automáticamente.";
 "Not part of the automatic clean-up." = "No es parte de la limpieza automática.";
 "Hidden system file: left alone, your Mac makes it again anyway." = "Archivo oculto del sistema: no se toca, tu Mac lo vuelve a crear de todos modos.";
@@ -532,7 +550,7 @@
 "Folders with no movie" = "Carpetas sin película";
 "Folders that only hold a sample, subtitles, pictures or an info file from a copy that is gone." = "Carpetas que solo tienen una muestra, subtítulos, imágenes o un archivo de información de una copia que ya no está.";
 "Other clean-up" = "Otra limpieza";
-"Other things the plan would tidy away." = "Otras cosas que el plan quitaría para ordenar.";
+"Other things the plan would tidy away." = "Otras cosas que el plan quitaría para dejar todo ordenado.";
 "Low quality files" = "Archivos de baja calidad";
 "Files the plan would move because of their quality." = "Archivos que el plan movería por su calidad.";
 "not checked" = "sin revisar";
@@ -551,11 +569,11 @@
 "You approved this removal by hand (fixes.json)." = "Aprobaste esta eliminación a mano (fixes.json).";
 "Matched by name only, not by an info file." = "Identificada solo por el nombre, no por un archivo de información.";
 "The copies may be different editions." = "Las copias pueden ser ediciones distintas.";
+"Not Probed" = "Sin revisar con ffprobe; la calidad sale del nombre";
 "Very low resolution" = "Resolución muy baja";
 "Can't be played" = "No se puede reproducir";
 "No picture in the file" = "El archivo no tiene imagen";
 "Very small file" = "Archivo muy pequeño";
-"Looks like a sample clip" = "Parece una muestra";
 "The file is damaged or incomplete. Try playing it; if it won't play, find another copy." = "El archivo está dañado o incompleto. Intenta reproducirlo; si no se reproduce, busca otra copia.";
 "fan art" = "fondo";
 "clear art" = "arte transparente";
@@ -591,7 +609,7 @@
 "Nothing stands out." = "Nada llama la atención.";
 "Biggest files" = "Archivos más grandes";
 "The %@ largest movie files" = "Los %@ archivos de películas más grandes";
-"Space hogs (could be re-encoded or replaced)" = "Comen espacio (se podrían recodificar o reemplazar)";
+"Space hogs (could be re-encoded or replaced)" = "Ocupan mucho espacio (se podrían recodificar o reemplazar)";
 "No file is much bigger than others of the same quality." = "Ningún archivo es mucho más grande que otros de la misma calidad.";
 "These use at least twice the usual space for their quality. Together about %@ more than a typical copy would." = "Estos usan al menos el doble del espacio normal para su calidad. Juntos, unos %@ más de lo que usaría una copia típica.";
 "Worth upgrading" = "Vale la pena mejorarlas";
@@ -605,7 +623,7 @@
 "No years are known." = "No se conoce ningún año.";
 "Decade" = "Década";
 /* MediaFixer/LibraryToolsStore.swift */
-"Stats are only made for movie libraries." = "Las estadísticas solo se hacen para bibliotecas de películas.";
+"Stats are only made for movie libraries." = "Las estadísticas solo están disponibles para bibliotecas de películas.";
 "Working out your library stats" = "Calculando las estadísticas de tu biblioteca";
 "The library stats could not be worked out." = "No se pudieron calcular las estadísticas de la biblioteca.";
 "Checking is switched off in this test mode." = "La revisión está desactivada en este modo de prueba.";
@@ -702,21 +720,21 @@
 "You have every episode that has aired." = "Tienes todos los episodios que ya salieron al aire.";
 "No show could be checked." = "No se pudo revisar ninguna serie.";
 "Missing episodes" = "Episodios que faltan";
-"Not aired yet" = "Todavía no salen al aire";
+"Not aired yet" = "Por estrenar";
 "Possible misnumbering" = "Posible numeración equivocada";
 "TVmaze does not know these season or episode numbers. The file may be numbered differently from TVmaze's list." = "TVmaze no conoce estos números de temporada o de episodio. Puede que el archivo esté numerado distinto a la lista de TVmaze.";
-"Not sure" = "No es seguro";
+"Not sure" = "Sin confirmar";
 "No missing episodes" = "No falta ningún episodio";
 "1 missing episode" = "Falta 1 episodio";
-"%@ missing episodes" = "%@ episodios que faltan";
+"%@ missing episodes" = "Faltan %@ episodios";
 "%lld/%lld" = "%lld/%lld";
 "Copy List" = "Copiar lista";
 "%@ of %@ shows checked" = "%@ de %@ series revisadas";
-"%@ with gaps" = "%@ con huecos";
+"%@ with gaps" = "%@ incompletas";
 "aired by %@" = "emitidos hasta el %@";
 "specials counted" = "con especiales";
-"none of %@ aired episodes" = "ninguno de %@ episodios que ya salieron";
-"%@ of %@ missing" = "%@ de %@ faltan";
+"none of %@ aired episodes" = "ninguno de los %@ episodios que ya salieron";
+"%@ of %@ missing" = "faltan %@ de %@";
 "On TVmaze: %@" = "En TVmaze: %@";
 "Untitled" = "Sin título";
 /* MediaFixer/NfoCommands.swift */
@@ -733,7 +751,7 @@
 /* MediaFixer/OverviewView.swift */
 "Duplicate movies" = "Películas duplicadas";
 "No movie is there twice" = "Ninguna película está dos veces";
-"%@ safe to remove, %@ need a look" = "%@ se pueden quitar sin problema, %@ necesitan revisión";
+"%@ safe to remove, %@ need a look" = "%@ para quitar, %@ por revisar";
 "Low quality" = "Baja calidad";
 "Very low resolution or can't be played" = "Resolución muy baja o no se pueden reproducir";
 "Junk & samples" = "Basura y muestras";
@@ -745,11 +763,11 @@
 "Series grouped in one folder, like Harry Potter" = "Sagas agrupadas en una carpeta, como Harry Potter";
 "Movies without a full set of pictures" = "Películas sin el juego completo de imágenes";
 "Movies that could not be identified for sure" = "Películas que no se pudieron identificar con seguridad";
-"Space hogs" = "Comen espacio";
+"Space hogs" = "Ocupan mucho espacio";
 "No file is much bigger than others of its quality" = "Ningún archivo es mucho más grande que otros de su calidad";
 "About %@ more than usual: could be re-encoded or replaced" = "Unos %@ más de lo normal: se podrían recodificar o reemplazar";
 "All Library Stats" = "Todas las estadísticas";
-"up to %@ after you check %@" = "hasta %@ después de que revises %@";
+"up to %@ after you check %@" = "hasta %@ si revisas %@";
 "%@ now · %@" = "%@ ahora · %@";
 "Nothing in one click · %@" = "Nada con un clic · %@";
 "%@ of duplicate copies" = "%@ de copias duplicadas";
@@ -776,7 +794,7 @@
 "Collapse All" = "Contraer todo";
 "Select" = "Seleccionar";
 "Only renames and organizes. Nothing is moved to the holding folder." = "Solo renombra y organiza. No se mueve nada a la carpeta de espera.";
-"Good to know" = "Bueno saber";
+"Good to know" = "Ten en cuenta";
 "• Collection folders (Harry Potter/…) keep Finder tidy; your media server builds its own collections." = "• Las carpetas de colección (Harry Potter/…) mantienen ordenado el Finder; tu servidor multimedia arma sus propias colecciones.";
 "• Adding an {edition-…} tag makes your media server treat that movie as a new item, so its watched status may reset." = "• Si agregas una etiqueta {edition-…}, tu servidor multimedia trata esa película como un elemento nuevo, así que puede perder la marca de vista.";
 "• Your media server sees renamed movies as removed and added again; it matches them again by name and year. Posters you picked by hand may need picking again." = "• Tu servidor multimedia ve las películas renombradas como quitadas y agregadas de nuevo; las vuelve a identificar por nombre y año. Puede que tengas que volver a elegir los pósteres que elegiste a mano.";
@@ -817,7 +835,7 @@
 "Rename & organize" = "Renombrar y organizar";
 "TV shows clean-up" = "Limpieza de series";
 "Artwork download" = "Descarga de carátulas";
-"Moved TV shows out" = "Series sacadas de películas";
+"Moved TV shows out" = "Series movidas a la carpeta de TV";
 "Added new downloads" = "Descargas nuevas agregadas";
 "Wrote info files" = "Archivos de información escritos";
 "Renamed 1 movie" = "Se renombró 1 película";
@@ -826,8 +844,8 @@
 "%@, moved %@ items to the holding folder" = "%@, se movieron %@ elementos a la carpeta de espera";
 "Moved 1 item to the holding folder" = "Se movió 1 elemento a la carpeta de espera";
 "Moved %@ items to the holding folder" = "Se movieron %@ elementos a la carpeta de espera";
-"Moved 1 TV show out" = "Se sacó 1 serie";
-"Moved %@ TV shows out" = "Se sacaron %@ series";
+"Moved 1 TV show out" = "Se movió 1 serie a la carpeta de TV";
+"Moved %@ TV shows out" = "Se movieron %@ series a la carpeta de TV";
 "Added 1 new movie" = "Se agregó 1 película nueva";
 "Added %@ new movies" = "Se agregaron %@ películas nuevas";
 "Wrote 1 info file" = "Se escribió 1 archivo de información";
@@ -849,11 +867,11 @@
 "%@ items" = "%@ elementos";
 "1 item could not be put back" = "1 elemento no se pudo devolver";
 "%@ items could not be put back" = "%@ elementos no se pudieron devolver";
-"Put back %@, but %@." = "Devuelto a su lugar: %@. Pero %@.";
+"Put back %@, but %@." = "Se devolvió a su lugar: %@. Pero %@.";
 "Nothing was put back: %@." = "No se devolvió nada: %@.";
-"Put back %@ before it was stopped." = "Devuelto a su lugar antes de detenerse: %@.";
-"Put back %@. Everything from that run is back in place." = "Devuelto a su lugar: %@. Todo lo de esa vez está de nuevo en su sitio.";
-"Nothing needed to be put back. Everything from that run was already in place." = "No había nada que devolver. Todo lo de esa vez ya estaba en su sitio.";
+"Put back %@ before it was stopped." = "Se devolvió a su lugar antes de detenerse: %@.";
+"Put back %@. Everything from that run is back in place." = "Se devolvió a su lugar: %@. Todo lo de ese cambio está otra vez en su sitio.";
+"Nothing needed to be put back. Everything from that run was already in place." = "No había nada que devolver. Todo lo de ese cambio ya estaba en su sitio.";
 "The undo finished, but Media Fixer could not tell what was put back. Check the folder before deleting anything." = "Se terminó de deshacer, pero Media Fixer no pudo saber qué se devolvió. Revisa la carpeta antes de borrar algo.";
 /* MediaFixer/SettingsView.swift */
 "General" = "General";
@@ -901,7 +919,7 @@
 "Check every video file with ffprobe" = "Revisar cada archivo de video con ffprobe";
 "Recommended. Without it, picture quality is guessed from the file names, which often lie." = "Recomendado. Sin esto, la calidad de imagen se adivina por los nombres de archivo, que muchas veces mienten.";
 "ffprobe" = "ffprobe";
-"Media Fixer could not find ffprobe, the program that reads a video's real picture quality. Click Choose… and pick it, or turn checking off." = "Media Fixer no encontró ffprobe, el programa que lee la calidad de imagen real de un video. Haz clic en Elegir… y búscalo, o desactiva la revisión.";
+"Media Fixer could not find ffprobe, the program that reads a video's real picture quality. Click Choose… and pick it, or turn checking off." = "Media Fixer no encontró ffprobe, el programa que lee la calidad de imagen real de un video. Haz clic en Elegir… y selecciónalo, o desactiva la revisión.";
 "Check 1 file at the same time" = "Revisar 1 archivo a la vez";
 "Check %lld files at the same time" = "Revisar %lld archivos a la vez";
 "Lower it if your network drive struggles. Normally 8." = "Bájalo si tu disco de red no da abasto. Normalmente 8.";
@@ -946,7 +964,7 @@
 "In Terminal: brew install ffmpeg   (needs Homebrew from brew.sh)" = "En Terminal: brew install ffmpeg   (necesita Homebrew de brew.sh)";
 "You can turn checking back on in Settings › Checking Files after installing ffmpeg." = "Puedes volver a activar la revisión en Configuración › Revisión de archivos después de instalar ffmpeg.";
 "Pick your library" = "Elige tu biblioteca";
-"Then drop your Movies or TV Shows folder on the window, or press Choose Folder." = "Luego arrastra tu carpeta de películas o de series a la ventana, o presiona Elegir carpeta.";
+"Then drop your Movies or TV Shows folder on the window, or press Choose Folder." = "Después, arrastra tu carpeta de películas o de series a la ventana, o presiona Elegir carpeta.";
 "To do" = "Por hacer";
 "Optional, missing" = "Opcional, falta";
 "Missing" = "Falta";
@@ -1016,7 +1034,7 @@
 "May not be an episode" = "Puede que no sea un episodio";
 "Other items" = "Otros elementos";
 "The file name could be read more than one way. Approve a rename only when the new name is right." = "El nombre del archivo se puede leer de más de una forma. Aprueba un cambio de nombre solo si el nombre nuevo es correcto.";
-"These copies were not compared fully (for example not checked with ffprobe, or their lengths differ). Approve to move the extra copy to the holding folder." = "Estas copias no se compararon por completo (por ejemplo, no se revisaron con ffprobe o duran distinto). Apruébalo para mover la copia de más a la carpeta de espera.";
+"These copies were not compared fully (for example not checked with ffprobe, or their lengths differ). Approve to move the extra copy to the holding folder." = "Estas copias no se compararon por completo (por ejemplo, no se revisaron con ffprobe o duran distinto). Apruébalas para mover la copia de más a la carpeta de espera.";
 "These files may not be episodes. Approve only if the plan is right." = "Puede que estos archivos no sean episodios. Apruébalos solo si el plan es correcto.";
 "Approve to let Media Fixer do these too." = "Apruébalos para que Media Fixer también los haga.";
 /* MediaFixer/TVViews.swift */
@@ -1026,7 +1044,7 @@
 "Duplicate episodes" = "Episodios duplicados";
 "The same episode more than once" = "El mismo episodio más de una vez";
 "Space you can free" = "Espacio que puedes liberar";
-"%@ items to the holding folder" = "%@ elementos a la carpeta de espera";
+"%@ items to the holding folder" = "A la carpeta de espera: %@";
 "Not episodes" = "No son episodios";
 "Junk and files that are not episodes" = "Basura y archivos que no son episodios";
 "Need a look" = "Necesitan revisión";
@@ -1035,7 +1053,7 @@
 "No episode needs a new name." = "Ningún episodio necesita un nombre nuevo.";
 "No show matches “%@”." = "Ninguna serie coincide con “%@”.";
 "%lld episodes" = "%lld episodios";
-"%@ of %@ episodes get new names" = "%@ de %@ episodios reciben nombres nuevos";
+"%@ of %@ episodes get new names" = "Nombres nuevos: %@ de %@ episodios";
 "Checked: this episode gets its new name. Uncheck it to leave it as it is." = "Marcado: este episodio recibe su nombre nuevo. Desmárcalo para dejarlo como está.";
 "Needs a look: never changed automatically. Check it to approve it." = "Necesita revisión: nunca se cambia automáticamente. Márcalo para aprobarlo.";
 "Needs a look: never changed automatically. Check it to approve it (%@)." = "Necesita revisión: nunca se cambia automáticamente. Márcalo para aprobarlo (%@).";

@@ -612,6 +612,7 @@ public final class LibraryIndex: @unchecked Sendable {
         case "approved": return String(localized: "You approved this removal by hand (fixes.json).")
         case "name_only", "name_match": return String(localized: "Matched by name only, not by an info file.")
         case "different_editions": return String(localized: "The copies may be different editions.")
+        case "not_probed": return String(localized: "Not Probed")
         default: return flag.replacingOccurrences(of: "_", with: " ").capitalized
         }
     }

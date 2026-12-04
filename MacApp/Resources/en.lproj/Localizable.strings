@@ -445,6 +445,24 @@
 "just now" = "just now";
 /* PlexFixerKit/InsightsModels.swift */
 "Unknown" = "Unknown";
+"Unknown year" = "Unknown year";
+"Other" = "Other";
+"Mono (1.0)" = "Mono (1.0)";
+"Stereo (2.0)" = "Stereo (2.0)";
+"5.1 surround" = "5.1 surround";
+"7.1 surround" = "7.1 surround";
+"Poster" = "Poster";
+"Background" = "Background";
+"Logo" = "Logo";
+"Clear art" = "Clear art";
+"Banner" = "Banner";
+"Disc" = "Disc";
+"Landscape" = "Landscape";
+"Can't be read" = "Can't be read";
+"No picture" = "No picture";
+"Very low quality" = "Very low quality";
+"Suspiciously small" = "Suspiciously small";
+"Looks like a sample clip" = "Looks like a sample clip";
 /* PlexFixerKit/IntakeModels.swift */
 "This is not an \"Add New Downloads\" plan: %@" = "This is not an \"Add New Downloads\" plan: %@";
 /* MediaFixer/IntakeSheet.swift */
@@ -551,11 +569,11 @@
 "You approved this removal by hand (fixes.json)." = "You approved this removal by hand (fixes.json).";
 "Matched by name only, not by an info file." = "Matched by name only, not by an info file.";
 "The copies may be different editions." = "The copies may be different editions.";
+"Not Probed" = "Not Probed";
 "Very low resolution" = "Very low resolution";
 "Can't be played" = "Can't be played";
 "No picture in the file" = "No picture in the file";
 "Very small file" = "Very small file";
-"Looks like a sample clip" = "Looks like a sample clip";
 "The file is damaged or incomplete. Try playing it; if it won't play, find another copy." = "The file is damaged or incomplete. Try playing it; if it won't play, find another copy.";
 "fan art" = "fan art";
 "clear art" = "clear art";
