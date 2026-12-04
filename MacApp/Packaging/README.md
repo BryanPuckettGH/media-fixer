@@ -1,7 +1,7 @@
 # Packaging Media Fixer for Mac
 
 `MacApp/scripts/build-app.sh` turns the SwiftUI app in `MacApp/` and the Python engine in
-`plexfixer/` into **Media Fixer.app** (bundle id `com.southfloridamedia.mediafixer`, version 2.2.0),
+`plexfixer/` into **Media Fixer.app** (bundle id `com.southfloridamedia.mediafixer`, version 2.2.1),
 and optionally into a disk image to share.
 
 ## Build, install, share
@@ -67,7 +67,7 @@ Optional settings (environment variables):
    cask "media-fixer" do
      arch arm: "arm64", intel: "x86_64"
 
-     version "2.2.0"
+     version "2.2.1"
      sha256 arm:   "<sha256 of Media-Fixer-arm64.dmg>",
             intel: "<sha256 of Media-Fixer-x86_64.dmg>"
 

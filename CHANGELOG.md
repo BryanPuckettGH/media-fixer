@@ -2,6 +2,13 @@
 
 All notable changes to Media Fixer (formerly Plex Fixer) are listed here.
 
+## 2.2.1 — 2026-12-03
+
+### Fixed
+
+- English messages about a single item now read correctly (for example "1 item needs a look").
+- The build script works when folder settings end in a slash.
+
 ## 2.2.0 — 2026-12-03
 
 ### Added
