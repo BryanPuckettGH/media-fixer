@@ -40,8 +40,7 @@ for it. It needs macOS 14 (Sonoma) or later.
 
 3. WHAT IT NEEDS
 
-   Nothing else. Media Fixer runs on any Mac with macOS 14 (Sonoma) or
-   later, Apple silicon or Intel. Everything it needs is inside the app.
+   @CHIP_NOTE@
 
    - Optional: ffmpeg, for the deep check for damaged videos.
      Install Homebrew from https://brew.sh, then type this in Terminal:

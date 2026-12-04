@@ -11,9 +11,15 @@
 #                       dist/Media-Fixer-arm64.dmg   Apple silicon only (about half the size)
 #                       dist/Media-Fixer-x86_64.dmg  Intel only
 #                     The per-chip images are made when both chip types are built; a one-chip build
-#                     (PLEXFIXER_ARCHS=arm64) makes only Media-Fixer-arm64.dmg. Before the images
-#                     are made, a copy of each app this Mac can run is launched once (About window,
-#                     test data folder) and its signature checked again (the release check).
+#                     (PLEXFIXER_ARCHS=arm64) makes only Media-Fixer-arm64.dmg. Each image's Read Me
+#                     names the chip it runs on. With --dmg (or PLEXFIXER_RELEASE_CHECK=1) the build
+#                     stops when a chip type in PLEXFIXER_ARCHS fails to build, instead of quietly
+#                     building this Mac's chip only, and older dist/Media-Fixer*.dmg files are moved
+#                     aside (to $PLEXFIXER_SCRATCH/packaging/old-dmgs/) before the new ones are made.
+#                     Before the images are made, a copy of each app this Mac can run is launched once
+#                     (About window, test data folder) and its signature checked again (the release
+#                     check). The check fails when the app crashes, cannot be launched, or (when you
+#                     are logged in to the desktop) never draws its About window.
 #   --open            launch the app when done (the /Applications copy when --install is given)
 #   --personal-fixes  also bundle the project's fixes.json (your own corrections) as the app's
 #                     starting fixes. Off by default, so public builds never contain it; with
@@ -36,6 +42,9 @@
 #   PLEXFIXER_RUNTIME_BUDGET_MB  fail when the universal app's runtime (Python + ffprobe, uncompressed)
 #                           is bigger than this (default 240; a one-chip app gets 55% of it)
 #   PLEXFIXER_DMG_BUDGET_MB fail when a finished disk image is bigger than this (default 120)
+#   PLEXFIXER_RELEASE_CHECK_TIMEOUT  seconds the release-check launch may take (default 120)
+#   PLEXFIXER_RELEASE_CHECK_GUI      1/0: whether a desktop session exists (default: ask launchctl)
+#   PLEXFIXER_CRASH_REPORT_DIR       where macOS writes crash reports (default ~/Library/Logs/DiagnosticReports)
 #
 # Why a staging folder: a project in a cloud-synced folder gets file-provider
 # extended attributes that break code signing, so the app is assembled and signed in $PLEXFIXER_SCRATCH.
@@ -322,20 +331,82 @@ stop_release_copy() {
     return 0
 }
 
+# has_gui_session: true when this login has a desktop (Aqua) session, so the app can draw windows.
+has_gui_session() {
+    case "${PLEXFIXER_RELEASE_CHECK_GUI:-auto}" in
+        1) return 0 ;;
+        0) return 1 ;;
+    esac
+    [ "$(launchctl managername 2>/dev/null || true)" = "Aqua" ]
+}
+
+# find_crash_report MARKER: prints the first crash report of $PRODUCT that macOS wrote after the
+# file MARKER was made (ReportCrash names them MediaFixer-<date>.ips, older macOS *.crash).
+find_crash_report() {
+    local marker="$1" dir="${PLEXFIXER_CRASH_REPORT_DIR:-$HOME/Library/Logs/DiagnosticReports}" found
+    [ -d "$dir" ] || return 1
+    found="$(find "$dir" -maxdepth 1 -type f \( -name "$PRODUCT-*.ips" -o -name "${PRODUCT}_*.crash" -o -name "$PRODUCT-*.crash" \) \
+        -newer "$marker" 2>/dev/null | head -n 1)"
+    [ -n "$found" ] || return 1
+    printf '%s\n' "$found"
+}
+
 # release_check APP LABEL: launch a copy of APP once, the way a user would (through Launch Services,
 # with a test data folder so nothing of yours is read), let it open its About window and quit, then
 # verify the copy's signature again. Running the app must not change a single file inside it: a
 # __pycache__ written by the bundled python shows up as "file added" and breaks Gatekeeper.
+# The launch itself is judged separately: `open` must succeed, no crash report may appear, and in a
+# desktop session the About window snapshot must exist (an app that crashes on launch draws none).
 release_check() {
-    local app="$1" label="$2" dir="$WORK/release-check" out
+    local app="$1" label="$2" dir="$WORK/release-check" out rc=0 shot=0 crash="" waited=0
+    local limit="${PLEXFIXER_RELEASE_CHECK_TIMEOUT:-120}" crash_wait="${PLEXFIXER_CRASH_REPORT_WAIT:-15}"
     rm -rf "$dir"
     mkdir -p "$dir/home" "$dir/shots"
     RELEASE_COPY="$dir/$APP_NAME.app"
     bounded 600 ditto "$app" "$RELEASE_COPY" || die "Could not copy the $label app for the release check."
-    bounded 120 open -n -W --env PLEXFIXER_APP_SHOW=about --env "PLEXFIXER_APP_SNAPSHOT_DIR=$dir/shots" \
+    : >"$dir/launch-marker"
+    nap 1.1   # crash reports must be strictly newer than the marker, even on a one-second clock
+    bounded "$limit" open -n -W --env PLEXFIXER_APP_SHOW=about --env "PLEXFIXER_APP_SNAPSHOT_DIR=$dir/shots" \
         --env "PLEXFIXER_HOME=$dir/home" --env PLEXFIXER_NO_UPDATE_CHECK=1 "$RELEASE_COPY" >"$dir/open.log" 2>&1 \
-        || warn "The $label app did not quit on its own within 120 seconds during the release check; it was stopped."
+        || rc=$?
     stop_release_copy
+    if ls "$dir/shots"/*.png >/dev/null 2>&1; then shot=1; fi
+
+    # A crash report is written a few seconds after the crash: wait for one when the app quit
+    # without drawing anything.
+    crash="$(find_crash_report "$dir/launch-marker" || true)"
+    if [ -z "$crash" ] && [ "$shot" = 0 ] && [ "$rc" != 142 ]; then
+        while [ -z "$crash" ] && [ "$waited" -lt "$crash_wait" ]; do
+            nap 1
+            waited=$((waited + 1))
+            crash="$(find_crash_report "$dir/launch-marker" || true)"
+        done
+    fi
+    if [ -n "$crash" ]; then
+        sed -n '1,40p' "$crash" >&2 2>/dev/null || true
+        die "The $label app CRASHED during the release check. Crash report: $crash"
+    fi
+    case "$rc" in
+        0) ;;
+        142)
+            if [ "$shot" = 1 ]; then
+                warn "The $label app drew its About window but did not quit on its own within $limit seconds; it was stopped."
+            elif has_gui_session; then
+                die "The $label app did not draw its About window or quit within $limit seconds (it hung on launch); it was stopped. No crash report was found."
+            else
+                warn "The $label app did not quit on its own within $limit seconds and drew nothing (no desktop session?); it was stopped."
+            fi ;;
+        *)
+            sed 's/^/  open: /' "$dir/open.log" >&2 || true
+            die "macOS could not launch the $label app for the release check ('open' exited with status $rc, see above)." ;;
+    esac
+    if [ "$shot" = 0 ] && [ "$rc" = 0 ]; then
+        if has_gui_session; then
+            die "The $label app quit without drawing its About window during the release check. It most likely crashed on launch (no crash report turned up within $crash_wait seconds in ${PLEXFIXER_CRASH_REPORT_DIR:-~/Library/Logs/DiagnosticReports})."
+        fi
+        warn "The $label app did not draw its About window during the release check (no desktop session, so this was not treated as a failure)."
+    fi
+
     out="$(bounded 300 codesign --verify --deep --strict --verbose=2 "$RELEASE_COPY" 2>&1)" \
         || { printf '%s\n' "$out" >&2; die "After one launch the $label app's signature no longer verifies (see above)."; }
     case "$out" in
@@ -345,14 +416,105 @@ release_check() {
     if [ -n "$(find "$RELEASE_COPY" -name '__pycache__' -print -quit)" ]; then
         die "Launching the $label app once wrote a __pycache__ folder into it: $(find "$RELEASE_COPY" -name '__pycache__' -print -quit)"
     fi
-    if ! ls "$dir/shots"/*.png >/dev/null 2>&1; then
-        warn "The $label app did not draw its About window during the release check (no screen session?)."
-    fi
     if [ -x "$LSREGISTER" ]; then bounded 60 "$LSREGISTER" -u "$RELEASE_COPY" >/dev/null 2>&1 || true; fi
     rm -rf "$dir"
     RELEASE_COPY=""
-    say "Release check ($label): launched once, still verifies, no __pycache__."
+    if [ "$shot" = 1 ]; then
+        say "Release check ($label): launched once, drew its About window, no crash, still verifies, no __pycache__."
+    else
+        say "Release check ($label): launched once, no crash report, still verifies, no __pycache__ (About window not checked)."
+    fi
 }
+
+# build_swift: builds $PRODUCT for $ARCHS. A plain build that fails for both chip types tries this
+# Mac's own chip only; a release build (--dmg or PLEXFIXER_RELEASE_CHECK=1) stops instead, so a
+# release can never quietly ship one chip type.
+build_swift() {
+    local native
+    set_build_args "$ARCHS"
+    if bounded 1800 swift "${BUILD_ARGS[@]}"; then return 0; fi
+    native="$(uname -m)"
+    [ "$ARCHS" != "$native" ] || die "The Swift build failed (see the messages above)."
+    if [ "${STRICT_ARCHS:-0}" = 1 ]; then
+        die "The Swift build for '$ARCHS' failed (see the messages above). A release build (--dmg or
+       PLEXFIXER_RELEASE_CHECK=1) must contain every chip type, so it does not fall back to this Mac's
+       own ($native). Fix the build, or set PLEXFIXER_ARCHS=$native on purpose for a one-chip build."
+    fi
+    warn "The build for '$ARCHS' failed. Trying this Mac's own chip type ($native) only;
+         Macs with the other chip type will not be able to run this build."
+    ARCHS="$native"
+    set_build_args "$ARCHS"
+    bounded 1800 swift "${BUILD_ARGS[@]}" || die "The Swift build failed (see the messages above)."
+}
+
+# check_built_archs BUILT: in a release build, every chip type asked for must be in the binary.
+check_built_archs() {
+    local built=" $1 " arch
+    [ "${STRICT_ARCHS:-0}" = 1 ] || return 0
+    for arch in $ARCHS; do
+        case "$built" in
+            *" $arch "*) ;;
+            *) die "The app was built for '$1' but this release build asked for '$ARCHS' ($arch is missing)." ;;
+        esac
+    done
+}
+
+# move_aside_old_dmgs: moves the disk images of an earlier build ($DIST_DIR/$DMG_BASE*.dmg) into
+# $WORK/old-dmgs/<time>/, so dist/ only ever holds images from this build (a stale per-chip image
+# next to fresh ones could be uploaded by mistake). Nothing is deleted.
+move_aside_old_dmgs() {
+    local f dest="" moved=""
+    [ -d "$DIST_DIR" ] || return 0
+    for f in "$DIST_DIR/$DMG_BASE"*.dmg "$DIST_DIR/.$DMG_BASE"*.partial; do
+        [ -e "$f" ] || [ -L "$f" ] || continue
+        if [ -z "$dest" ]; then
+            dest="$WORK/old-dmgs/$(date '+%Y-%m-%d %H.%M.%S')"
+            mkdir -p "$dest" || die "Could not make $dest for the older disk images."
+        fi
+        mv -f "$f" "$dest/" || die "Could not move the older disk image $f out of $DIST_DIR."
+        moved="$moved
+         $(basename "$f")"
+    done
+    if [ -n "$moved" ]; then
+        say "Moved the disk images of an earlier build to $dest:$moved"
+    fi
+    return 0
+}
+
+# write_dmg_readme DEST VARIANT: writes the disk image's Read Me for VARIANT (universal, arm64 or
+# x86_64): the packaging Read Me with its @CHIP_NOTE@ line replaced by which Macs this image runs on.
+write_dmg_readme() {
+    local dest="$1" variant="$2" note universal="$DMG_BASE.dmg" arm="$DMG_BASE-arm64.dmg"
+    case "$variant" in
+        universal) note="   Nothing else. Media Fixer runs on any Mac with macOS 14 (Sonoma) or
+   later, Apple silicon or Intel. Everything it needs is inside the app." ;;
+        arm64) note="   A Mac with Apple silicon (M1 or newer) and macOS 14 (Sonoma) or
+   later. This copy is for Apple silicon only: it does NOT run on Intel
+   Macs. For an Intel Mac, or if you are not sure which chip your Mac
+   has, use \"$universal\" instead (it runs on both).
+   To check: Apple menu > About This Mac shows \"Chip: Apple M...\" on
+   Apple silicon and \"Processor: ... Intel ...\" on an Intel Mac.
+   Everything else it needs is inside the app." ;;
+        x86_64) note="   An Intel Mac with macOS 14 (Sonoma) or later. This copy is for
+   Intel Macs only. For a Mac with Apple silicon (M1 or newer), use
+   \"$arm\" or \"$universal\" instead (\"$universal\"
+   runs on both; use it if you are not sure which chip your Mac has).
+   To check: Apple menu > About This Mac shows \"Chip: Apple M...\" on
+   Apple silicon and \"Processor: ... Intel ...\" on an Intel Mac.
+   Everything else it needs is inside the app." ;;
+        *) die "write_dmg_readme: unknown variant '$variant'." ;;
+    esac
+    MF_CHIP_NOTE="$note" awk '
+        /^[ \t]*@CHIP_NOTE@[ \t]*$/ { print ENVIRON["MF_CHIP_NOTE"]; found++; next }
+        { print }
+        END { exit found == 1 ? 0 : 1 }' "$PACKAGING_DIR/$README_NAME" >"$dest" \
+        || die "$PACKAGING_DIR/$README_NAME must have exactly one @CHIP_NOTE@ line (where the supported Macs are named)."
+}
+
+# Tests source this file with MEDIAFIXER_BUILD_APP_LIB=1 to use the functions above without building.
+if [ "${MEDIAFIXER_BUILD_APP_LIB:-0}" = 1 ]; then
+    return 0 2>/dev/null || exit 0
+fi
 
 # ---------------------------------------------------------------------------------------------
 DO_INSTALL=0
@@ -390,6 +552,9 @@ for arch in $ARCHS; do
     esac
 done
 [ -n "${ARCHS// /}" ] || ARCHS="$(uname -m)"
+RELEASE_CHECK="${PLEXFIXER_RELEASE_CHECK:-$DO_DMG}"
+STRICT_ARCHS=0   # a release build never falls back to one chip type
+if [ "$DO_DMG" = 1 ] || [ "$RELEASE_CHECK" = 1 ]; then STRICT_ARCHS=1; fi
 DMG_BASE="Media-Fixer"   # the release asset names: Media-Fixer.dmg, Media-Fixer-arm64.dmg, ...
 [ "$DO_PERSONAL" = 1 ] && DMG_BASE="$APP_NAME (personal)"
 # Size budgets, so a fatter runtime or a worse compression cannot slip into a release unnoticed.
@@ -427,6 +592,7 @@ if [ ! -f "$PACKAGING_DIR/AppIcon.icns" ] || [ ! -f "$PACKAGING_DIR/AppIcon-1024
 fi
 if [ "$DO_DMG" = 1 ]; then
     [ -f "$PACKAGING_DIR/$README_NAME" ] || die "$PACKAGING_DIR/$README_NAME was not found."
+    write_dmg_readme "$WORK/readme-check.txt" universal   # stops early when its @CHIP_NOTE@ line is missing
     if [ ! -f "$PACKAGING_DIR/dmg-background.tiff" ]; then
         say "The disk image background is missing; drawing it now."
         bounded 300 swift "$SCRIPT_DIR/make-dmg-background.swift" "$PACKAGING_DIR" \
@@ -439,21 +605,13 @@ say "Staging:  $STAGE"
 
 # ---------------------------------------------------------------------------------------------
 step "Building $PRODUCT (release, $ARCHS)"
-set_build_args "$ARCHS"
-if ! bounded 1800 swift "${BUILD_ARGS[@]}"; then
-    NATIVE_ARCH="$(uname -m)"
-    [ "$ARCHS" != "$NATIVE_ARCH" ] || die "The Swift build failed (see the messages above)."
-    warn "The build for '$ARCHS' failed. Trying this Mac's own chip type ($NATIVE_ARCH) only;
-         Macs with the other chip type will not be able to run this build."
-    ARCHS="$NATIVE_ARCH"
-    set_build_args "$ARCHS"
-    bounded 1800 swift "${BUILD_ARGS[@]}" || die "The Swift build failed (see the messages above)."
-fi
+build_swift
 BIN_DIR="$(bounded 300 swift "${BUILD_ARGS[@]}" --show-bin-path | tail -n 1)"
 BINARY="$BIN_DIR/$PRODUCT"
 [ -x "$BINARY" ] || die "The build finished but $BINARY is missing."
 BUILT_ARCHS="$(lipo -archs "$BINARY" 2>/dev/null || echo "unknown")"
 say "Built $BINARY ($BUILT_ARCHS)"
+check_built_archs "$BUILT_ARCHS"
 
 # ---------------------------------------------------------------------------------------------
 step "Assembling $APP_NAME.app"
@@ -684,9 +842,10 @@ cleanup_mount() {
 }
 trap cleanup_mount EXIT
 
-# make_dmg APP NAME: makes $DIST_DIR/NAME from APP, then mounts it privately and checks it.
+# make_dmg APP NAME VARIANT: makes $DIST_DIR/NAME from APP (VARIANT: universal, arm64 or x86_64, for
+# the Read Me), then mounts it privately and checks it.
 make_dmg() {
-    local src_app="$1" dmg_name="$2" DMG_STYLED=0 entry STRAYS PROBLEMS HAVE_SETFILE size_mb
+    local src_app="$1" dmg_name="$2" variant="$3" DMG_STYLED=0 entry STRAYS PROBLEMS HAVE_SETFILE size_mb
     step "Making the disk image $dmg_name"
     [ "$DO_PERSONAL" = 1 ] && warn "This disk image contains your personal fixes.json. Keep it private;
          build the public one without --personal-fixes."
@@ -699,7 +858,8 @@ make_dmg() {
     rm -rf "$DMG_ROOT" "$DMG_RW" "$DMG_TMP"
     mkdir -p "$DMG_ROOT/.background"
     bounded 300 ditto "$src_app" "$DMG_ROOT/$APP_NAME.app" || die "Could not copy the app for the disk image."
-    "${COPY[@]}" "$PACKAGING_DIR/$README_NAME" "$DMG_ROOT/$README_NAME"
+    write_dmg_readme "$DMG_ROOT/$README_NAME" "$variant"
+    write_dmg_readme "$WORK/readme-$variant.txt" "$variant"   # what the check below expects
     "${COPY[@]}" "$PACKAGING_DIR/dmg-background.tiff" "$DMG_ROOT/.background/background.tiff"
     ln -s /Applications "$DMG_ROOT/Applications"
 
@@ -780,7 +940,11 @@ make_dmg() {
     PROBLEMS=""
     [ -d "$CHECK_MOUNT/$APP_NAME.app" ] || PROBLEMS="$PROBLEMS; the app is missing"
     [ -L "$CHECK_MOUNT/Applications" ] || PROBLEMS="$PROBLEMS; the Applications shortcut is missing"
-    [ -f "$CHECK_MOUNT/$README_NAME" ] || PROBLEMS="$PROBLEMS; $README_NAME is missing"
+    if [ ! -f "$CHECK_MOUNT/$README_NAME" ]; then
+        PROBLEMS="$PROBLEMS; $README_NAME is missing"
+    elif ! cmp -s "$CHECK_MOUNT/$README_NAME" "$WORK/readme-$variant.txt"; then
+        PROBLEMS="$PROBLEMS; $README_NAME is not the $variant one"
+    fi
     bounded 300 codesign --verify --deep --strict "$CHECK_MOUNT/$APP_NAME.app" >/dev/null 2>&1 \
         || PROBLEMS="$PROBLEMS; the app's signature does not verify"
     if [ "$DMG_STYLED" = 1 ]; then
@@ -845,7 +1009,6 @@ if [ "$DO_DMG" = 1 ]; then
     fi
 fi
 
-RELEASE_CHECK="${PLEXFIXER_RELEASE_CHECK:-$DO_DMG}"
 if [ "$RELEASE_CHECK" = 1 ]; then
     step "Release check (launch a copy once, then verify its signature again)"
     NATIVE_ARCH="$(uname -m)"
@@ -863,14 +1026,15 @@ if [ "$RELEASE_CHECK" = 1 ]; then
 fi
 
 if [ "$DO_DMG" = 1 ]; then
+    move_aside_old_dmgs
     if [ "$BOTH_ARCHS" = 1 ]; then
-        make_dmg "$APP" "$DMG_BASE.dmg"
+        make_dmg "$APP" "$DMG_BASE.dmg" universal
         for arch in $VARIANTS; do
-            make_dmg "$WORK/thin-$arch/$APP_NAME.app" "$DMG_BASE-$arch.dmg"
+            make_dmg "$WORK/thin-$arch/$APP_NAME.app" "$DMG_BASE-$arch.dmg" "$arch"
         done
     else
         # One chip type only: never under the universal name, which existing links point to.
-        make_dmg "$APP" "$DMG_BASE-${BUILT_ARCHS// /}.dmg"
+        make_dmg "$APP" "$DMG_BASE-${BUILT_ARCHS// /}.dmg" "${BUILT_ARCHS// /}"
     fi
 fi
 
