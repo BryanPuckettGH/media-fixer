@@ -25,13 +25,13 @@
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Media Fixer connects to the media server you set up in Settings (Plex, Jellyfin, Emby or Kodi) on your network to ask it to rescan your library after a fix.</string>
 	<key>CFBundleShortVersionString</key>
-	<string>2.1.0</string>
+	<string>2.1.1</string>
 	<key>CFBundleSupportedPlatforms</key>
 	<array>
 		<string>MacOSX</string>
 	</array>
 	<key>CFBundleVersion</key>
-	<string>4</string>
+	<string>5</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.utilities</string>
 	<key>LSMinimumSystemVersion</key>

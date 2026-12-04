@@ -2,6 +2,47 @@
 
 All notable changes to Media Fixer (formerly Plex Fixer) are listed here.
 
+## 2.1.1 — not released yet
+
+### Fixed
+
+- **TV scan no longer hangs on very long show names.** When an episode name had to be shortened,
+  the " (2)" number that keeps two files apart was cut off too, and the scan spun forever. Names
+  are now shortened from the title and show name only, and if no free name can be found the
+  episode stays where it is and is marked for a look.
+- **Possible-duplicate search scales.** A library with thousands of similarly named clips
+  (`IMG_0001.mov` …) took minutes and gigabytes; it now finishes quickly with the same results.
+- **Undo works for every kind of run** from the holding folder's READ ME and "Undo a
+  clean-up.command" (artwork, TV split, new downloads, info files, TV), not only clean-ups. A run
+  that changed nothing counts as undone, so it no longer blocks undoing older runs. A clean-up
+  that a later run blocks names that run. A tidy-up that was cut off half-way can still be undone.
+- **Stop really stops.** Stop, Ctrl-C and a quit end every running ffprobe, for movie and TV scans
+  and for Add New Downloads, instead of leaving them behind.
+- **Add New Downloads undo is more careful.** Undoing a copy checks the disk (size and checksum)
+  instead of trusting the record alone, never touches a different file at the new name, and
+  reports a failure when something could not be put back. If the undo list cannot be written,
+  the copy is put back straight away.
+- **Artwork and info-file undo** no longer marks files as taken out when a later rename moved
+  them; the run stays "partly put back" and can be undone after that rename is undone.
+- **The undo window tells the truth.** It says everything is back only when it is, and lists what
+  was not put back.
+- **Move to Trash is safer.** It is refused when History has a run newer than the scan, each
+  video is checked against the scan right before it moves, and in Quality only the rows on screen
+  are moved.
+- Add New Downloads: closing the window after an add or undo always marks the report out of date
+  and tells your media server; scanning and adding wait while another job runs; Scan Again and the
+  fix commands are off while the window is open.
+- Quitting stops the missing-episodes check and the History refresh. Media server rescan and
+  trash answers from an older job no longer overwrite newer ones. TV split and Write Info Files
+  refresh History.
+- Jellyfin and Emby: a folder shared by several editions keeps its `[imdbid-...]` tag on the next
+  run. Kodi and plain tidy names keep an id tag that is already in a folder name.
+- **Install and release.** install.sh stops before downloading when GitHub's checksum is not
+  available (and says why, e.g. the API rate limit) and warns when an older copy in Applications
+  needs an administrator to remove it. Each disk image's Read Me names the Macs it runs on. The
+  release check fails on a crash, a launch failure or a hang, and per-chip images must contain
+  every chip they promise.
+
 ## 2.1.0 — not released yet
 
 ### New
