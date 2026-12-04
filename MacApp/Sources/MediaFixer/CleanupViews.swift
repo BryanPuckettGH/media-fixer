@@ -152,7 +152,9 @@ struct QualityView: View {
         let q = FoldedQuery(model.search)
         let rows = index.quality.filter { q.matches($0.searchKey) }
         let unitOf = Dictionary(index.quality.map { ($0.id, $0.unitId) }, uniquingKeysWith: { a, _ in a })
-        let selectedUnits = Set(sel.compactMap { unitOf[$0] })
+        // A search can hide selected rows; only the rows on screen count, the same as .fileSelection.
+        let visibleIDs = Set(rows.map(\.id))
+        let selectedUnits = Set(SelectionMath.onlyVisible(sel, visible: visibleIDs).compactMap { unitOf[$0] })
         if index.quality.isEmpty {
             EmptyStateView(symbol: "checkmark.circle", title: "No quality problems",
                            message: "Every movie is above your minimum quality and can be played.")
@@ -192,7 +194,7 @@ struct QualityView: View {
                 }
                 .width(min: 90, ideal: 120)
             }
-            .fileSelection(sel, visible: Set(rows.map(\.id))) { ids in
+            .fileSelection(sel, visible: visibleIDs) { ids in
                 index.filePaths(forUnits: ids.compactMap { unitOf[$0] })
             }
             .safeAreaInset(edge: .top) {

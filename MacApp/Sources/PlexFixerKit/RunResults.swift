@@ -137,6 +137,10 @@ public struct RunOutcome: Sendable, Equatable {
     public var moviesTidied: Int = 0
     public var foldersMade: Int = 0
     public var putBack: Int = 0         // undo
+    /// undo: how many items could not be put back (problems, failed, left alone).
+    public var problems: Int = 0
+    /// undo: false when the payload carried no count at all, so nothing is known.
+    public var sawUndoCounts: Bool = false
     public var failed: [String] = []    // plain lines "path (reason)"
     public var skipped: Int = 0
     public var unsure: Int = 0
@@ -156,18 +160,36 @@ public struct RunOutcome: Sendable, Equatable {
 
     public static func from(object obj: [String: JSONValue], kind: Kind) -> RunOutcome {
         var o = RunOutcome(kind: kind)
+        // A done event carries its counts under "summary"; a result file has them at the top.
+        // Only undo reads it there: the other kinds always kept their counts at the top.
+        let nested = kind == .undo ? (obj["summary"]?.object ?? [:]) : [:]
+        func value(_ key: String) -> JSONValue? {
+            if let v = obj[key], !v.isNull { return v }
+            if let v = nested[key], !v.isNull { return v }
+            return nil
+        }
         func count(_ key: String) -> Int? {
-            guard let v = obj[key] else { return nil }
+            guard let v = value(key) else { return nil }
             if let a = v.array { return a.count }
             if let d = v.object { return d.count }
+            if case .bool = v { return nil }
             return v.int
+        }
+        func list(_ key: String) -> [JSONValue]? {
+            obj[key]?.array ?? nested[key]?.array
+        }
+        func line(_ item: JSONValue) -> String {
+            if let s = item.string { return s }
+            let src = item["src"]?.string ?? item["path"]?.string ?? item["relpath"]?.string
+                ?? item["rel"]?.string ?? item["unit_id"]?.string ?? "an item"
+            if let why = item["reason"]?.string, !why.isEmpty { return "\(src) (\(why))" }
+            return src
         }
         o.moved = count("moved") ?? 0
         o.movedBytes = obj["moved_bytes"]?.int64 ?? obj["header"]?["bytes"]?.int64 ?? 0
         o.renamed = count("renamed") ?? 0
         o.moviesTidied = count("movies_tidied") ?? 0
         o.foldersMade = count("folders_made") ?? 0
-        o.putBack = count("put_back") ?? count("restored") ?? count("undone") ?? 0
         o.skipped = count("skipped") ?? 0
         o.unsure = count("unsure") ?? 0
         o.leftAsTheyAre = count("movies_left_as_they_are") ?? 0
@@ -181,12 +203,31 @@ public struct RunOutcome: Sendable, Equatable {
         o.interrupted = obj["interrupted"]?.bool ?? false
         o.runDir = obj["run_dir"]?.string ?? obj["header"]?["run_dir"]?.string
         o.journal = obj["journal"]?.string
-        if let failed = obj["failed"]?.array {
-            o.failed = failed.map { item in
-                if let s = item.string { return s }
-                let src = item["src"]?.string ?? item["relpath"]?.string ?? item["unit_id"]?.string ?? "an item"
-                if let why = item["reason"]?.string { return "\(src) (\(why))" }
-                return src
+
+        if kind == .undo {
+            // Each undo kind names its count differently: split/apply "put_back"/"restored",
+            // tidy "renamed_back", intake "moved_back", artwork and info files "moved".
+            let backKeys = ["put_back", "restored", "undone", "renamed_back", "moved_back", "moved"]
+            let backCounts = backKeys.compactMap { count($0) }
+            o.putBack = backCounts.first ?? 0
+            // The same items can be both counted and listed ("problems": 2 next to
+            // "skipped_items": [...]), so each pair counts once.
+            let notBack = max(count("problems") ?? 0, count("skipped_items") ?? 0)
+                + max(count("failed") ?? 0, count("failed_items") ?? 0)
+                + (count("left_alone") ?? 0)
+                + max(count("stays") ?? 0, count("stays_items") ?? 0)
+            o.problems = notBack
+            o.sawUndoCounts = !backCounts.isEmpty || notBack > 0
+                || ["steps", "files", "items", "problems", "failed"].contains { count($0) != nil }
+            var lines: [String] = []
+            for key in [["skipped_items", "problems"], ["failed_items", "failed"], ["left_alone"], ["stays_items"]] {
+                if let items = key.lazy.compactMap({ list($0) }).first { lines += items.map(line) }
+            }
+            o.failed = lines
+        } else {
+            o.putBack = count("put_back") ?? count("restored") ?? count("undone") ?? 0
+            if let failed = obj["failed"]?.array ?? obj["failed_items"]?.array {
+                o.failed = failed.map(line)
             }
         }
         return o
@@ -204,7 +245,16 @@ public struct RunOutcome: Sendable, Equatable {
             if renamed == 0 && moviesTidied == 0 { return "Nothing needed renaming." }
             return "Tidied \(moviesTidied.formatted()) movie\(moviesTidied == 1 ? "" : "s") (\(renamed.formatted()) files renamed)."
         case .undo:
-            return putBack > 0 ? "Put back \(putBack.formatted()) item\(putBack == 1 ? "" : "s")." : "Everything from that run is back in place."
+            let items = "\(putBack.formatted()) item\(putBack == 1 ? "" : "s")"
+            if problems > 0 || !failed.isEmpty {
+                let n = max(problems, failed.count)
+                let notBack = "\(n.formatted()) item\(n == 1 ? "" : "s") could not be put back"
+                return putBack > 0 ? "Put back \(items), but \(notBack)." : "Nothing was put back: \(notBack)."
+            }
+            if interrupted { return "Put back \(items) before it was stopped." }
+            if putBack > 0 { return "Put back \(items). Everything from that run is back in place." }
+            if sawUndoCounts { return "Nothing needed to be put back. Everything from that run was already in place." }
+            return "The undo finished, but Media Fixer could not tell what was put back. Check the folder before deleting anything."
         }
     }
 }
