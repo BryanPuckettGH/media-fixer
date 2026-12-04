@@ -186,6 +186,7 @@ What changes between them:
 
 - **Drop your Movies or TV Shows folder here** (or click **Choose Folder…**).
 - **Open a Previous Report…** opens an earlier scan without scanning again.
+- **Back to …** returns to the results you had open, if there are any.
 - **Add New Downloads…** files finished movie downloads into your library (see
   [section 9](#9-add-new-downloads)).
 - On the right, **Ready to go?** ticks off what is done, and **Recent libraries** lists the folders
@@ -299,6 +300,8 @@ In most lists you can click a row to select it (Shift-click or Command-click for
 **Space** for Quick Look, press **Return** to show it in Finder, or right-click for **Show in
 Finder**, **Quick Look**, **Copy Path** and **Move to Trash…**.
 
+**Scan Another Folder** at the bottom of the sidebar goes back to the Welcome screen.
+
 The toolbar has **Rescan**, **Clean Up**, **Rename & Organize**, **Fix Everything** and **More**
 (Show Library in Finder, Show Selected in Finder, Open Full Report, Show Report Folder in Finder,
 History & Undo, Settings…).
@@ -335,9 +338,9 @@ The entries come in two groups:
 - **Safe to remove.** Media Fixer is sure. The extra copies are ticked and will go to the holding
   folder. **Untick a copy to keep it anyway.**
 - **Needs a look.** Media Fixer was not completely sure, so these are never removed
-  automatically. Compare them yourself. Typical reasons: the copies were matched by name only, the
-  copies have different lengths (one may be a different cut), one copy could not be read, the
-  copies are almost the same quality, or you have a 4K and a 1080p copy.
+  automatically. Compare them yourself. The note says why, for example: the copies have different
+  lengths (one may be a different cut), one copy could not be read, or you have a 4K and a 1080p
+  copy and **Ask me** is chosen in Settings.
 
 The **Remove Duplicates…** button at the top moves only the ticked duplicate copies to the holding
 folder.
@@ -398,7 +401,7 @@ Things Media Fixer was not sure about, or did not touch:
 - **Left alone (something's in the way)**: movies Rename & Organize keeps as they are. Each one
   says what is in the way.
 - **Never touched**: folders Media Fixer always leaves alone, such as hidden folders,
-  tinyMediaManager's `.deletedByTMM` and your media server's own optimized versions.
+  tinyMediaManager's `.deletedByTMM` trash folder and Plex's own optimized versions.
 - **Unfinished downloads**: folders such as `Incomplete` or `Pending Files`, and `.part` files.
   Never touched.
 - **Could not be read**: folders that could not be opened during the scan.
@@ -612,14 +615,14 @@ Open it with **File → Add New Downloads…** (Shift-Command-D) or the button o
    Fixer remembers it, and shows how many new items are there.
 2. **Movie library**: your Movies folder. If a movie report is open, it is filled in for you.
 3. Click **Look for New Movies**. Media Fixer looks at the downloads folder. This changes nothing.
-4. Read the plan. The downloads are in three groups:
+4. Read the plan. The downloads are in groups:
    - **Ready to add**: new movies. Untick any you don't want.
    - **Needs your OK**: each one says why (for example, your library already has a copy). The row
      shows your library's copy next to the download, so you can compare. Nothing here is added
      unless you tick it.
    - **Won't be added**: these stay in the downloads folder, with the reason.
-   - **Not looked at**: things it skipped, each with the reason (for example unfinished
-     downloads and sample clips).
+   - **Not looked at** (at the bottom): things it skipped, each with the reason, for example
+     unfinished downloads.
 5. Each row shows where the movie will go, its quality and size. **Files** lists which files are
    added and which stay behind. If you downloaded two copies of one movie, tick one and it gets its
    own folder; tick both and they share a folder as versions.
@@ -1015,8 +1018,7 @@ Updating never touches your library, settings or undo history. You can also upda
 
 **View menu**: one item for each section of the results, with ⌘1, ⌘2, ⌘3 and so on.
 
-You can also drop a library folder, or a report folder, on the window or on Media Fixer's Dock
-icon.
+You can also drop a library folder, or a report folder, on Media Fixer's window.
 
 ---
 
