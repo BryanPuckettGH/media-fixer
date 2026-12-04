@@ -244,7 +244,7 @@ struct SplitEntryCard: View {
     let tvItems: Int
 
     var body: some View {
-        Banner(symbol: "tv", text: tvItems == 1 ? String(localized: "1 item looks like TV, not movies. Plex shows it as a broken movie.")
+        Banner(symbol: "tv", text: tvItems == 1 ? String(localized: "1 item looks like TV, not movies. Plex shows them as broken movies.")
                    : String(localized: "\(tvItems.formatted()) items look like TV, not movies. Plex shows them as broken movies."),
                tint: .indigo, buttonTitle: String(localized: "Move TV shows to your TV folder…")) { store.openSplit() }
     }

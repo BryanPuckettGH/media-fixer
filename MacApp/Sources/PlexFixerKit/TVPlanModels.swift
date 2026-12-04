@@ -63,7 +63,7 @@ public struct TVSeason: Decodable, Hashable, Sendable, Identifiable {
         episodes = c.array("episodes")
     }
 
-    public var label: String { season == 0 ? String(localized: "Specials") : String(localized: "Season \(season)") }
+    public var label: String { season == 0 ? String(localized: "Specials") : String(localized: "Season \(String(season))") }
 }
 
 public struct TVShow: Decodable, Hashable, Sendable, Identifiable {

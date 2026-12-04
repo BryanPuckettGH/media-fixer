@@ -220,11 +220,11 @@ final class TVFeatureStore {
         }
         // Exit 1 = TVmaze could not be reached; the report is still written, so show it.
         if !exit.succeeded {
-            missingProblem = exit.errorMessage ?? String(localized: "TVmaze could not be reached (code \(exit.code)).")
+            missingProblem = exit.errorMessage ?? String(localized: "TVmaze could not be reached (code \(String(exit.code))).")
         }
         loadMissingReport()
         if missing == nil {
-            missingState = .failed(missingProblem ?? String(localized: "The check did not finish (code \(exit.code))."))
+            missingState = .failed(missingProblem ?? String(localized: "The check did not finish (code \(String(exit.code)))."))
         } else {
             missingState = .loaded
         }

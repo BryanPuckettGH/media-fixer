@@ -199,7 +199,7 @@ private struct CheckingSettings: View {
                         .font(.caption).foregroundStyle(.orange)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Stepper(workers == 1 ? "Check 1 file at a time" : "Check \(workers) files at the same time", value: $workers, in: 1...16)
+                Stepper(workers == 1 ? "Check 1 file at the same time" : "Check \(workers) files at the same time", value: $workers, in: 1...16)
                 Footnote(text: String(localized: "Lower it if your network drive struggles. Normally 8."))
             }
             Section("Missing episodes") {

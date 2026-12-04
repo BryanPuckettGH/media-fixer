@@ -25,7 +25,7 @@ extension LibraryIndex {
         guard !ids.isEmpty else { return String(localized: "Move to Trash…") }
         let folders = ids.allSatisfy(trashesFolder(forUnit:))
         if ids.count == 1 { return folders ? String(localized: "Move Movie Folder to Trash…") : String(localized: "Move Movie to Trash…") }
-        return folders ? String(localized: "Move \(ids.count) Movie Folders to Trash…") : String(localized: "Move \(ids.count) Movies to Trash…")
+        return folders ? String(localized: "Move \(String(ids.count)) Movie Folders to Trash…") : String(localized: "Move \(String(ids.count)) Movies to Trash…")
     }
 }
 
@@ -58,7 +58,7 @@ struct CleanupView: View {
                             DisclosureGroup(isExpanded: $showSystem) {
                                 ForEach(system) { CleanupLine(row: $0).tag($0.src) }
                             } label: {
-                                Label(system.count == 1 ? String(localized: "1 hidden system file (.DS_Store and similar): left alone, your Mac makes it again anyway")
+                                Label(system.count == 1 ? String(localized: "1 hidden system file (.DS_Store and similar): left alone, your Mac makes them again anyway")
                                       : String(localized: "\(system.count.formatted()) hidden system files (.DS_Store and similar): left alone, your Mac makes them again anyway"),
                                       systemImage: "eye.slash")
                                     .font(.callout)

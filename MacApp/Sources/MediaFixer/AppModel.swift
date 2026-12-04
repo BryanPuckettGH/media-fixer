@@ -353,7 +353,7 @@ final class AppModel {
             } else if exit.interrupted || job.cancelRequested {
                 lastScanProblem = String(localized: "The scan was stopped.")
             } else {
-                lastScanProblem = exit.errorMessage ?? String(localized: "The scan stopped with a problem (code \(exit.code)).")
+                lastScanProblem = exit.errorMessage ?? String(localized: "The scan stopped with a problem (code \(String(exit.code))).")
             }
             return false
         }
@@ -555,7 +555,7 @@ final class AppModel {
         if let nf = sum["not_found"]?.int, nf > 0 { lines.append(String(localized: "\(nf.formatted()) not found online.")) }
         if let f = sum["failed"]?.int, f > 0 { lines.append(String(localized: "\(f.formatted()) could not be downloaded.")) }
         if exit.interrupted { lines.append(String(localized: "It was stopped early. Everything added so far is on the undo list.")) }
-        if !exit.succeeded && !exit.interrupted { lines.append(exit.errorMessage ?? String(localized: "The engine stopped with a problem (code \(exit.code)).")) }
+        if !exit.succeeded && !exit.interrupted { lines.append(exit.errorMessage ?? String(localized: "The engine stopped with a problem (code \(String(exit.code))).")) }
         lines.append(String(localized: "Only new files were added. Nothing was moved or deleted. You can undo this from History & Undo."))
         activeSheet = .outcome(OutcomeSummary(title: String(localized: "Artwork download finished"),
                                               symbol: exit.succeeded ? "checkmark.circle.fill" : "exclamationmark.triangle.fill",
@@ -986,19 +986,19 @@ final class AppModel {
         lines.append(o.headline)
         if o.interrupted { lines.append(String(localized: "It was stopped early. Everything done so far is on the undo list.")) }
         if !o.failed.isEmpty {
-            lines.append(o.failed.count == 1 ? String(localized: "1 item was left where it was.")
+            lines.append(o.failed.count == 1 ? String(localized: "1 item was left where they were.")
                          : String(localized: "\(o.failed.count.formatted()) items were left where they were."))
         }
         if o.skipped > 0 {
-            lines.append(o.skipped == 1 ? String(localized: "1 item was left alone because it changed since the scan.")
+            lines.append(o.skipped == 1 ? String(localized: "1 item was left alone because they changed since the scan.")
                          : String(localized: "\(o.skipped.formatted()) items were left alone because they changed since the scan."))
         }
         if o.unsure > 0 {
-            lines.append(o.unsure == 1 ? String(localized: "1 movie kept its names because Media Fixer was not sure.")
+            lines.append(o.unsure == 1 ? String(localized: "1 movie kept their names because Media Fixer was not sure.")
                          : String(localized: "\(o.unsure.formatted()) movies kept their names because Media Fixer was not sure."))
         }
         if !exit.succeeded && !exit.interrupted {
-            lines.append(exit.errorMessage ?? String(localized: "The engine stopped with a problem (code \(exit.code))."))
+            lines.append(exit.errorMessage ?? String(localized: "The engine stopped with a problem (code \(String(exit.code)))."))
         }
         lines.append(contentsOf: extraLast)
         lines.append(String(localized: "Nothing was deleted. Every change can be undone from History & Undo."))
@@ -1012,7 +1012,7 @@ final class AppModel {
         if message.isEmpty {
             let tail = EngineProcess.logTail(exit.logURL, maxBytes: 1500)
                 .split(separator: "\n").suffix(6).joined(separator: "\n")
-            message = tail.isEmpty ? String(localized: "The engine stopped with code \(exit.code).") : tail
+            message = tail.isEmpty ? String(localized: "The engine stopped with code \(String(exit.code)).") : tail
         }
         alert = AlertInfo(title: title, message: message + "\n\n" + fallback, logURL: exit.logURL)
     }
@@ -1145,14 +1145,14 @@ final class AppModel {
         if done > 0 { reportIsStale = true }
         if changed > 0 {
             toast = changed == 1
-                ? String(localized: "Moved \(done) to the Trash; 1 changed since the scan and was left alone. Scan again first.")
-                : String(localized: "Moved \(done) to the Trash; \(changed) changed since the scan and were left alone. Scan again first.")
+                ? String(localized: "Moved \(String(done)) to the Trash; 1 changed since the scan and was left alone. Scan again first.")
+                : String(localized: "Moved \(String(done)) to the Trash; \(String(changed)) changed since the scan and were left alone. Scan again first.")
             return
         }
         toast = failed == 0
             ? (done == 1 ? String(localized: "Moved 1 item to the Trash. Scan again to refresh the lists.")
-               : String(localized: "Moved \(done) items to the Trash. Scan again to refresh the lists."))
-            : String(localized: "Moved \(done) to the Trash; \(failed) could not be moved.")
+               : String(localized: "Moved \(String(done)) items to the Trash. Scan again to refresh the lists."))
+            : String(localized: "Moved \(String(done)) to the Trash; \(String(failed)) could not be moved.")
     }
 
     /// History has loaded (or failed) after a Move to Trash request was held back for it.

@@ -67,7 +67,7 @@ public struct MissingSeason: Decodable, Hashable, Sendable, Identifiable {
         complete = c.bool("complete") ?? missing.isEmpty
     }
 
-    public var label: String { season == 0 ? String(localized: "Specials") : String(localized: "Season \(season)") }
+    public var label: String { season == 0 ? String(localized: "Specials") : String(localized: "Season \(String(season))") }
     /// Not one aired episode of this season is in the library.
     public var notInLibrary: Bool { status == "not_in_library" }
 }

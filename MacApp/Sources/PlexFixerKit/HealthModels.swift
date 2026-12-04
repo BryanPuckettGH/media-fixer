@@ -52,7 +52,7 @@ public struct VideoHealth: Decodable, Hashable, Sendable, Identifiable {
 
     /// What to tell a person, in one line.
     public var plainProblem: String {
-        if let first = problems.first { return problems.count > 1 ? String(localized: "\(first) (and \(problems.count - 1) more)") : first }
+        if let first = problems.first { return problems.count > 1 ? String(localized: "\(first) (and \(String(problems.count - 1)) more)") : first }
         switch status {
         case .ok: return String(localized: "Plays from start to end.")
         case .damaged: return String(localized: "Something is wrong with this file.")

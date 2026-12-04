@@ -273,7 +273,7 @@ final class LibraryToolsStore {
         Task {
             let exit = await run(args, label: "split scan", slot: .split) { ev in
                 guard self.splitGeneration == generation, self.splitPhase == .scanning else { return }
-                if case .progress(_, let d, let t, let m) = ev, t > 0 { self.splitProgress = String(localized: "\(m ?? String(localized: "Looking")) (\(d) of \(t))") }
+                if case .progress(_, let d, let t, let m) = ev, t > 0 { self.splitProgress = String(localized: "\(m ?? String(localized: "Looking")) (\(String(d)) of \(String(t)))") }
             }
             guard self.splitGeneration == generation, self.splitPhase == .scanning else { return }
             let dir = exit.done?.reportDir.map { URL(fileURLWithPath: $0) } ?? out
@@ -305,7 +305,7 @@ final class LibraryToolsStore {
         let args = EngineArgs.splitApply(report: dir.path, yes: true, excludeFile: exclude?.path, includeFile: include?.path)
         Task {
             let exit = await run(args, label: "split apply", slot: .split) { ev in
-                if case .progress(_, let d, let t, _) = ev, t > 0 { self.splitProgress = String(localized: "Moved \(d) of \(t)") }
+                if case .progress(_, let d, let t, _) = ev, t > 0 { self.splitProgress = String(localized: "Moved \(String(d)) of \(String(t))") }
             }
             let s = exit.done?.summary ?? [:]
             self.splitOutcome = SplitOutcome(moved: s["moved"]?.int ?? 0, skipped: s["skipped"]?.int ?? 0,

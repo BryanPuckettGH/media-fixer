@@ -95,7 +95,7 @@ final class NfoStore {
         if summary.created > 0 { model.reportIsStale = true }
         var lines = summary.lines
         if !exit.succeeded && !exit.interrupted {
-            lines.insert(exit.errorMessage ?? String(localized: "The engine stopped with a problem (code \(exit.code))."), at: 1)
+            lines.insert(exit.errorMessage ?? String(localized: "The engine stopped with a problem (code \(String(exit.code)))."), at: 1)
         }
         model.activeSheet = .outcome(OutcomeSummary(
             title: exit.succeeded ? String(localized: "Info files written") : String(localized: "Writing info files had problems"),

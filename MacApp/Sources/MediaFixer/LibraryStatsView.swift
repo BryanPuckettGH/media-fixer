@@ -105,7 +105,7 @@ private struct StatsContent: View {
 
     private var biggest: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionTitle(title: String(localized: "Biggest files"), count: nil, subtitle: String(localized: "The \(min(15, ins.biggest.count)) largest movie files"))
+            SectionTitle(title: String(localized: "Biggest files"), count: nil, subtitle: String(localized: "The \(String(min(15, ins.biggest.count))) largest movie files"))
             ForEach(ins.biggest.prefix(15)) { c in
                 CopyRow(copy: c, trailing: Format.bytes(c.sizeBytes), detail: copyDetail(c)) {
                     store.reveal(c.unitId, root: root)

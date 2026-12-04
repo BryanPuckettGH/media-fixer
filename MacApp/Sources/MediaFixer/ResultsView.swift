@@ -37,8 +37,8 @@ struct ResultsView: View {
                 let names = req.names
                 let shown = names.prefix(6).joined(separator: "\n")
                 Text((names.count == 1 ? String(localized: "This item goes to the Trash. You can put it back from the Trash.")
-                      : String(localized: "These \(names.count) items go to the Trash. You can put them back from the Trash."))
-                     + "\n\n\(shown)" + (names.count > 6 ? "\n" + String(localized: "…and \(names.count - 6) more") : ""))
+                      : String(localized: "These \(String(names.count)) items go to the Trash. You can put them back from the Trash."))
+                     + "\n\n\(shown)" + (names.count > 6 ? "\n" + String(localized: "…and \(String(names.count - 6)) more") : ""))
             }
         } else {
             EmptyStateView(symbol: "doc.questionmark", title: String(localized: "No report open"), message: String(localized: "Choose a library folder to scan, or open a previous report."))

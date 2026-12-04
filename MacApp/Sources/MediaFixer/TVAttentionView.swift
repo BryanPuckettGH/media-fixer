@@ -32,7 +32,7 @@ struct TVAttentionView: View {
             VStack(spacing: 0) {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(all.count == 1 ? "1 item needs a look" : "\(all.count.formatted()) items need a look").font(.headline)
+                        Text(all.count == 1 ? "1 item need a look" : "\(all.count.formatted()) items need a look").font(.headline)
                         Text("Media Fixer never does these on its own. Tick the ones that are right; the rest stay as they are.")
                             .font(.caption).foregroundStyle(.secondary)
                     }

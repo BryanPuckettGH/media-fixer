@@ -225,6 +225,6 @@ public enum MediaServerRunner {
         }
         if let r = MediaServerResult.parse(stdout: out.stdout) { return r }
         let tail = out.stderr.split(whereSeparator: \.isNewline).suffix(3).joined(separator: " ")
-        return MediaServerResult(failure: tail.isEmpty ? String(localized: "The rescan helper did not answer (exit \(out.status)).") : tail)
+        return MediaServerResult(failure: tail.isEmpty ? String(localized: "The rescan helper did not answer (exit \(String(out.status))).") : tail)
     }
 }

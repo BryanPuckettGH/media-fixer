@@ -41,7 +41,7 @@ public struct SplitItem: Decodable, Hashable, Sendable, Identifiable {
 
     public var seasonText: String? {
         guard !seasons.isEmpty else { return nil }
-        if seasons.count == 1 { return String(localized: "Season \(seasons[0])") }
+        if seasons.count == 1 { return String(localized: "Season \(String(seasons[0]))") }
         return String(localized: "Seasons \(seasons.map(String.init).joined(separator: ", "))")
     }
 

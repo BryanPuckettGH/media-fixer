@@ -140,7 +140,7 @@ public enum UpdateError: Error, LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
         case .badResponse: return String(localized: "GitHub sent an answer Media Fixer did not understand.")
-        case .http(let code): return String(localized: "GitHub answered with error \(code).")
+        case .http(let code): return String(localized: "GitHub answered with error \(String(code)).")
         case .rateLimited: return String(localized: "GitHub is limiting how often it can be asked. Try again in an hour.")
         case .noMatchingAsset: return String(localized: "This release has no disk image for this Mac.")
         case .noDigest(let name): return String(localized: "GitHub did not publish a checksum for \(name), so it could not be verified. Download it from the release page instead.")

@@ -35,7 +35,7 @@
 "The new report could not be read." = "The new report could not be read.";
 "ffprobe, the video checker, was not found." = "ffprobe, the video checker, was not found.";
 "The scan was stopped." = "The scan was stopped.";
-"The scan stopped with a problem (code %lld)." = "The scan stopped with a problem (code %lld).";
+"The scan stopped with a problem (code %@)." = "The scan stopped with a problem (code %@).";
 "The scan was stopped. Nothing in your library was changed." = "The scan was stopped. Nothing in your library was changed.";
 "The scan did not finish" = "The scan did not finish";
 "Nothing in your library was changed." = "Nothing in your library was changed.";
@@ -63,7 +63,7 @@
 "%@ not found online." = "%@ not found online.";
 "%@ could not be downloaded." = "%@ could not be downloaded.";
 "It was stopped early. Everything added so far is on the undo list." = "It was stopped early. Everything added so far is on the undo list.";
-"The engine stopped with a problem (code %lld)." = "The engine stopped with a problem (code %lld).";
+"The engine stopped with a problem (code %@)." = "The engine stopped with a problem (code %@).";
 "Only new files were added. Nothing was moved or deleted. You can undo this from History & Undo." = "Only new files were added. Nothing was moved or deleted. You can undo this from History & Undo.";
 "Artwork download finished" = "Artwork download finished";
 "Nothing was deleted. Every change can be undone from History & Undo." = "Nothing was deleted. Every change can be undone from History & Undo.";
@@ -103,13 +103,13 @@
 "Python was not found." = "Python was not found.";
 "Media Fixer is working on your library" = "Media Fixer is working on your library";
 "It was stopped early. Everything done so far is on the undo list." = "It was stopped early. Everything done so far is on the undo list.";
-"1 item was left where it was." = "1 item was left where it was.";
+"1 item was left where they were." = "1 item was left where they were.";
 "%@ items were left where they were." = "%@ items were left where they were.";
-"1 item was left alone because it changed since the scan." = "1 item was left alone because it changed since the scan.";
+"1 item was left alone because they changed since the scan." = "1 item was left alone because they changed since the scan.";
 "%@ items were left alone because they changed since the scan." = "%@ items were left alone because they changed since the scan.";
-"1 movie kept its names because Media Fixer was not sure." = "1 movie kept its names because Media Fixer was not sure.";
+"1 movie kept their names because Media Fixer was not sure." = "1 movie kept their names because Media Fixer was not sure.";
 "%@ movies kept their names because Media Fixer was not sure." = "%@ movies kept their names because Media Fixer was not sure.";
-"The engine stopped with code %lld." = "The engine stopped with code %lld.";
+"The engine stopped with code %@." = "The engine stopped with code %@.";
 "This report has no web page." = "This report has no web page.";
 "That file is not there any more." = "That file is not there any more.";
 "The library folder can't be found right now." = "The library folder can't be found right now.";
@@ -117,11 +117,11 @@
 "Checking History first…" = "Checking History first…";
 "That item is not inside the library folder, so it was left alone." = "That item is not inside the library folder, so it was left alone.";
 "The library changed. Nothing was moved to the Trash." = "The library changed. Nothing was moved to the Trash.";
-"Moved %lld to the Trash; 1 changed since the scan and was left alone. Scan again first." = "Moved %lld to the Trash; 1 changed since the scan and was left alone. Scan again first.";
-"Moved %lld to the Trash; %lld changed since the scan and were left alone. Scan again first." = "Moved %lld to the Trash; %lld changed since the scan and were left alone. Scan again first.";
+"Moved %@ to the Trash; 1 changed since the scan and was left alone. Scan again first." = "Moved %@ to the Trash; 1 changed since the scan and was left alone. Scan again first.";
+"Moved %@ to the Trash; %@ changed since the scan and were left alone. Scan again first." = "Moved %@ to the Trash; %@ changed since the scan and were left alone. Scan again first.";
 "Moved 1 item to the Trash. Scan again to refresh the lists." = "Moved 1 item to the Trash. Scan again to refresh the lists.";
-"Moved %lld items to the Trash. Scan again to refresh the lists." = "Moved %lld items to the Trash. Scan again to refresh the lists.";
-"Moved %lld to the Trash; %lld could not be moved." = "Moved %lld to the Trash; %lld could not be moved.";
+"Moved %@ items to the Trash. Scan again to refresh the lists." = "Moved %@ items to the Trash. Scan again to refresh the lists.";
+"Moved %@ to the Trash; %@ could not be moved." = "Moved %@ to the Trash; %@ could not be moved.";
 "History could not be read, so nothing was moved to the Trash. Open History & Undo to see why." = "History could not be read, so nothing was moved to the Trash. Open History & Undo to see why.";
 "The holding folder is not there (yet)." = "The holding folder is not there (yet).";
 /* MediaFixer/AppTypes.swift */
@@ -140,13 +140,13 @@
 "Move to Trash…" = "Move to Trash…";
 "Move Movie Folder to Trash…" = "Move Movie Folder to Trash…";
 "Move Movie to Trash…" = "Move Movie to Trash…";
-"Move %lld Movie Folders to Trash…" = "Move %lld Movie Folders to Trash…";
-"Move %lld Movies to Trash…" = "Move %lld Movies to Trash…";
+"Move %@ Movie Folders to Trash…" = "Move %@ Movie Folders to Trash…";
+"Move %@ Movies to Trash…" = "Move %@ Movies to Trash…";
 "Nothing to clean up" = "Nothing to clean up";
 "No junk files, sample clips or leftover folders were found." = "No junk files, sample clips or leftover folders were found.";
 "No matches" = "No matches";
 "Nothing here matches “%@”." = "Nothing here matches “%@”.";
-"1 hidden system file (.DS_Store and similar): left alone, your Mac makes it again anyway" = "1 hidden system file (.DS_Store and similar): left alone, your Mac makes it again anyway";
+"1 hidden system file (.DS_Store and similar): left alone, your Mac makes them again anyway" = "1 hidden system file (.DS_Store and similar): left alone, your Mac makes them again anyway";
 "%@ hidden system files (.DS_Store and similar): left alone, your Mac makes them again anyway" = "%@ hidden system files (.DS_Store and similar): left alone, your Mac makes them again anyway";
 "Clean Up moves 1 item (%@) to the holding folder." = "Clean Up moves 1 item (%@) to the holding folder.";
 "Clean Up moves %@ items (%@) to the holding folder." = "Clean Up moves %@ items (%@) to the holding folder.";
@@ -251,7 +251,7 @@
 "API key" = "API key";
 "Password" = "Password";
 "The media server did not answer in time." = "The media server did not answer in time.";
-"The rescan helper did not answer (exit %d)." = "The rescan helper did not answer (exit %d).";
+"The rescan helper did not answer (exit %@)." = "The rescan helper did not answer (exit %@).";
 /* PlexFixerKit/EngineArguments.swift */
 "Movies" = "Movies";
 "Just tidy my files" = "Just tidy my files";
@@ -348,7 +348,7 @@
 "Junk, samples and leftovers; no renaming" = "Junk, samples and leftovers; no renaming";
 "Duplicate copies; no renaming" = "Duplicate copies; no renaming";
 "Duplicates and junk stay where they are; nothing is downloaded" = "Duplicates and junk stay where they are; nothing is downloaded";
-"Download missing posters, backgrounds and logos for up to 1 movie into its folder (needs internet)" = "Download missing posters, backgrounds and logos for up to 1 movie into its folder (needs internet)";
+"Download missing posters, backgrounds and logos for up to 1 movie into their folders (needs internet)" = "Download missing posters, backgrounds and logos for up to 1 movie into their folders (needs internet)";
 "Download missing posters, backgrounds and logos for up to %@ movies into their folders (needs internet)" = "Download missing posters, backgrounds and logos for up to %@ movies into their folders (needs internet)";
 "Pictures you already have are never overwritten" = "Pictures you already have are never overwritten";
 "Nothing is moved or renamed" = "Nothing is moved or renamed";
@@ -371,7 +371,7 @@
 "Media Fixer puts back everything this run moved or renamed on %@. Running undo twice is harmless." = "Media Fixer puts back everything this run moved or renamed on %@. Running undo twice is harmless.";
 "Media Fixer puts back everything this run moved or renamed. Running undo twice is harmless." = "Media Fixer puts back everything this run moved or renamed. Running undo twice is harmless.";
 "1 newer change was made after this one. Undo the newest first." = "1 newer change was made after this one. Undo the newest first.";
-"%lld newer changes were made after this one. Undo the newest first." = "%lld newer changes were made after this one. Undo the newest first.";
+"%@ newer changes were made after this one. Undo the newest first." = "%@ newer changes were made after this one. Undo the newest first.";
 "Undo" = "Undo";
 "ffprobe is not installed" = "ffprobe is not installed";
 "Media Fixer uses the free program ffprobe (part of ffmpeg) to check the real picture quality of every file, because file names often lie. It's optional: without it, picture quality is guessed from the names, so the advice about which copy to keep is less reliable." = "Media Fixer uses the free program ffprobe (part of ffmpeg) to check the real picture quality of every file, because file names often lie. It's optional: without it, picture quality is guessed from the names, so the advice about which copy to keep is less reliable.";
@@ -415,7 +415,7 @@
 "Damaged" = "Damaged";
 "Plays OK" = "Plays OK";
 "Not checked" = "Not checked";
-"%@ (and %lld more)" = "%@ (and %lld more)";
+"%@ (and %@ more)" = "%@ (and %@ more)";
 "Plays from start to end." = "Plays from start to end.";
 "Something is wrong with this file." = "Something is wrong with this file.";
 "Could not be checked." = "Could not be checked.";
@@ -590,7 +590,7 @@
 "Highlights" = "Highlights";
 "Nothing stands out." = "Nothing stands out.";
 "Biggest files" = "Biggest files";
-"The %lld largest movie files" = "The %lld largest movie files";
+"The %@ largest movie files" = "The %@ largest movie files";
 "Space hogs (could be re-encoded or replaced)" = "Space hogs (could be re-encoded or replaced)";
 "No file is much bigger than others of the same quality." = "No file is much bigger than others of the same quality.";
 "These use at least twice the usual space for their quality. Together about %@ more than a typical copy would." = "These use at least twice the usual space for their quality. Together about %@ more than a typical copy would.";
@@ -618,13 +618,13 @@
 "The TV folder is on a different drive from your movies. Shows are moved instantly (renamed, never copied), so the TV folder has to be on the same drive." = "The TV folder is on a different drive from your movies. Shows are moved instantly (renamed, never copied), so the TV folder has to be on the same drive.";
 "Please wait until the last step has stopped." = "Please wait until the last step has stopped.";
 "Looking for TV shows" = "Looking for TV shows";
-"%@ (%lld of %lld)" = "%@ (%lld of %lld)";
+"%@ (%@ of %@)" = "%@ (%@ of %@)";
 "Looking" = "Looking";
 "Media Fixer could not look through the movie folder." = "Media Fixer could not look through the movie folder.";
 "Please wait until the current job is done." = "Please wait until the current job is done.";
 "Moving TV shows to %@" = "Moving TV shows to %@";
 "the TV folder" = "the TV folder";
-"Moved %lld of %lld" = "Moved %lld of %lld";
+"Moved %@ of %@" = "Moved %@ of %@";
 "The TV shows could not be moved. Nothing was deleted." = "The TV shows could not be moved. Nothing was deleted.";
 "Putting the TV shows back" = "Putting the TV shows back";
 "Some items could not be put back. See the log." = "Some items could not be put back. See the log.";
@@ -679,7 +679,7 @@
 "Waiting for Plex to finish scanning, then emptying the trash…" = "Waiting for Plex to finish scanning, then emptying the trash…";
 /* PlexFixerKit/MissingEpisodesModels.swift */
 "Specials" = "Specials";
-"Season %lld" = "Season %lld";
+"Season %@" = "Season %@";
 "Unknown show" = "Unknown show";
 "Episode lists from TVmaze (https://www.tvmaze.com), CC BY-SA 4.0." = "Episode lists from TVmaze (https://www.tvmaze.com), CC BY-SA 4.0.";
 "%@: %@ missing" = "%@: %@ missing";
@@ -790,8 +790,8 @@
 /* MediaFixer/ResultsView.swift */
 "Move to Trash?" = "Move to Trash?";
 "This item goes to the Trash. You can put it back from the Trash." = "This item goes to the Trash. You can put it back from the Trash.";
-"These %lld items go to the Trash. You can put them back from the Trash." = "These %lld items go to the Trash. You can put them back from the Trash.";
-"…and %lld more" = "…and %lld more";
+"These %@ items go to the Trash. You can put them back from the Trash." = "These %@ items go to the Trash. You can put them back from the Trash.";
+"…and %@ more" = "…and %@ more";
 "No report open" = "No report open";
 "Choose a library folder to scan, or open a previous report." = "Choose a library folder to scan, or open a previous report.";
 "Search shows and episodes" = "Search shows and episodes";
@@ -902,7 +902,7 @@
 "Recommended. Without it, picture quality is guessed from the file names, which often lie." = "Recommended. Without it, picture quality is guessed from the file names, which often lie.";
 "ffprobe" = "ffprobe";
 "Media Fixer could not find ffprobe, the program that reads a video's real picture quality. Click Choose… and pick it, or turn checking off." = "Media Fixer could not find ffprobe, the program that reads a video's real picture quality. Click Choose… and pick it, or turn checking off.";
-"Check 1 file at a time" = "Check 1 file at a time";
+"Check 1 file at the same time" = "Check 1 file at the same time";
 "Check %lld files at the same time" = "Check %lld files at the same time";
 "Lower it if your network drive struggles. Normally 8." = "Lower it if your network drive struggles. Normally 8.";
 "Include specials in Missing Episodes" = "Include specials in Missing Episodes";
@@ -986,14 +986,14 @@
 "check" = "check";
 "Nothing is copied or deleted." = "Nothing is copied or deleted.";
 "Shows are moved (renamed) on the same drive, nothing in the TV folder is overwritten, and you can put everything back." = "Shows are moved (renamed) on the same drive, nothing in the TV folder is overwritten, and you can put everything back.";
-"1 item looks like TV, not movies. Plex shows it as a broken movie." = "1 item looks like TV, not movies. Plex shows it as a broken movie.";
+"1 item looks like TV, not movies. Plex shows them as broken movies." = "1 item looks like TV, not movies. Plex shows them as broken movies.";
 "%@ items look like TV, not movies. Plex shows them as broken movies." = "%@ items look like TV, not movies. Plex shows them as broken movies.";
 "Move TV shows to your TV folder…" = "Move TV shows to your TV folder…";
 /* MediaFixer/TVAttentionView.swift */
 "Scan a TV Shows folder to see this." = "Scan a TV Shows folder to see this.";
 "Nothing needs a look" = "Nothing needs a look";
 "Every change in this plan is one Media Fixer is sure about." = "Every change in this plan is one Media Fixer is sure about.";
-"1 item needs a look" = "1 item needs a look";
+"1 item need a look" = "1 item need a look";
 "%@ items need a look" = "%@ items need a look";
 "Media Fixer never does these on its own. Tick the ones that are right; the rest stay as they are." = "Media Fixer never does these on its own. Tick the ones that are right; the rest stay as they are.";
 "%@ approved" = "%@ approved";
@@ -1007,8 +1007,8 @@
 /* MediaFixer/TVFeatureStore.swift */
 "Python was not found, so the episode lists cannot be checked." = "Python was not found, so the episode lists cannot be checked.";
 "Checking the episode lists on TVmaze" = "Checking the episode lists on TVmaze";
-"TVmaze could not be reached (code %lld)." = "TVmaze could not be reached (code %lld).";
-"The check did not finish (code %lld)." = "The check did not finish (code %lld).";
+"TVmaze could not be reached (code %@)." = "TVmaze could not be reached (code %@).";
+"The check did not finish (code %@)." = "The check did not finish (code %@).";
 /* PlexFixerKit/TVPlanModels.swift */
 "loose in the TV folder" = "loose in the TV folder";
 "Not sure about the episode" = "Not sure about the episode";
@@ -1053,7 +1053,7 @@
 "Continue" = "Continue";
 /* PlexFixerKit/UpdateChecker.swift */
 "GitHub sent an answer Media Fixer did not understand." = "GitHub sent an answer Media Fixer did not understand.";
-"GitHub answered with error %lld." = "GitHub answered with error %lld.";
+"GitHub answered with error %@." = "GitHub answered with error %@.";
 "GitHub is limiting how often it can be asked. Try again in an hour." = "GitHub is limiting how often it can be asked. Try again in an hour.";
 "This release has no disk image for this Mac." = "This release has no disk image for this Mac.";
 "GitHub did not publish a checksum for %@, so it could not be verified. Download it from the release page instead." = "GitHub did not publish a checksum for %@, so it could not be verified. Download it from the release page instead.";
