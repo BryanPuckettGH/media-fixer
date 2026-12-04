@@ -79,7 +79,11 @@ with the recorded size and nothing is at its old name, and it notes each step
 it dealt with ("undone") in the undo list, so running it again is harmless.
 
 --json-progress: stdout carries only JSON lines (phase/progress/log/done/error,
-see docs/MAC-APP-CONTRACT.md); all human text goes to stderr.
+see docs/MAC-APP-CONTRACT.md); all human text goes to stderr. SIGTERM (how the
+app stops a helper) is then treated like Ctrl-C: a scan ends with an "error"
+event with exit 130 and apply stops between two movies; undo is interrupted
+where it is and can simply be run again. undo exits 1 when something could not
+be put back.
 
 Python 3.9+, standard library only.
 """
@@ -1150,12 +1154,57 @@ class _Where:
         return _safe_join(self.inbox_run_dir, rec["held"])
 
 
+def _held_path(rec: Dict[str, Any], where: _Where) -> Optional[str]:
+    """Where the original of a copied file waits in the holding folder (None: no such place)."""
+    try:
+        return where.held(rec)
+    except ValueError:
+        return None
+
+
+def _is_file_of_size(path: str, size: int) -> bool:
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return False
+    return stat.S_ISREG(st.st_mode) and int(st.st_size) == size
+
+
+def _is_our_copy(dst: str, rec: Dict[str, Any]) -> bool:
+    """Is the file at dst the checked copy this step made? Size and SHA-256 must match;
+    without a recorded SHA-256 the copy was never checked, so it cannot have been placed."""
+    sha = rec.get("sha256")
+    if not sha or not _is_file_of_size(dst, int(rec.get("size", -1))):
+        return False
+    try:
+        return _sha256_of(dst) == sha
+    except OSError:
+        return False
+
+
 def _undo_copy(rec: Dict[str, Any], where: _Where) -> Tuple[bool, Optional[str]]:
-    """Undo a file copied from another drive, as far as it got (see _copy_file)."""
+    """Undo a file copied from another drive, as far as it got (see _copy_file).
+
+    The step lines say how far it got, but the last one may be missing (the run
+    ended, or the undo list could not be written, right after a step). So the
+    disk is checked too: an original found in the holding folder (with the
+    recorded size) goes back, and a library file that is the checked copy (the
+    recorded size and SHA-256) is put aside.
+    """
     steps = set(rec.get("steps") or [])
     src = _safe_join(where.inbox, rec["src"])
     dst = _safe_join(where.library, rec["dst"])
     size = int(rec.get("size", -1))
+    if "held" not in steps and not os.path.lexists(src):
+        held = _held_path(rec, where)
+        if held is not None and _is_file_of_size(held, size):
+            steps.add("held")
+    if "placed" not in steps and _is_our_copy(dst, rec):
+        steps.add("placed")
+    if "held" not in steps and not os.path.lexists(src) and "placed" in steps:
+        # The original is gone from both places: the library copy is all there is.
+        return False, ('The original of "{}" is not in the downloads folder or the holding '
+                       'folder, so the library copy "{}" stays.'.format(rec["src"], rec["dst"]))
     if "held" in steps:
         held = where.held(rec)
         if os.path.lexists(held):
@@ -1515,13 +1564,29 @@ def _copy_file(f: Dict[str, Any], item: Dict[str, Any], where: _Where, journal: 
         os.makedirs(os.path.dirname(held), exist_ok=True)
         _rename_new(src, held)
         journal.step(rec, "held")
+    except IntakeError:
+        # The undo list could not be written: put this file back while we still know how
+        # far it got, then stop the whole run (nothing more may happen off the list).
+        try:
+            ok, _why = _undo_copy(rec, where)
+        except (OSError, ValueError):
+            ok = False
+        if ok:
+            try:
+                journal.undone(rec["i"], note="stopped part way")
+            except IntakeError:
+                pass                    # undo finds it back already (it checks the disk)
+        raise
     except (OSError, ValueError) as exc:
         try:
             ok, why = _undo_copy(rec, where)
         except (OSError, ValueError) as inner:
             ok, why = False, str(getattr(inner, "strerror", None) or inner)
         if ok:
-            journal.undone(rec["i"], note="stopped part way")
+            try:
+                journal.undone(rec["i"], note="stopped part way")
+            except IntakeError:
+                pass
             raise
         # Left as it is in the undo list (no done/undone line), so undo can try again later.
         err = OSError(getattr(exc, "errno", None) or errno.EIO,
@@ -2056,12 +2121,14 @@ def _cmd_undo(args: argparse.Namespace, rep: Reporter) -> int:
         rep.say("Put {} file(s) back into the downloads folder.".format(result["moved_back"]))
         for problem in result["problems"]:
             rep.say("  Not put back: " + problem)
-    rep.done(exit=EXIT_OK, run_dir=result["run_dir"], journal=result["journal"],
+    # Something that could not be put back is a failed undo: the app must not say "done".
+    code = EXIT_ERROR if result["problems"] else EXIT_OK
+    rep.done(exit=code, run_dir=result["run_dir"], journal=result["journal"],
              preview=result["preview"], preview_items=result["preview_items"] if result["preview"]
              else [], summary={"steps": result["steps"], "files": result["files"],
                                "moved_back": result["moved_back"],
                                "problems": len(result["problems"])})
-    return EXIT_OK
+    return code
 
 
 def _safe_streams() -> None:
@@ -2072,6 +2139,45 @@ def _safe_streams() -> None:
                 reconfigure(errors="backslashreplace")
             except (OSError, ValueError):
                 pass
+
+
+def _sigterm_like_ctrl_c() -> Callable[[], None]:
+    """While --json-progress runs, SIGTERM (how the app stops a helper) does what Ctrl-C
+    does: a scan or an undo stops (KeyboardInterrupt; undo can be run again), apply
+    stops between two movies (_StopFlag). Returns a function that puts the old handler back."""
+    if threading.current_thread() is not threading.main_thread() or \
+            not hasattr(signal, "SIGTERM"):
+        return lambda: None
+
+    def handler(signum: int, frame: Any) -> None:  # noqa: ARG001
+        _kill_running_probes()              # no ffprobe left running (scan only has any)
+        current = signal.getsignal(signal.SIGINT)
+        if callable(current):
+            current(signal.SIGINT, frame)   # the stop flag, or KeyboardInterrupt
+        else:
+            raise KeyboardInterrupt
+    try:
+        old = signal.signal(signal.SIGTERM, handler)
+    except (OSError, ValueError):
+        return lambda: None
+
+    def restore() -> None:
+        try:
+            signal.signal(signal.SIGTERM, old)
+        except (OSError, ValueError, TypeError):
+            pass
+    return restore
+
+
+def _kill_running_probes() -> None:
+    """A stopped scan must not leave ffprobe runs behind (or wait for them to end):
+    probe.stop_running_probes() kills the ones running and starts no new one."""
+    killer = getattr(probe_mod, "stop_running_probes", None)
+    if callable(killer):
+        try:
+            killer()
+        except Exception:  # noqa: BLE001 - stopping must never fail
+            pass
 
 
 def main(argv: Optional[Sequence[str]] = None, out: Any = None, err: Any = None) -> int:
@@ -2091,6 +2197,7 @@ def main(argv: Optional[Sequence[str]] = None, out: Any = None, err: Any = None)
     if not args.command:
         rep.error(EXIT_USAGE, "Say what to do: scan, apply or undo (run with --help).")
         return EXIT_USAGE
+    restore = _sigterm_like_ctrl_c() if json_mode else (lambda: None)
     try:
         if args.command == "scan":
             return _cmd_scan(args, rep)
@@ -2101,13 +2208,17 @@ def main(argv: Optional[Sequence[str]] = None, out: Any = None, err: Any = None)
         rep.error(exc.exit_code, str(exc))
         return exc.exit_code
     except KeyboardInterrupt:
-        rep.error(EXIT_INTERRUPTED, "Stopped (Ctrl-C).")
+        _kill_running_probes()
+        rep.error(EXIT_INTERRUPTED, "Stopped before it was finished." if json_mode
+                  else "Stopped (Ctrl-C).")
         return EXIT_INTERRUPTED
     except Exception as exc:  # noqa: BLE001 - last resort: say what happened, plainly
         rep.error(EXIT_ERROR, "Something unexpected went wrong: {}".format(exc))
         if not rep.quiet:
             traceback.print_exc(file=rep._stream("err"))
         return EXIT_ERROR
+    finally:
+        restore()
 
 
 if __name__ == "__main__":
